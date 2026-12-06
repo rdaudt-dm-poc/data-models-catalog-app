@@ -5,12 +5,13 @@ import pytest
 from tools.preview import preview, working_files
 
 ROOT = Path(__file__).parent.parent
+FIXTURES = ROOT / "tests" / "fixtures"  # sample models: this repo holds none of its own
 DETAIL = "models/AdventureWorks2019/Sales/SalesOrderDetail.yaml"
 
 
 @pytest.fixture(scope="module")
 def base():
-    return working_files(ROOT)
+    return working_files(FIXTURES)
 
 
 def without_attribute(text, name):

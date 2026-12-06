@@ -10,6 +10,7 @@ from tools.lineage import FileLineage
 from tools.standards import CHANGE_RULES, change_findings, new_findings, report
 
 ROOT = Path(__file__).parent.parent
+FIXTURES = ROOT / "tests" / "fixtures"  # sample models: this repo holds none of its own
 RULES = yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))
 EXCEPTIONS = yaml.safe_load((ROOT / "standards" / "exceptions.yaml").read_text(encoding="utf-8"))
 
@@ -183,8 +184,8 @@ def test_rules_md_is_up_to_date():
 
 
 def real_models():
-    return {p.relative_to(ROOT).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
-            for p in (ROOT / "models").rglob("*.yaml")}
+    return {p.relative_to(FIXTURES).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
+            for p in (FIXTURES / "models").rglob("*.yaml")}
 
 
 def test_demo_scenario_1_a_clean_added_column_is_green():

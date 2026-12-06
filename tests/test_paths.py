@@ -94,7 +94,7 @@ def test_the_app_at_another_commit_is_reported(models_repo, tmp_path):
 
 def test_preview_runs_against_the_models_repository_not_the_app(monkeypatch, models_repo, capsys):
     """The tools come from the app, the models and git history from the current directory."""
-    model = (paths.APP_ROOT / "models" / "AdventureWorks2019" / "Sales" / "CreditCard.yaml")
+    model = (paths.APP_ROOT / "tests" / "fixtures" / "models" / "AdventureWorks2019" / "Sales" / "CreditCard.yaml")
     target = models_repo / "models" / "DB" / "S" / "CreditCard.yaml"
     target.write_text(model.read_text(encoding="utf-8"), encoding="utf-8")
     git(models_repo, "add", ".")

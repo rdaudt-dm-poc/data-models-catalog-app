@@ -5,7 +5,8 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parent.parent
-SKILLS = ROOT / ".claude" / "skills"
+AUTHORING_DIR = ROOT / "authoring"
+SKILLS = AUTHORING_DIR / "skills"
 AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision"]
 RULES = [r["id"] for r in yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))]
 
@@ -15,11 +16,11 @@ def read(path):
 
 
 def documents():
-    return [ROOT / "CLAUDE.md"] + [SKILLS / name / "SKILL.md" for name in AUTHORING]
+    return [AUTHORING_DIR / "CLAUDE.md"] + [SKILLS / name / "SKILL.md" for name in AUTHORING]
 
 
 def test_claude_md_names_every_skill():
-    text = read(ROOT / "CLAUDE.md")
+    text = read(AUTHORING_DIR / "CLAUDE.md")
     assert not [name for name in AUTHORING if f"`{name}`" not in text]
 
 
@@ -45,4 +46,4 @@ def test_every_tool_a_document_runs_exists(path):
 
 def test_the_pull_request_template_does_not_justify_anything_by_itself():
     from tools.impact import justified
-    assert not justified(read(ROOT / ".github" / "pull_request_template.md"))
+    assert not justified(read(AUTHORING_DIR / "pull_request_template.md"))

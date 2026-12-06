@@ -27,7 +27,7 @@ from tools.lineage import FileLineage
 from tools.standards import STANDARDS, _line, change_findings, new_findings
 from tools.validate import model_errors
 
-SKILL = Path(__file__).parent.parent / ".claude" / "skills" / "model-review" / "SKILL.md"
+SKILL = Path(__file__).parent.parent / "authoring" / "skills" / "model-review" / "SKILL.md"
 MARKER = "<!-- ai-review"
 LIMIT = 200_000  # characters of changed model text sent to the model
 

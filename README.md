@@ -1,15 +1,17 @@
-# data-models-catalog
+# data-models-catalog-app
 
-Proof of concept: data models as code. Anyone on a project team can draft a model
-change, automated checks and an AI review advise, and a data architect decides.
+The app behind the data models catalog: checks, AI review, impact report, decision
+log tools and the modeling assistant's guidance. The models are in
+[data-models-catalog](https://github.com/rdaudt-dm-poc/data-models-catalog), which
+runs this code at the exact commit its `app.pin` names.
 
-Status: models and lineage are loaded from the AdventureWorks sample databases.
-`model-schema`, `standards` and `ai-review` are real. The AI advises; a data architect decides.
+This repository is managed like ordinary software: a pull request and the
+`tool-tests` check, no data architect approval. See `CLAUDE.md`.
 
 ## Drafting a change with the assistant
 
 You need git, Python 3.12, the GitHub CLI (`gh auth login`) and Claude Code.
-Clone the repository, run `claude` in it, and describe what you need, for example
+Clone the models repository, run `scripts/bootstrap`, run `claude` in it, and describe what you need, for example
 "we need to record which promotion code a customer used on an order". It asks
 what it needs, edits the model files, shows the impact and opens a draft pull
 request after you confirm.
@@ -36,10 +38,10 @@ explained opens an issue. To see what the log says about the AI review:
 
 | Path | Content |
 |---|---|
-| `models/<Database>/<Schema>/<Object>.yaml` | One file per table or view: 91 from AdventureWorks2019, 35 from AdventureWorksDW2019 |
+| `tests/fixtures/models/` | A sample copy of the models, for tests only. The real ones are in the models repository |
 | `standards/RULES.md` | The 15 modeling standards (source: `rules.yaml`). Only violations a change introduces are reported |
 | `tools/impact.py` | Posts an impact report on each pull request: what is downstream of the change, with a diagram |
-| `CLAUDE.md`, `.claude/skills/` | Guidance for the AI modeling assistant: draft, preview impact, review, open the pull request |
+| `authoring/` | Guidance for the AI modeling assistant: draft, preview impact, review, open the pull request |
 | `schema/model.schema.json` | The structure every model file must pass |
 | `tools/decisions.py`, `tools/metrics.py` | The `/decision` comment, the decision log and the numbers from it |
 | `lineage/lineage.json` | View dependencies (real) plus ETL and report links (synthetic, flagged) |

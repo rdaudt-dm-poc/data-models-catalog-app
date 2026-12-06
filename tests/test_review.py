@@ -7,6 +7,7 @@ import yaml
 from tools import review
 
 ROOT = Path(__file__).parent.parent
+FIXTURES = ROOT / "tests" / "fixtures"  # sample models: this repo holds none of its own
 RULES = yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))
 PATH = "models/AW/S/Order.yaml"
 MODEL_TEXT = "id: aw.s.order\nkind: table\n"
@@ -54,7 +55,7 @@ def test_system_prompt_is_the_skill_without_its_frontmatter():
 
 
 def test_skill_names_no_rule():
-    skill = (ROOT / ".claude" / "skills" / "model-review" / "SKILL.md").read_text(encoding="utf-8")
+    skill = (ROOT / "authoring" / "skills" / "model-review" / "SKILL.md").read_text(encoding="utf-8")
     assert skill.startswith("---\nname: model-review\n")
     assert not [r["id"] for r in RULES if r["id"] in skill]
 
@@ -182,7 +183,7 @@ def test_routing_resets_on_a_pass_and_counts_failures(result, previous, passed, 
 # --- whether to call the model at all
 
 def model(name="Order"):
-    return (ROOT / "models" / "AdventureWorks2019" / "Sales" / "CreditCard.yaml").read_text(encoding="utf-8")
+    return (FIXTURES / "models" / "AdventureWorks2019" / "Sales" / "CreditCard.yaml").read_text(encoding="utf-8")
 
 
 def test_nothing_to_review_when_no_model_file_changed():

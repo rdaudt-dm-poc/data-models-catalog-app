@@ -10,6 +10,7 @@ from tools.impact import assess, justified, render, unjustified
 from tools.lineage import FileLineage
 
 ROOT = Path(__file__).parent.parent
+FIXTURES = ROOT / "tests" / "fixtures"  # sample models: this repo holds none of its own
 
 
 def column(name, type_="int", nullable=False, ident=None):
@@ -185,8 +186,8 @@ def test_diagram_shows_changed_objects_and_marks_each_change():
 
 
 def real():
-    return {p.relative_to(ROOT).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
-            for p in (ROOT / "models").rglob("*.yaml")}
+    return {p.relative_to(FIXTURES).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
+            for p in (FIXTURES / "models").rglob("*.yaml")}
 
 
 def scenario(path, change):
