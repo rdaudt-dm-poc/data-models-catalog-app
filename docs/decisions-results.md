@@ -1,5 +1,8 @@
 # Decisions: results
 
+> Recorded in 2026-11, before the app moved to its own repository. Paths such as
+> `tools/metrics.py` are in the app repository now.
+
 Build step "Decisions" (design sections 10 and 11), 2026-11-29. `/decision`
 comments, the decision log, the missing-decision issue, `tools/metrics.py` and
 the `da-decision` skill: PRs 31 and 34.

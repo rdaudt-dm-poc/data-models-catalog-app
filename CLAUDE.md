@@ -35,6 +35,8 @@ that moves `app.pin`. Changes to `standards/`, `schema/`, `lineage/` or
 `config/people.yaml` change what the checks enforce and who may decide, so say so
 in the pull request that merges them.
 
+Steps for a release and a pin move: `docs/releasing.md`.
+
 ## Rules
 
 - Nothing here reads a rule from memory: rules are defined only in `standards/rules.yaml`.

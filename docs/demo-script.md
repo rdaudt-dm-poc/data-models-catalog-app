@@ -17,8 +17,9 @@ the DA pushed, and the origin label comes from who opened the pull request.
 
 ## Set up once
 
-Follow [the setup guide](demo-setup.md): tools, the two clones, both sign-ins and
-a check that each clone pushes as its own account. Keep both PowerShell
+Follow [the setup guide](demo-setup.md): the two clones of the models repository,
+both sign-ins, `scripts\bootstrap.ps1` in each clone and a check that each clone
+pushes as its own account. Keep both PowerShell
 windows open with their separate `GH_CONFIG_DIR` and `DMC_EXPECTED_LOGIN`
 settings. Verify both identities again before launching Claude.
 
@@ -272,6 +273,17 @@ In the project team clone, then again in the DA clone:
 **Expected:** both pushes rejected by the repository rules. A workflow with write
 access was rejected too: see `docs/foundations-results.md`.
 
+### 12. Changing the app needs no DA; using it does
+
+Show the two repositories. [App PR 2](https://github.com/rdaudt-dm-poc/data-models-catalog-app/pull/2)
+fixed a tool and merged with only its `tool-tests` check: no data architect.
+Nothing changed for the models. [Models PR 53](https://github.com/rdaudt-dm-poc/data-models-catalog/pull/53)
+then moved `app.pin` to that version and needed the DA, with a comment saying
+what the move changes (`tools/pin_review.py` flagged as app code that runs the
+checks). [Models PR 52](https://github.com/rdaudt-dm-poc/data-models-catalog/pull/52)
+(closed) moved the pin backwards, and the comment lists what leaves the app.
+Running it live would mean releasing the app, so show the record.
+
 ## Close with the log
 
 In the DA clone, with the first demo pull request's number:
@@ -307,6 +319,9 @@ open, and delete only the branches created for this demo, including its
 - The Actions event policy did not stop an unlisted workflow
   (`docs/foundations-results.md`).
 - The log keeps earlier test entries; it cannot be rewritten.
+- Who is a DA (`config/people.yaml`) and the approved exceptions are in the app
+  repository, not the governed one. They take effect only when a DA approves a
+  move of `app.pin`; the comment on that pull request flags them.
 
 ## If something fails live
 
