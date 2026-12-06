@@ -50,33 +50,44 @@ def _short(pin: dict) -> str:
     return f"`{pin['sha'][:12]}`{label}"
 
 
-def render(old: dict | None, new: dict, result: dict) -> str:
-    files = result.get("files", [])
-    classified = sorted(((classify(f["filename"]), f) for f in files),
+_LEAVING = {"added": "removed", "removed": "restored"}  # seen from the side being left
+
+
+def render(old: dict | None, new: dict, result: dict, leaving: dict | None = None) -> str:
+    """leaving: the comparison from the new commit to the old one, when the move goes backwards,
+    because GitHub lists no files for a comparison whose head is behind its base."""
+    arriving = result.get("files", [])
+    leaves = (leaving or {}).get("files", [])
+    entries = [(f, f["status"]) for f in arriving] + \
+              [(f, _LEAVING.get(f["status"], "reverted")) for f in leaves]
+    classified = sorted(((classify(f["filename"]), f, status) for f, status in entries),
                         key=lambda item: (not item[0][1], item[1]["filename"]))
-    flagged = [(meaning, f) for (meaning, hot), f in classified if hot]
-    rest = [(meaning, f) for (meaning, hot), f in classified if not hot]
+    flagged = [(meaning, f, status) for (meaning, hot), f, status in classified if hot]
+    rest = [(meaning, f, status) for (meaning, hot), f, status in classified if not hot]
 
     lines = [MARKER, "## App version change", "",
              f"This moves the app from {_short(old)} to {_short(new)} in `{new['repo']}`. "
              f"[Compare the two]({result.get('html_url', '')}).", ""]
     if result.get("behind_by"):
         lines += [f"**The new commit is not a descendant of the old one** (it is {result['behind_by']} "
-                  "commit(s) behind: this moves backwards or sideways).", ""]
+                  "commit(s) behind: this moves backwards or sideways). "
+                  "Files listed as removed, restored or reverted are changes the old version has and the new one lacks.", ""]
     if flagged:
         lines += ["### Needs a close look", "",
                   "These files change what is enforced or who decides:", ""]
-        lines += [f"- `{f['filename']}` ({f['status']}): {meaning}" for meaning, f in flagged]
+        lines += [f"- `{f['filename']}` ({status}): {meaning}" for meaning, f, status in flagged]
         lines.append("")
+    elif leaving is None and result.get("behind_by"):
+        lines += ["GitHub could not list the files for this move. Compare the versions by hand.", ""]
     else:
         lines += ["No file that changes the rules, the checks or who decides is touched.", ""]
     if rest:
         lines += [f"### Other files ({len(rest)})", ""]
-        lines += [f"- `{f['filename']}` ({f['status']}): {meaning}" for meaning, f in rest[:40]]
+        lines += [f"- `{f['filename']}` ({status}): {meaning}" for meaning, f, status in rest[:40]]
         if len(rest) > 40:
             lines.append(f"- … and {len(rest) - 40} more")
         lines.append("")
-    if len(files) >= PAGE:
+    if len(arriving) >= PAGE or len(leaves) >= PAGE:
         lines += [f"The file list may be incomplete: GitHub lists at most {PAGE} files.", ""]
     commits = result.get("commits", [])
     if commits:
@@ -112,7 +123,13 @@ def review(old_text: str, new_text: str, fetch) -> str:
         return (f"{MARKER}\n## App version change\n\nThis moves the app from {_short(old)} to {_short(new)} "
                 f"in `{new['repo']}`, but GitHub could not compare the two: {error}. "
                 "Compare them by hand before approving.\n")
-    return render(old, new, result)
+    leaving = None
+    if result.get("behind_by"):
+        try:
+            leaving = fetch(new["repo"], new["sha"], old["sha"])
+        except Exception:  # render says the files could not be listed
+            leaving = None
+    return render(old, new, result, leaving)
 
 
 def gh_compare(repo: str, old: str, new: str) -> dict:
