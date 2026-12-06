@@ -116,3 +116,28 @@ def test_a_failed_comparison_is_reported_not_raised():
         raise RuntimeError("HTTP 404")
     text = review(pin(OLD), pin(NEW), broken)
     assert "could not compare" in text and "HTTP 404" in text and NEW[:12] in text
+
+
+def two_way(forward, backward):
+    """GitHub lists no files when the head is behind the base: only the reverse comparison has them."""
+    def fetch(repo, old, new):
+        return forward if (old, new) == (OLD, NEW) else backward
+    return fetch
+
+
+def test_going_backwards_lists_what_leaves_the_app_and_flags_it():
+    forward = {**compare(behind=2, commits=0), "files": []}
+    backward = compare("tools/pin_review.py", "docs/x.md", commits=2)
+    backward["files"][0]["status"] = "added"
+    text = review(pin(OLD), pin(NEW), two_way(forward, backward))
+    assert "Needs a close look" in text and "`tools/pin_review.py` (removed)" in text
+    assert "No file that changes" not in text
+
+
+def test_a_backwards_move_never_claims_that_nothing_changed_when_it_cannot_look():
+    def fetch(repo, old, new):
+        if (old, new) == (OLD, NEW):
+            return {**compare(behind=2, commits=0), "files": []}
+        raise RuntimeError("HTTP 404")
+    text = review(pin(OLD), pin(NEW), fetch)
+    assert "could not list the files" in text and "No file that changes" not in text
