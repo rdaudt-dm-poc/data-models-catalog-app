@@ -25,18 +25,22 @@ def models_root() -> Path:
     return Path(done.stdout.strip()).resolve() if done.returncode == 0 and done.stdout.strip() else APP_ROOT
 
 
-def read_pin(path: Path) -> dict[str, str]:
-    """app.pin: `repo:`, `sha:` (a full commit id, never a branch) and an optional `tag:` label."""
+def parse_pin(text: str, source: str = "app.pin") -> dict[str, str]:
+    """The text of app.pin: `repo:`, `sha:` (a full commit id, never a branch) and an optional `tag:` label."""
     pin = {}
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         key, _, value = line.partition(":")
         if key.strip() and not key.lstrip().startswith("#"):
             pin[key.strip()] = value.strip()
     if not pin.get("repo"):
-        raise ValueError(f"{path}: repo is missing")
+        raise ValueError(f"{source}: repo is missing")
     if not _SHA.fullmatch(pin.get("sha", "")):
-        raise ValueError(f"{path}: sha must be a full 40-character lowercase commit id")
+        raise ValueError(f"{source}: sha must be a full 40-character lowercase commit id")
     return pin
+
+
+def read_pin(path: Path) -> dict[str, str]:
+    return parse_pin(Path(path).read_text(encoding="utf-8"), str(path))
 
 
 def pin_warning(models: Path, app: Path = APP_ROOT) -> str | None:
