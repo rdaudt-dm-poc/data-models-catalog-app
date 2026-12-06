@@ -1,5 +1,8 @@
 # AI review: what was verified
 
+> Recorded in 2026-11, before the app moved to its own repository. Paths such as
+> `tools/review.py` are in the app repository now.
+
 Run on 2026-11-29 (local time). Model `claude-opus-5-5`, Claude Code 2.1.332.
 A review cost between $0.04 and $0.10, with a $1 cap per run.
 

@@ -3,9 +3,11 @@
 For Windows and PowerShell. Run commands one line at a time. Do this before the
 day of the demo: it has not been tried on a second machine.
 
-Nothing has to be installed for the AI skills. They are in the repository
-(`.claude/skills/`, with `CLAUDE.md`) and Claude Code loads them when it is run
-inside a clone.
+The demo uses two repositories. The models repository (`data-models-catalog`) is
+what both roles clone. The app repository (`data-models-catalog-app`) holds the
+tools, rules and AI skills; the models repository runs it at the exact commit its
+`app.pin` names. Step 4 (`scripts/bootstrap`) fetches that app into each clone and
+installs the skills, so nothing else has to be installed for them.
 
 ## You need
 
@@ -37,13 +39,19 @@ Needed for the commits the demo script makes.
 
 ## 2. Clone twice
 
-One clone per role. The account in the URL tells Git whose sign-in to use. The
-paths match the demo script; if you use others, adjust the script's commands.
+One clone of the models repository per role. The account in the URL tells Git
+whose sign-in to use. The paths match the demo script; if you use others, adjust
+the script's commands.
 
     git clone https://rdaudt@github.com/rdaudt-dm-poc/data-models-catalog.git D:\projects\data-models-catalog
     git clone https://roquedaudt@github.com/rdaudt-dm-poc/data-models-catalog.git D:\projects\dmc-team
 
-The repository is public, so cloning does not ask you to sign in.
+The repositories are public, so cloning does not ask you to sign in.
+
+Only someone who maintains the app needs a clone of the app repository, and not
+for the demo:
+
+    git clone https://github.com/rdaudt-dm-poc/data-models-catalog-app.git D:\projects\dmc-app
 
 ## 3. Sign in
 
@@ -96,28 +104,32 @@ token removal and identity check in each respective window, skipping
 from that window only after verification. Claude inherits these variables.
 Do not switch `gh` accounts inside a running Claude session.
 
-## 4. Install the tools in both clones
+## 4. Set up both clones
+
+`scripts\bootstrap.ps1` checks out the app at the commit `app.pin` names into
+`.app\`, creates `.venv`, installs the app's requirements and copies its skills
+into `.claude\skills\`. None of these are committed. Run it in each clone, and
+again whenever `app.pin` changes (the tools warn when `.app\` is out of date):
 
     cd D:\projects\data-models-catalog
-    python -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements.txt
-
-Also install the tools in the project team clone:
+    .\scripts\bootstrap.ps1
 
     cd D:\projects\dmc-team
-    python -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements.txt
+    .\scripts\bootstrap.ps1
 
 ## 5. Check the setup
 
 In the DA clone:
 
-    .venv\Scripts\python -m pytest -q
+    .venv\Scripts\python -m pytest -q tests
+    .venv\Scripts\python -m tools.validate HEAD
     git fetch origin
     .venv\Scripts\python -m tools.metrics
     git branch -r --list "origin/seed/*"
 
-Expected: all tests pass, the metrics print, and nine `seed/` branches are listed.
+Expected: the repository tests pass (they check the workflow files and the
+layout), all 126 model files validate, the metrics print, and nine `seed/` branches
+are listed. The app's own tests run in the app repository, not here.
 The metrics already count earlier test pull requests; the demo script shows how
 to leave them out.
 
@@ -150,5 +162,9 @@ count on a branch the DA pushed.
 - A push has the wrong identity: stop before opening a pull request; fix Git
   credentials and repeat the push identity test on a fresh branch.
 - `cherry-pick` asks for an identity: step 1.
+- A tool warns that the app is not at the pinned commit: run
+  `.\scripts\bootstrap.ps1` again.
+- The assistant does not know the modeling rules or the skills: `.app\` is missing.
+  Run `.\scripts\bootstrap.ps1`, then start `claude` again.
 
 Then follow [the demo script](demo-script.md).

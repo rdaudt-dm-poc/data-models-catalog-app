@@ -1,5 +1,9 @@
 # Foundations: protection test results
 
+> Recorded in 2026-11, before the app moved to its own repository. The rulesets and
+> the checks described here are unchanged; the tools now run from the repository
+> named in `app.pin`.
+
 Run on 2026-11-29 (local time) against the four rulesets in `.github/rulesets/`,
 GitHub App `rdaudt-dm-checks` (ID 5986108) and Actions event policy 18473.
 DA = `rdaudt` (also organization owner). Project team = `roquedaudt`.
