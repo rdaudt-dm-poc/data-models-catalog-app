@@ -2,7 +2,8 @@
 
 The app behind the data models catalog: the checks, the AI review, the impact
 report, the decision log tools and the guidance for the modeling assistant. The
-models themselves are in the models repository, `rdaudt-dm-poc/data-models-catalog`.
+models themselves are in the models repository, `rdaudt-dm-poc/data-models-catalog`,
+laid out as `models/<platform>/<model>/<file>.yaml` with a `model.yaml` manifest per model.
 
 This is ordinary software. Change it with a pull request and the `tool-tests`
 check. No data architect approval is needed to merge here.
@@ -14,7 +15,8 @@ check. No data architect approval is needed to merge here.
 | `tools/` | The checks, review, impact, routing, decisions, metrics and extraction tools |
 | `tests/` | Tests. `tests/fixtures/models/` is a sample copy of the models, only for tests |
 | `standards/` | `rules.yaml` is the only definition of a rule; `RULES.md` is generated from it; `exceptions.yaml` lists approved exceptions |
-| `schema/`, `lineage/`, `config/people.yaml` | Model schema, dependencies, and who is a data architect |
+| `platforms/` | One folder per target platform: `platform.yaml`, `schema.json` (what a model file may contain), `guidance.md`. See `docs/adding-a-platform.md` |
+| `schema/`, `lineage/`, `config/people.yaml` | The manifest schema (`model.yaml`), dependencies, and who is a data architect |
 | `authoring/` | What the modeling assistant gets in the models repository: `CLAUDE.md`, `skills/`, the pull request template |
 | `docs/` | Design, demo setup and test results |
 
@@ -31,7 +33,7 @@ models repository you run them in (or `DMC_MODELS_ROOT`); see `tools/paths.py`.
 
 The models repository runs this code at the exact commit its `app.pin` names.
 Merging here changes nothing there until a data architect approves a pull request
-that moves `app.pin`. Changes to `standards/`, `schema/`, `lineage/` or
+that moves `app.pin`. Changes to `standards/`, `schema/`, `platforms/`, `lineage/` or
 `config/people.yaml` change what the checks enforce and who may decide, so say so
 in the pull request that merges them.
 

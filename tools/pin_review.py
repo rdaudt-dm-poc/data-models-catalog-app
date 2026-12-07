@@ -23,6 +23,7 @@ _FLAGGED = [
     ("standards/exceptions.yaml", "approved exceptions to the rules"),
     ("standards/", "the modeling rules"),
     ("schema/", "what a model file may contain"),
+    ("platforms/", "the platforms and what a model file may contain on each"),
     ("tools/", "the code that runs the checks and the AI review"),
     ("requirements", "the software the checks install"),
 ]
