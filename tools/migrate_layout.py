@@ -17,11 +17,13 @@ from pathlib import Path
 
 import yaml
 
+from tools.extract.build import dump_yaml
 from tools.layout import MANIFEST
 
 
 def _dump(data: dict) -> str:
-    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+    """In the style the extractor writes, so a migrated file differs only where it must."""
+    return dump_yaml(data)
 
 
 def _split_logical(item: dict) -> dict:

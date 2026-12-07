@@ -1,0 +1,5 @@
+id: sqlserver
+name: SQL Server
+aliases: [sql server, sqlserver, mssql, tsql]
+namespace: schema
+file_stem: "{schema}.{name}"

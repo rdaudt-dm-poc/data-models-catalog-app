@@ -42,7 +42,7 @@ explained opens an issue. To see what the log says about the AI review:
 | `standards/RULES.md` | The 15 modeling standards (source: `rules.yaml`). Only violations a change introduces are reported |
 | `tools/impact.py` | Posts an impact report on each pull request: what is downstream of the change, with a diagram |
 | `authoring/` | Guidance for the AI modeling assistant: draft, preview impact, review, open the pull request |
-| `schema/model.schema.json` | The structure every model file must pass |
+| `platforms/<id>/schema.json`, `schema/manifest.schema.json` | The structure every table file on that platform, and every `model.yaml`, must pass |
 | `tools/decisions.py`, `tools/metrics.py` | The `/decision` comment, the decision log and the numbers from it |
 | `lineage/lineage.json` | View dependencies (real) plus ETL and report links (synthetic, flagged) |
 | `tools/extract/` | `python -m tools.extract` regenerates the files from SQL Server |

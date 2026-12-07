@@ -6,6 +6,7 @@ import yaml
 from tools.extract.build import (
     build_lineage, build_models, dump_yaml, logical_name, snake, type_text,
 )
+from tools.migrate_layout import migrate_models
 from tools.validate import model_errors
 
 
@@ -80,7 +81,8 @@ def model(models, name):
 
 
 def test_built_models_pass_the_validator(models):
-    assert model_errors({path: dump_yaml(m) for path, m in models.items()}) == []
+    # The extractor still writes the old layout (Task 7 changes it): validate what migration makes of it.
+    assert model_errors(migrate_models({path: dump_yaml(m) for path, m in models.items()})) == []
 
 
 def test_table_identity_names_and_placeholders(models):

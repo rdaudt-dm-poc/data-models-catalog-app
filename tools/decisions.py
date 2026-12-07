@@ -23,6 +23,7 @@ import yaml
 from tools.check_parse import load_change
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess
+from tools.layout import load_models
 from tools.lineage import FileLineage
 from tools.review import _safe
 from tools.routing import PEOPLE
@@ -288,9 +289,8 @@ def describe_change(base: str, head: str) -> dict:
     models = sum(base_texts.get(p) != head_texts.get(p) for p in base_texts.keys() | head_texts.keys())
     classes, impact = [], None
     if models and not model_errors(head_texts):
-        load = lambda files: {path: yaml.safe_load(text) for path, text in files.items()}
-        before = load(base_texts)
-        impacts = assess(classify(before, load(head_texts)), before, FileLineage.from_file(LINEAGE))
+        before = load_models(base_texts)
+        impacts = assess(classify(before, load_models(head_texts)), before, FileLineage.from_file(LINEAGE))
         classes = sorted({i.change.kind for i in impacts})
         impact = {"breaking": sum(i.rating == "breaking" for i in impacts),
                   "lineage_synthetic": any(h.synthetic for i in impacts for h in i.hits)}

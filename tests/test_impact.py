@@ -6,7 +6,8 @@ import yaml
 
 from tools.diff_classify import classify
 from tools.erd import mermaid
-from tools.impact import assess, justified, render, unjustified
+from tools.impact import assess, build, justified, render, unjustified
+from tools.layout import load_models
 from tools.lineage import FileLineage
 
 ROOT = Path(__file__).parent.parent
@@ -14,21 +15,21 @@ FIXTURES = ROOT / "tests" / "fixtures"  # sample models: this repo holds none of
 
 
 def column(name, type_="int", nullable=False, ident=None):
-    return {"id": ident or f"aw.s.order.{name.lower()}", "logical": {"name": name, "description": "x"},
+    return {"id": ident or f"aw.s.order.{name.lower()}", "logical": {"name": name}, "description": "x",
             "physical": {"name": name, "type": type_, "nullable": nullable},
             "classification": "internal"}
 
 
 def table(name="Order", columns=("OrderID", "Note"), **more):
     return {"id": f"aw.s.{name.lower()}", "kind": "table",
-            "logical": {"name": name, "description": "x"},
-            "physical": {"database": "AW", "schema": "S", "name": name, "platform": "p", "service": "s"},
+            "logical": {"name": name}, "description": "x",
+            "physical": {"service": "s", "database": "AW", "schema": "S", "name": name},
             "owner": "t", "attributes": [column(c) if isinstance(c, str) else c for c in columns],
             "keys": {"primary": [], "unique": []}, "relationships": [], **more}
 
 
 def models(*items):
-    return {f"models/AW/S/{m['physical']['name']}.yaml": m for m in items}
+    return {f"models/sqlserver/AW/S.{m['physical']['name']}.yaml": m for m in items}
 
 
 def kinds(before, after):
@@ -115,7 +116,7 @@ GRAPH = lineage(
 
 
 def impact_of(after, graph=GRAPH, base=BASE):
-    head = {**base, "models/AW/S/Order.yaml": after}
+    head = {**base, "models/sqlserver/AW/S.Order.yaml": after}
     return assess(classify(base, head), base, graph)
 
 
@@ -185,9 +186,16 @@ def test_diagram_shows_changed_objects_and_marks_each_change():
     assert 'decimal(12_2) Amount "type widened"' in text
 
 
-def real():
-    return {p.relative_to(FIXTURES).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
+AW = "models/sqlserver/AdventureWorks2019"
+
+
+def real_texts():
+    return {p.relative_to(FIXTURES).as_posix(): p.read_text(encoding="utf-8")
             for p in (FIXTURES / "models").rglob("*.yaml")}
+
+
+def real():
+    return load_models(real_texts())
 
 
 def scenario(path, change):
@@ -206,7 +214,7 @@ def test_demo_scenario_2_renaming_middle_name_reaches_views_and_dim_customer():
     def rename(model):
         attribute_named(model, "MiddleName")["physical"]["name"] = "SecondName"
 
-    [impact] = scenario("models/AdventureWorks2019/Person/Person.yaml", rename)
+    [impact] = scenario(f"{AW}/Person.Person.yaml", rename)
     used = {hit.name: hit.synthetic for hit in impact.hits if hit.uses}
 
     assert used["AdventureWorks2019.Sales.vIndividualCustomer"] is False
@@ -218,7 +226,17 @@ def test_demo_scenario_3_dropping_tracking_number_breaks_the_report():
     def drop(model):
         model["attributes"].remove(attribute_named(model, "CarrierTrackingNumber"))
 
-    [impact] = scenario("models/AdventureWorks2019/Sales/SalesOrderDetail.yaml", drop)
+    [impact] = scenario(f"{AW}/Sales.SalesOrderDetail.yaml", drop)
 
     assert impact.rating == "breaking"
     assert "Sales Overview report" in [hit.name for hit in impact.hits]
+
+
+def test_a_change_to_subject_areas_only_has_no_impact():
+    base = real_texts()
+    manifest = yaml.safe_load(base[f"{AW}/model.yaml"])
+    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    head = {**base, f"{AW}/model.yaml": yaml.safe_dump(manifest, sort_keys=False)}
+
+    text = build(base, head, FileLineage.from_file(ROOT / "lineage" / "lineage.json"))
+    assert "No model changes." in text and "erDiagram" not in text

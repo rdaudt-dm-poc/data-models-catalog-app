@@ -20,6 +20,7 @@ from tools.check_parse import load_change
 from tools.checks import CHECKS
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess, unjustified
+from tools.layout import load_models
 from tools.lineage import FileLineage
 from tools.validate import model_errors
 
@@ -126,10 +127,9 @@ def main() -> int:
                        "summary": "The rules were not run. Fix the model-schema check first."},
         }
     else:
-        load = lambda files: {path: yaml.safe_load(text) for path, text in files.items()}
         rules = yaml.safe_load((STANDARDS / "rules.yaml").read_text(encoding="utf-8"))
         exceptions = yaml.safe_load((STANDARDS / "exceptions.yaml").read_text(encoding="utf-8")) or []
-        base, head = load(base_texts), load(head_texts)
+        base, head = load_models(base_texts), load_models(head_texts)
         body = Path(args.pr_body).read_text(encoding="utf-8") if args.pr_body else ""
         found = new_findings(base, head, rules, exceptions)
         found += change_findings(base, head, rules, exceptions, FileLineage.from_file(LINEAGE), body)

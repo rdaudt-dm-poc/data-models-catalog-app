@@ -88,10 +88,10 @@ def abbreviations_and_reserved_words(model, index, rule):
 
 @check("D-01")
 def description_present(model, index, rule):
-    if not model["logical"]["description"].strip():
+    if not model["description"].strip():
         yield model["id"], f"{model['physical']['name']} has no description"
     for attribute, name in _columns(model):
-        if not attribute["logical"]["description"].strip():
+        if not attribute["description"].strip():
             yield attribute["id"], f"column {name} has no description"
 
 

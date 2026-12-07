@@ -17,7 +17,7 @@ def git(repo, *args):
 def models_repo(tmp_path):
     """A repository that holds models and none of the app, as after the split."""
     repo = tmp_path / "models-repo"
-    (repo / "models" / "DB" / "S").mkdir(parents=True)
+    (repo / "models" / "sqlserver" / "DB").mkdir(parents=True)
     git(repo, "init", "-b", "main")
     return repo
 
@@ -94,9 +94,12 @@ def test_the_app_at_another_commit_is_reported(models_repo, tmp_path):
 
 def test_preview_runs_against_the_models_repository_not_the_app(monkeypatch, models_repo, capsys):
     """The tools come from the app, the models and git history from the current directory."""
-    model = (paths.APP_ROOT / "tests" / "fixtures" / "models" / "AdventureWorks2019" / "Sales" / "CreditCard.yaml")
-    target = models_repo / "models" / "DB" / "S" / "CreditCard.yaml"
+    model = (paths.APP_ROOT / "tests" / "fixtures" / "models" / "sqlserver" / "AdventureWorks2019"
+             / "Sales.CreditCard.yaml")
+    folder = models_repo / "models" / "sqlserver" / "DB"
+    target = folder / "Sales.CreditCard.yaml"
     target.write_text(model.read_text(encoding="utf-8"), encoding="utf-8")
+    (folder / "model.yaml").write_text("platform: sqlserver\n", encoding="utf-8")
     git(models_repo, "add", ".")
     git(models_repo, "commit", "-m", "base")
     target.write_text(target.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
@@ -105,4 +108,5 @@ def test_preview_runs_against_the_models_repository_not_the_app(monkeypatch, mod
     monkeypatch.chdir(models_repo)
     monkeypatch.setattr(sys, "argv", ["preview", "--base", "HEAD"])
     preview_module.main()
-    assert "models/DB/S/CreditCard.yaml" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "models/sqlserver/DB/Sales.CreditCard.yaml" in out and "## model-schema\npass" in out

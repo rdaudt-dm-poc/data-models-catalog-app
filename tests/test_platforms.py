@@ -57,3 +57,18 @@ def test_cli_list_prints_every_id(capsys):
 def test_cli_guidance_prints_the_text(capsys):
     assert main(["guidance", "docdb"], directory=FIXTURES) == 0
     assert capsys.readouterr().out == "DocDB guidance.\n"
+
+
+def test_a_missing_registry_is_an_error(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_platforms(tmp_path / "nowhere")
+
+
+def test_the_real_registry_has_sql_server():
+    sqlserver = load_platforms()["sqlserver"]
+    assert sqlserver.name == "SQL Server"
+    assert sqlserver.aliases == ("sql server", "sqlserver", "mssql", "tsql")
+    assert sqlserver.namespace == "schema"
+    assert sqlserver.file_stem == "{schema}.{name}"
+    assert "subject_area" not in sqlserver.schema["properties"]
+    assert "platform" not in sqlserver.schema["properties"]["physical"]["properties"]

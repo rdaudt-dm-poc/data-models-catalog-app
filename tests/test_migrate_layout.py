@@ -91,3 +91,11 @@ def test_cli_moves_files_and_rewrites_lineage(tmp_path):
     assert not (tmp_path / "models" / "AW" / "Sales").exists()
     edge = json.loads(lineage.read_text(encoding="utf-8"))["edges"][0]
     assert edge == {"from": "aw.sales.address", "to": "aw.person.address"}
+
+
+def test_migrated_files_keep_the_extractor_style():
+    view = _table("Person", "vAddress", kind="view")
+    view["sql"] = "CREATE VIEW [Person].[vAddress]\nAS\nSELECT 1\n"
+    new = migrate_models({"models/AW/Person/vAddress.yaml": yaml.safe_dump(view)})
+    text = new["models/sqlserver/AW/Person.vAddress.yaml"]
+    assert "sql: |\n  CREATE VIEW [Person].[vAddress]\n  AS\n" in text

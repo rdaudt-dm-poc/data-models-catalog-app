@@ -23,6 +23,7 @@ import yaml
 from tools.check_parse import load_change
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess, render
+from tools.layout import load_models
 from tools.lineage import FileLineage
 from tools.standards import STANDARDS, _line, change_findings, new_findings
 from tools.validate import model_errors
@@ -254,7 +255,7 @@ def _rules_sha() -> str:
 
 
 def _models(texts: dict[str, str]) -> dict:
-    return {path: yaml.safe_load(text) for path, text in texts.items()}
+    return load_models(texts)
 
 
 def validator_findings(base_texts: dict[str, str], head_texts: dict[str, str], body: str):

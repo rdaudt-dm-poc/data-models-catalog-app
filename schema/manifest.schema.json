@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model manifest (model.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["platform"],
+  "properties": {
+    "platform": {"type": "string", "minLength": 1, "$comment": "Must equal the platform folder the model is in."},
+    "subject_areas": {
+      "type": "object",
+      "$comment": "Subject area name to the ids of the tables and views in it. A table may be in none or several.",
+      "additionalProperties": {"type": "array", "items": {"type": "string", "minLength": 1}}
+    }
+  }
+}

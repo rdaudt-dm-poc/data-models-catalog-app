@@ -5,6 +5,7 @@ import pytest
 import yaml
 
 from tools import checks
+from tools.layout import load_models
 from tools.rules_md import render
 from tools.lineage import FileLineage
 from tools.standards import CHANGE_RULES, change_findings, new_findings, report
@@ -19,7 +20,8 @@ def attribute(name, type_="int", description="Something.", classification="inter
               table="aw.s.invoice"):
     return {
         "id": f"{table}.{name.lower()}",
-        "logical": {"name": name, "description": description},
+        "logical": {"name": name},
+        "description": description,
         "physical": {"name": name, "type": type_, "nullable": False},
         "classification": classification,
     }
@@ -28,9 +30,9 @@ def attribute(name, type_="int", description="Something.", classification="inter
 def invoice(**changes):
     return {
         "id": "aw.s.invoice", "kind": "table",
-        "logical": {"name": "Invoice", "description": "A bill."},
-        "physical": {"platform": "sqlserver", "service": "x", "database": "AW",
-                     "schema": "S", "name": "Invoice"},
+        "logical": {"name": "Invoice"},
+        "description": "A bill.",
+        "physical": {"service": "x", "database": "AW", "schema": "S", "name": "Invoice"},
         "owner": "s-team",
         "attributes": [attribute("InvoiceID")],
         "keys": {"primary": ["InvoiceID"], "unique": []},
@@ -74,7 +76,7 @@ def test_a_clean_table_has_no_findings():
     (with_column("OrderQty"), "N-05"),
     (with_column("Order"), "N-05"),
     (with_column("Total", description=""), "D-01"),
-    (invoice(logical={"name": "Invoice", "description": " "}), "D-01"),
+    (invoice(description=" "), "D-01"),
     (invoice(keys={"primary": [], "unique": []}), "K-01"),
     (with_column("Notes", "ntext"), "T-01"),
     (with_column("Paid", "bit"), "T-02"),
@@ -183,15 +185,22 @@ def test_rules_md_is_up_to_date():
     assert (ROOT / "standards" / "RULES.md").read_text(encoding="utf-8") == render(RULES)
 
 
-def real_models():
-    return {p.relative_to(FIXTURES).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
+AW = "models/sqlserver/AdventureWorks2019"
+
+
+def real_texts():
+    return {p.relative_to(FIXTURES).as_posix(): p.read_text(encoding="utf-8")
             for p in (FIXTURES / "models").rglob("*.yaml")}
+
+
+def real_models():
+    return load_models(real_texts())
 
 
 def test_demo_scenario_1_a_clean_added_column_is_green():
     base = real_models()
     head = copy.deepcopy(base)
-    order = head["models/AdventureWorks2019/Sales/SalesOrderHeader.yaml"]
+    order = head[f"{AW}/Sales.SalesOrderHeader.yaml"]
     order["attributes"].append(attribute(
         "PromoCode", "nvarchar(20)", table="aw2019.sales.sales_order_header"))
 
@@ -205,7 +214,7 @@ def test_demo_scenario_5_a_wrongly_named_key_breaks_only_n_03():
         attributes=[attribute("TerritoryTargetKey", table="aw2019.sales.sales_territory_target")],
         keys={"primary": ["TerritoryTargetKey"], "unique": []})
     target["physical"] = {**target["physical"], "name": "SalesTerritoryTarget"}
-    head = {**base, "models/AdventureWorks2019/Sales/SalesTerritoryTarget.yaml": target}
+    head = {**base, f"{AW}/Sales.SalesTerritoryTarget.yaml": target}
 
     assert [f.rule for f in new_findings(base, head, RULES, EXCEPTIONS)] == ["N-03"]
 
@@ -235,3 +244,15 @@ def test_an_annotation_is_left_out_for_a_file_the_change_removed():
     found = new_findings({}, {"models/x.yaml": with_column("due_date")}, RULES, [])
 
     assert report(found, {})["output"]["annotations"] == []
+
+
+def test_a_change_to_subject_areas_only_has_no_findings():
+    base_texts = real_texts()
+    manifest = yaml.safe_load(base_texts[f"{AW}/model.yaml"])
+    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    head_texts = {**base_texts, f"{AW}/model.yaml": yaml.safe_dump(manifest, sort_keys=False)}
+    base, head = load_models(base_texts), load_models(head_texts)
+    graph = FileLineage.from_file(ROOT / "lineage" / "lineage.json")
+
+    assert new_findings(base, head, RULES, EXCEPTIONS) == []
+    assert change_findings(base, head, RULES, EXCEPTIONS, graph, "") == []

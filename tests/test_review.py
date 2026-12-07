@@ -182,8 +182,12 @@ def test_routing_resets_on_a_pass_and_counts_failures(result, previous, passed, 
 
 # --- whether to call the model at all
 
+CARD = "models/sqlserver/AdventureWorks2019/Sales.CreditCard.yaml"
+CARD_MANIFEST = {"models/sqlserver/AdventureWorks2019/model.yaml": "platform: sqlserver\n"}
+
+
 def model(name="Order"):
-    return (FIXTURES / "models" / "AdventureWorks2019" / "Sales" / "CreditCard.yaml").read_text(encoding="utf-8")
+    return (FIXTURES / CARD).read_text(encoding="utf-8")
 
 
 def test_nothing_to_review_when_no_model_file_changed():
@@ -194,14 +198,19 @@ def test_invalid_models_are_not_sent_to_the_model():
     assert review.precheck({}, {PATH: "a: ["}) == "invalid"
 
 
+def test_a_model_on_an_unknown_platform_is_not_sent_to_the_model():
+    head = {"models/oracle/AdventureWorks2019/Sales.CreditCard.yaml": model(),
+            "models/oracle/AdventureWorks2019/model.yaml": "platform: oracle\n"}
+    assert review.precheck({}, head) == "invalid"
+
+
 def test_changed_models_are_reviewed():
-    assert review.precheck({}, {"models/AdventureWorks2019/Sales/CreditCard.yaml": model()}) == "review"
+    assert review.precheck({}, {CARD: model(), **CARD_MANIFEST}) == "review"
 
 
 def test_a_change_too_large_to_review_is_not_sent():
-    path = "models/AdventureWorks2019/Sales/CreditCard.yaml"
     big = model() + "# " + "x" * review.LIMIT + "\n"
-    assert review.precheck({}, {path: big}) == "too_large"
+    assert review.precheck({}, {CARD: big, **CARD_MANIFEST}) == "too_large"
 
 
 # The AI must not recommend a change the validator already blocks.
@@ -231,3 +240,12 @@ def test_a_long_explanation_is_not_cut_off_mid_sentence():
 def test_a_change_without_models_does_not_read_as_a_failed_review():
     body = review.comment(None, 0, "a" * 40, reason="No model file.", heading="Nothing to review.")
     assert "**Nothing to review.** No model file." in body and "No verdict" not in body
+
+
+def test_a_change_to_subject_areas_only_reaches_the_prompt_as_no_structural_change():
+    base = {CARD: model(), **CARD_MANIFEST}
+    head = {**base, **{path: text + "subject_areas:\n  Cards:\n  - aw2019.sales.credit_card\n"
+                       for path, text in CARD_MANIFEST.items()}}
+    assert review.precheck(base, head) == "review"
+    prompt = review.prompt_for(base, head, "")
+    assert "(no structural change)" in prompt and "No model changes." in prompt

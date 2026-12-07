@@ -52,9 +52,7 @@ def _read_platform(folder: Path) -> Platform:
 
 
 def load_platforms(directory: Path = PLATFORMS_DIR) -> dict[str, Platform]:
-    """Every platform folder under directory, keyed by id. A missing directory has no platforms."""
-    if not Path(directory).is_dir():
-        return {}
+    """Every platform folder under directory, keyed by id. A missing directory is an error."""
     found = [_read_platform(folder) for folder in sorted(Path(directory).iterdir()) if folder.is_dir()]
     return {platform.id: platform for platform in found}
 
