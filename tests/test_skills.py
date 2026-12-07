@@ -47,3 +47,21 @@ def test_every_tool_a_document_runs_exists(path):
 def test_the_pull_request_template_does_not_justify_anything_by_itself():
     from tools.impact import justified
     assert not justified(read(AUTHORING_DIR / "pull_request_template.md"))
+
+
+def test_model_change_asks_for_the_platform():
+    text = read(SKILLS / "model-change" / "SKILL.md")
+    assert "python -m tools.platforms resolve" in text
+    assert "zero or several" in text
+    assert "ask" in text.lower()
+
+
+def test_guidance_describes_the_new_layout():
+    assert "models/<platform>/<Model>/" in read(AUTHORING_DIR / "CLAUDE.md")
+    offenders = [p for p in AUTHORING_DIR.rglob("*.md") if "<Database>/<Schema>" in read(p)]
+    assert not offenders
+
+
+def test_guidance_mentions_subject_areas_in_model_yaml():
+    text = read(SKILLS / "model-change" / "SKILL.md")
+    assert "subject areas" in text.lower() and "model.yaml" in text

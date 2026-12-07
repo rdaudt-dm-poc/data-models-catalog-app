@@ -16,7 +16,7 @@ Show what a drafted change does downstream, before there is a pull request.
    - what you cannot know. "Unknown" is not "safe": lineage is partial, and use
      of a column inside a view is judged by its name.
 3. For every view that depends on a changed column, read its `sql` in
-   `models/`. If the change would break it, propose the updated SQL and, once
+   its model file under `models/<platform>/<Model>/`. If the change would break it, propose the updated SQL and, once
    the person agrees, edit that view's model in the same change. If they accept
    the breakage instead, note it for the pull request description.
 4. If something downstream uses what is being dropped, renamed, narrowed or
