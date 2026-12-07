@@ -42,41 +42,55 @@ skills; the tools warn when `.app/` is not at the pinned commit.
 
 The models repository moves from `models/<database>/<schema>/<name>.yaml` to
 `models/<platform>/<model>/<file>.yaml` with a `model.yaml` per model. This happens
-once, in one pull request, and needs the pin move that carries the new tools.
+once, in one pull request, together with a pin move to the app that has the new
+tools.
 
 1. Merge the multi-platform work here, tag it, and note the full sha (section 2).
-2. In the models repository, on a branch, with a checkout of the app at that tag, run
-   `python -m tools.migrate_layout .` (run from the app checkout's environment). The
-   app's `lineage/lineage.json` keys are names that must become object ids, and that
-   needs the old models: also run it with `--lineage <app>/lineage/lineage.json`, open
-   an app pull request for that file, merge it, and tag again before step 3, so the
-   pinned sha carries the converted lineage. Review the models diff: files are renamed and rewritten (`subject_area` and `physical.platform` leave
-   the table, `logical.description` becomes `description`), and a `model.yaml` is
-   added per model. Nothing else should change.
-3. The same branch moves `app.pin` to the new sha. The pull request needs data
-   architect approval (it changes what is enforced).
+2. Migrate the models, in the models repository, on a branch, with the app checkout
+   at that tag: run `python -m tools.migrate_layout .` Review the diff: files are
+   renamed and rewritten (`subject_area` and `physical.platform` leave the table,
+   `logical.description` becomes `description`) and a `model.yaml` is added per
+   model. Nothing else should change.
+   The app's lineage must be converted too, because its keys are names that must
+   become object ids, and that needs the old models. So, before step 3:
+   - run the migration once more with
+     `--lineage <app>/lineage/lineage.json` while the old models are still there;
+   - open an app pull request with the converted `lineage/lineage.json` and merge it;
+   - tag again. The second tag's sha replaces the one noted in step 1.
+3. The same models branch moves `app.pin` to the second tag's sha (the first, if
+   the lineage needed no conversion). The pull request needs data architect approval
+   because it changes what is enforced.
 4. Nobody works in the models repository between the app tag and that merge: any
    other change would be in the old layout and must be migrated too.
 
 What to expect on that single pull request. The checks run the new app (from the new
-pin) but read the base side of the diff in the old layout. Verified against the code:
+pin) but read the base side of the diff in the old layout. Checked by reading the
+code and running small probes:
 
 - `model-schema` reads only the head, which is in the new layout, so it passes.
-- `standards` (`python -m tools.standards`) fails with `KeyError: 'description'`. It
-  reads the base models too, to ignore violations that already existed, and rule D-01
-  reads the top-level `description` that old-layout files do not have (it is under
-  `logical`). The check run crashes and reports a failure. This is expected and is
-  not a problem with the migration.
-- The other checks that compare base and head (`impact`, routing, decisions, the AI
-  review) were not exercised against an old-layout base; treat a failure or an odd
-  result on this pull request as the same cause, and do not rely on them for it.
+- `standards` (`python -m tools.standards`) fails with `KeyError: 'description'`.
+  It also reads the base models, to ignore violations that already existed, and
+  rule D-01 reads the top-level `description` that old-layout files do not have (it
+  is under `logical`). The check run crashes. This is expected and is not a problem
+  with the migration. Were D-01 not to crash, a second effect would appear: the
+  base side is treated as platform `<database>` (the folder where the platform now
+  is), so rules limited with `platforms: [sqlserver]` are not applied to it, and
+  every existing violation of those rules would be reported as new.
+- The AI review reaches the same `KeyError` through `new_findings`, unless its size
+  check stops it first: every file is renamed, so the change is probably "too large
+  for the AI review. A data architect has to review it", which is the graceful
+  outcome. Either way, do not rely on the AI review for this pull request.
+- `impact`, routing and decisions compare base and head by object id. A pure rename
+  yields no changes in a probe, so they are expected to work. This was not verified
+  on a real old-layout base.
 
 The data architect therefore reviews this pull request by hand: confirm the diff is
-renames and `model.yaml` additions only, confirm that the `model-schema` check passes, and merge through the bypass with a
-decision that says the failing checks are the layout cutover. From the next pull
-request on, the base is in the new layout and every check works normally. The app
-carries no compatibility code for the old layout; `tools/migrate_layout.py` is the only
-place that knows it, and it can be deleted after the cutover.
+renames and `model.yaml` additions only, confirm that the `model-schema` check
+passes, and merge through the bypass with a decision that says the failing checks
+are the layout cutover. From the next pull request on, the base is in the new layout
+and every check works normally. The app carries no compatibility code for the old
+layout; `tools/migrate_layout.py` is the only place that knows it, and it can be
+deleted after the cutover.
 
 ## Lineage and extraction
 

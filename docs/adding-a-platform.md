@@ -31,7 +31,9 @@ object's `physical` fields and requires the file name to match, so SQL Server's
 `"{schema}.{name}"` makes `Sales.Customer` live in `Sales.Customer.yaml` and lets
 `Sales.Address` and `Person.Address` sit side by side in one model folder. Every
 field the stem names must exist in `physical`, or the check reports that the file
-name cannot be built. The extractor writes files with the same stem.
+name cannot be built. The extractor does not read `file_stem`: it writes the
+SQL Server pattern directly (`tools/extract/build.py`), so a new platform's extractor
+must build the same names itself.
 
 Example (`platforms/sqlserver/platform.yaml`):
 
@@ -69,7 +71,8 @@ question rather than a guess. `python -m tools.platforms list` lists the ids.
 
 ## Rules and platforms
 
-A rule in `standards/rules.yaml` applies on every platform unless it says otherwise:
+A rule in `standards/rules.yaml` applies on every platform unless it says otherwise.
+Example (`platform_params` is not used by any rule in `standards/rules.yaml` yet):
 
     - id: T-01
       platforms: [sqlserver]        # only these platforms
