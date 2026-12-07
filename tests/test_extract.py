@@ -4,9 +4,8 @@ import pytest
 import yaml
 
 from tools.extract.build import (
-    build_lineage, build_models, dump_yaml, logical_name, snake, type_text,
+    build_lineage, build_manifests, build_models, dump_yaml, logical_name, snake, type_text,
 )
-from tools.migrate_layout import migrate_models
 from tools.validate import model_errors
 
 
@@ -77,12 +76,13 @@ def models():
 
 
 def model(models, name):
-    return models[f"models/AdventureWorks2019/Sales/{name}.yaml"]
+    return models[f"models/sqlserver/AdventureWorks2019/Sales.{name}.yaml"]
 
 
 def test_built_models_pass_the_validator(models):
-    # The extractor still writes the old layout (Task 7 changes it): validate what migration makes of it.
-    assert model_errors(migrate_models({path: dump_yaml(m) for path, m in models.items()})) == []
+    files = {path: dump_yaml(m) for path, m in {**models, **build_manifests(CATALOG, models)}.items()}
+
+    assert model_errors(files) == []
 
 
 def test_table_identity_names_and_placeholders(models):
@@ -94,7 +94,41 @@ def test_table_identity_names_and_placeholders(models):
     assert order["owner"] == "sales-team"
     assert order["attributes"][0]["id"] == "aw2019.sales.sales_order_header.sales_order_id"
     assert order["attributes"][0]["classification"] == "unclassified"
-    assert model(models, "Address")["logical"]["description"] == "Street data."
+    assert model(models, "Address")["description"] == "Street data."
+    assert order["logical"] == {"name": "Sales Order"}
+    assert order["attributes"][0]["logical"] == {"name": "Sales Order Identifier"}
+    assert "description" in order["attributes"][0]
+    assert "subject_area" not in order
+    assert "platform" not in order["physical"]
+
+
+def test_manifest_groups_sorted_ids_by_subject_area(models):
+    manifests = build_manifests(CATALOG, models)
+
+    assert manifests == {"models/sqlserver/AdventureWorks2019/model.yaml": {
+        "platform": "sqlserver",
+        "subject_areas": {"Sales": [
+            "aw2019.sales.address", "aw2019.sales.address_note",
+            "aw2019.sales.sales_order_header", "aw2019.sales.v_orders"]},
+    }}
+
+
+def test_warehouse_manifest_uses_warehouse_area():
+    catalog = {"database": "AdventureWorksDW2019", "dependencies": [],
+               "objects": [{**obj("DimDate", ["DateKey"]), "schema": "dbo"}]}
+    manifests = build_manifests(catalog, build_models(catalog, {}))
+
+    assert manifests["models/sqlserver/AdventureWorksDW2019/model.yaml"]["subject_areas"] == {
+        "Warehouse": ["awdw2019.dbo.dim_date"]}
+
+
+def test_same_table_name_in_two_schemas_gives_two_files():
+    catalog = {"database": "AdventureWorks2019", "dependencies": [],
+               "objects": [obj("Thing", ["ThingID"]), {**obj("Thing", ["ThingID"]), "schema": "Other"}]}
+
+    assert sorted(build_models(catalog, {})) == [
+        "models/sqlserver/AdventureWorks2019/Other.Thing.yaml",
+        "models/sqlserver/AdventureWorks2019/Sales.Thing.yaml"]
 
 
 def test_two_foreign_keys_to_one_table_get_distinct_ids(models):

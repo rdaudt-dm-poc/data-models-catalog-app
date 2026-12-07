@@ -82,18 +82,14 @@ def build_models(catalog: dict, logical_names: dict[str, str]) -> dict[str, dict
         model = {
             "id": identifier,
             "kind": obj["kind"],
-            "logical": {
-                "name": logical_names.get(f"{database}.{schema}.{name}", logical_name(name)),
-                "description": (obj["description"] or "").strip(),
-            },
-            "physical": {"platform": "sqlserver", "service": SERVICE,
-                         "database": database, "schema": schema, "name": name},
+            "logical": {"name": logical_names.get(f"{database}.{schema}.{name}", logical_name(name))},
+            "description": (obj["description"] or "").strip(),
+            "physical": {"service": SERVICE, "database": database, "schema": schema, "name": name},
             "owner": "dw-team" if warehouse else f"{schema.lower()}-team",
-            "subject_area": "Warehouse" if warehouse else schema,
             "attributes": [{
                 "id": f"{identifier}.{snake(c['name'])}",
-                "logical": {"name": logical_name(c["name"]),
-                            "description": (c["description"] or "").strip()},
+                "logical": {"name": logical_name(c["name"])},
+                "description": (c["description"] or "").strip(),
                 "physical": {
                     "name": c["name"],
                     "type": type_text(c["type"], c["max_length"], c["precision"], c["scale"]),
@@ -114,8 +110,22 @@ def build_models(catalog: dict, logical_names: dict[str, str]) -> dict[str, dict
                 and (ref_schema, ref_name) in known and (ref_schema, ref_name) != (schema, name)
             })
             model["sql"] = _clean_sql(obj["sql"])
-        models[f"models/{database}/{schema}/{name}.yaml"] = model
+        models[f"models/sqlserver/{database}/{schema}.{name}.yaml"] = model
     return models
+
+
+def build_manifests(catalog: dict, models: dict[str, dict]) -> dict[str, dict]:
+    """Map of manifest path -> manifest: the model's objects grouped into subject areas."""
+    database = catalog["database"]
+    warehouse = database.endswith("DW2019")
+    areas: dict[str, list[str]] = {}
+    for model in models.values():
+        area = "Warehouse" if warehouse else model["physical"]["schema"]
+        areas.setdefault(area, []).append(model["id"])
+    return {f"models/sqlserver/{database}/model.yaml": {
+        "platform": "sqlserver",
+        "subject_areas": {area: sorted(ids) for area, ids in sorted(areas.items())},
+    }}
 
 
 def build_lineage(catalogs: list[dict], synthetic: dict, generated_at) -> dict:
