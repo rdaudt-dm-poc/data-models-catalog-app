@@ -52,6 +52,15 @@ are shared across platforms and kept in the schema: every object has an `id`, a
 `kind`, a top-level `description` and an `owner`, and every attribute an `id` and a
 `description`. Object ids are global; models do not reference each other.
 
+The tools read these fields on every platform, so the schema must require them:
+`id`, `kind` (`table` or `view`), `description`, `owner`, `physical.name`,
+`attributes` (a list, possibly empty), and on each attribute `id`, `description`,
+`classification`, `physical.name`, `physical.type` and `physical.nullable`.
+`keys`, `indexes`, `relationships` and `depends_on` are optional for the tools. Other
+`physical` fields are free: apart from `service`, they are joined in file order to
+say where an object lives (SQL Server: `database.schema.name`), so changing one is
+reported as a rename of the object.
+
 ### guidance.md
 
 Plain description of the platform for the assistant and the reviewer: where objects

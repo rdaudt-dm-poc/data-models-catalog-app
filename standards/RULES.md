@@ -12,7 +12,7 @@ Checks report only violations that a pull request introduces.
 | N-04 | Foreign key columns match the referenced key's name, optionally with a role prefix. | blocking | validator and AI reviewer | all |
 | N-05 | Abbreviations only from the approved list; no reserved words. | blocking | validator | all |
 | N-06 | Logical names are business terms in Title Case, with no abbreviations. | advisory | AI reviewer | all |
-| D-01 | Every object and attribute has a logical description. | blocking | validator | all |
+| D-01 | Every object and attribute has a description. | blocking | validator | all |
 | D-02 | A description says what a row or value means, not a restatement of the name. | advisory | AI reviewer | all |
 | K-01 | Every table has a primary key. | blocking | validator | all |
 | K-02 | Relationships declare cardinality; their columns exist with matching types. | blocking | validator | all |

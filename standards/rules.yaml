@@ -62,7 +62,7 @@
   examples: {good: [Sales Order Identifier], bad: [SO Id]}
 - id: D-01
   title: Descriptions present
-  statement: Every object and attribute has a logical description.
+  statement: Every object and attribute has a description.
   rationale: A model nobody can read cannot be reused.
   scope: attribute
   severity: blocking

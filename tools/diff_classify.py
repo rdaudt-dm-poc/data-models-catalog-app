@@ -23,8 +23,8 @@ class Change:
 
 
 def _location(model) -> str:
-    physical = model["physical"]
-    return f"{physical['database']}.{physical['schema']}.{physical['name']}"
+    """Where the object lives: every physical field except the service, in file order."""
+    return ".".join(str(value) for key, value in model["physical"].items() if key != "service")
 
 
 def _parse_type(text: str):

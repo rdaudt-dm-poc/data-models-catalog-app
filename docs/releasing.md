@@ -47,19 +47,14 @@ tools.
 
 1. Merge the multi-platform work here, tag it, and note the full sha (section 2).
 2. Migrate the models, in the models repository, on a branch, with the app checkout
-   at that tag: run `python -m tools.migrate_layout .` Review the diff: files are
-   renamed and rewritten (`subject_area` and `physical.platform` leave the table,
-   `logical.description` becomes `description`) and a `model.yaml` is added per
-   model. Nothing else should change.
-   The app's lineage must be converted too, because its keys are names that must
-   become object ids, and that needs the old models. So, before step 3:
-   - run the migration once more with
-     `--lineage <app>/lineage/lineage.json` while the old models are still there;
-   - open an app pull request with the converted `lineage/lineage.json` and merge it;
-   - tag again. The second tag's sha replaces the one noted in step 1.
-3. The same models branch moves `app.pin` to the second tag's sha (the first, if
-   the lineage needed no conversion). The pull request needs data architect approval
-   because it changes what is enforced.
+   at that tag: run `python -m tools.migrate_layout .` (without `--lineage`: the
+   app's `lineage/lineage.json` was already converted to object ids in this release;
+   `--lineage` is only for a lineage file still keyed by `Database.Schema.Name`).
+   Review the diff: files are renamed and rewritten (`subject_area` and
+   `physical.platform` leave the table, `logical.description` becomes `description`)
+   and a `model.yaml` is added per model. Nothing else should change.
+3. The same models branch moves `app.pin` to the sha from step 1. The pull request
+   needs data architect approval because it changes what is enforced.
 4. Nobody works in the models repository between the app tag and that merge: any
    other change would be in the old layout and must be migrated too.
 

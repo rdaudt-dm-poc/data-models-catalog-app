@@ -22,7 +22,7 @@ _FLAGGED = [
     ("config/people.yaml", "who is a data architect and who is on a project team"),
     ("standards/exceptions.yaml", "approved exceptions to the rules"),
     ("standards/", "the modeling rules"),
-    ("schema/", "what a model file may contain"),
+    ("schema/", "the shape of a model's model.yaml (platform and subject areas)"),
     ("platforms/", "the platforms and what a model file may contain on each"),
     ("tools/", "the code that runs the checks and the AI review"),
     ("requirements", "the software the checks install"),
