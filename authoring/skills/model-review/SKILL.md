@@ -12,7 +12,8 @@ know. You advise. You never approve, and you do not decide whether it merges.
 
 You need: the rule catalog, the standing exceptions, the pull request
 description, the diff classification, the impact report, the validator findings,
-and each changed model file before and after.
+the guidance for each platform the change touches, and each changed model file
+before and after.
 
 If they are already in the message, use them. Otherwise commit the change (the
 review reads commits, not the working tree), then from the repository root run
@@ -25,8 +26,12 @@ review, say so in an observation.
 
 ## Procedure
 
-1. Read the rule catalog. It is the only definition of a rule. Judge only rules
-   whose enforcement is `ai` or `both`; the validator decides the others.
+1. Read the rule catalog. It is the only definition of a rule, and it already
+   holds only the rules for the platforms this change touches: judge only the
+   rules it gives you, and only those whose enforcement is `ai` or `both`; the
+   validator decides the others. Read the platform guidance before judging. If
+   the platform of a changed model cannot be determined, say so in an
+   observation instead of guessing.
 2. Apply the standing exceptions.
 3. Judge what this change adds or alters. Do not report problems that were
    already there before it.

@@ -249,3 +249,45 @@ def test_a_change_to_subject_areas_only_reaches_the_prompt_as_no_structural_chan
     assert review.precheck(base, head) == "review"
     prompt = review.prompt_for(base, head, "")
     assert "(no structural change)" in prompt and "No model changes." in prompt
+
+
+# --- platform-aware prompt
+
+def _guidance_platforms():
+    from tools.platforms import load_platforms
+    return load_platforms()
+
+
+def test_prompt_contains_guidance_for_each_touched_platform_only():
+    text = review.build_prompt("r", "e", {}, "c", "i", "v", "b",
+                               platform_guidance="--- sqlserver\nMSSQL-NOTES\n")
+    assert "=== PLATFORM GUIDANCE ===" in text and "MSSQL-NOTES" in text
+    assert "SNOWFLAKE-NOTES" not in text
+
+
+def test_guidance_blocks_follow_only_touched_platforms_in_prompt_for():
+    platforms = _guidance_platforms()
+    base = {CARD: model(), **CARD_MANIFEST}
+    head = {**base, CARD: model() + "# edit\n"}
+    prompt = review.prompt_for(base, head, "")
+    assert platforms["sqlserver"].guidance.strip() in prompt
+    for pid, p in platforms.items():
+        if pid != "sqlserver":
+            assert p.guidance.strip() not in prompt
+
+
+def test_catalog_in_the_prompt_omits_rules_for_other_platforms(monkeypatch):
+    rules = yaml.safe_load("- id: ZZ-01\n  platforms: [snowflake]\n- id: ZZ-02\n  platforms: [sqlserver]\n- id: ZZ-03\n")
+    monkeypatch.setattr(review, "_read", lambda name: yaml.safe_dump(rules) if name == "rules.yaml" else "")
+    monkeypatch.setattr(review, "validator_findings", lambda *a: [])
+    base = {CARD: model(), **CARD_MANIFEST}
+    prompt = review.prompt_for(base, {**base, CARD: model() + "# edit\n"}, "")
+    assert "ZZ-02" in prompt and "ZZ-03" in prompt and "ZZ-01" not in prompt
+
+
+def test_a_manifest_only_change_still_names_the_platform():
+    base = dict(CARD_MANIFEST)
+    head = {"models/sqlserver/AdventureWorks2019/model.yaml": "platform: sqlserver\n# edit\n"}
+    prompt = review.prompt_for(base, head, "")
+    assert _guidance_platforms()["sqlserver"].guidance.strip() in prompt
+    assert "sqlserver" in prompt.split("PLATFORM GUIDANCE")[1]
