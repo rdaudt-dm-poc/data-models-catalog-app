@@ -1,9 +1,25 @@
+from pathlib import Path
+
 import pytest
+import yaml
 
 from tools.diff_classify import Change
-from tools.routing import MANAGED, labels, reviewers
+from tools.routing import MANAGED, labels, reviewers, route
 
+FIXTURES = Path(__file__).parent / "fixtures"
+MANIFEST = "models/sqlserver/AdventureWorks2019/model.yaml"
 PEOPLE = {"Alice": "da", "bob": "project"}
+
+
+def fixture_texts():
+    return {p.relative_to(FIXTURES).as_posix(): p.read_text(encoding="utf-8")
+            for p in (FIXTURES / "models").rglob("*.yaml")}
+
+
+def with_new_subject_area(texts):
+    manifest = yaml.safe_load(texts[MANIFEST])
+    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    return {**texts, MANIFEST: yaml.safe_dump(manifest, sort_keys=False)}
 
 
 def change(kind):
@@ -46,3 +62,9 @@ def test_a_change_without_model_files_has_no_change_class():
 @pytest.mark.parametrize("author, expected", [("bob", ["Alice"]), ("ALICE", [])])
 def test_reviewers_are_the_data_architects_other_than_the_author(author, expected):
     assert reviewers(author, PEOPLE) == expected
+
+
+def test_a_change_to_subject_areas_only_is_change_other():
+    base = fixture_texts()
+    result = route("stranger", PEOPLE, base, with_new_subject_area(base))
+    assert [label for label in result["add"] if label.startswith("change:")] == ["change:other"]

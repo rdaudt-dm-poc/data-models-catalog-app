@@ -20,6 +20,7 @@ from tools.check_parse import load_change
 from tools.checks import CHECKS
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess, unjustified
+from tools.layout import load_models, platform_of
 from tools.lineage import FileLineage
 from tools.validate import model_errors
 
@@ -40,15 +41,23 @@ class Finding:
     message: str
 
 
+def applicable(rules: list[dict], platform: str | None) -> list[dict]:
+    """The rules that apply on a platform, with its parameter overrides laid over params."""
+    return [
+        {**rule, "params": {**rule.get("params", {}), **rule.get("platform_params", {}).get(platform, {})}}
+        for rule in rules
+        if "platforms" not in rule or platform in rule["platforms"]
+    ]
+
 def findings(models: dict[str, dict], rules: list[dict]) -> list[Finding]:
     index = {model["id"]: model for model in models.values()}
     return [
         Finding(rule["id"], rule["severity"], element, path, message)
-        for rule in rules if rule["id"] in CHECKS and "not_enforced" not in rule
         for path, model in sorted(models.items())
+        for rule in applicable(rules, platform_of(path))
+        if rule["id"] in CHECKS and "not_enforced" not in rule
         for element, message in CHECKS[rule["id"]](model, index, rule)
     ]
-
 
 def _excepted(finding: Finding, exceptions) -> bool:
     return any(e["rule"] == finding.rule and fnmatchcase(finding.element, e["element"])
@@ -61,7 +70,7 @@ def change_findings(base, head, rules, exceptions, lineage, body) -> list[Findin
     impacts = assess(classify(base, head), base, lineage)
     found = [
         Finding(rule["id"], rule["severity"], i.change.element, i.change.path,
-                f"{i.change.column or i.change.fqn} was {_PAST[i.change.kind]} and is used downstream; "
+                f"{i.change.column or i.change.object_id} was {_PAST[i.change.kind]} and is used downstream; "
                 "add a line starting 'Justification:' to the PR description")
         for i in unjustified(impacts, body)
     ]
@@ -126,10 +135,9 @@ def main() -> int:
                        "summary": "The rules were not run. Fix the model-schema check first."},
         }
     else:
-        load = lambda files: {path: yaml.safe_load(text) for path, text in files.items()}
         rules = yaml.safe_load((STANDARDS / "rules.yaml").read_text(encoding="utf-8"))
         exceptions = yaml.safe_load((STANDARDS / "exceptions.yaml").read_text(encoding="utf-8")) or []
-        base, head = load(base_texts), load(head_texts)
+        base, head = load_models(base_texts), load_models(head_texts)
         body = Path(args.pr_body).read_text(encoding="utf-8") if args.pr_body else ""
         found = new_findings(base, head, rules, exceptions)
         found += change_findings(base, head, rules, exceptions, FileLineage.from_file(LINEAGE), body)

@@ -1,0 +1,4 @@
+id: acme-two
+name: Acme Two
+aliases: [acme, two]
+namespace: schema

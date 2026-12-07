@@ -35,6 +35,12 @@ def test_the_files_that_change_what_is_enforced_or_who_decides_are_flagged():
     assert all(flagged.values()), flagged
 
 
+def test_a_change_to_a_platform_is_flagged_and_named_in_plain_words():
+    meaning, flagged = classify("platforms/sqlserver/schema.json")
+    assert flagged is True
+    assert meaning == "the platforms and what a model file may contain on each"
+
+
 @pytest.mark.parametrize("name", ["tests/test_x.py", "docs/demo-script.md", "README.md",
                                   "lineage/lineage.json", "authoring/CLAUDE.md",
                                   "authoring/skills/model-change/SKILL.md"])

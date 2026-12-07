@@ -1,8 +1,8 @@
-"""Regenerate models/ and lineage/lineage.json from SQL Server. Run by a DA.
+"""Regenerate models/sqlserver/<database> and lineage/lineage.json from SQL Server. Run by a DA.
 
 Usage: python -m tools.extract [SERVER]
 
-This overwrites models/ in the models repository (the current directory's repository,
+This overwrites the extracted databases' folders under models/sqlserver in the models repository (the current directory's repository,
 or DMC_MODELS_ROOT) and lineage/lineage.json in the app. Hand edits made since the last extraction are lost.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 from tools.extract import catalog
-from tools.extract.build import PREFIXES, build_lineage, build_models, dump_yaml
+from tools.extract.build import PREFIXES, build_lineage, build_manifests, build_models, dump_yaml
 from tools.paths import APP_ROOT, models_root
 from tools.validate import model_errors
 
@@ -37,7 +37,8 @@ def main() -> int:
     files = {}
     for each in catalogs:
         models = build_models(each, names)
-        files.update({path: dump_yaml(model) for path, model in models.items()})
+        manifests = build_manifests(each, models)
+        files.update({path: dump_yaml(item) for path, item in {**models, **manifests}.items()})
         kinds = [model["kind"] for model in models.values()]
         print(f"{each['database']}: {kinds.count('table')} tables, {kinds.count('view')} views")
 
@@ -48,7 +49,8 @@ def main() -> int:
     lineage = build_lineage(catalogs, synthetic, datetime.date.today())
 
     models = models_root()
-    shutil.rmtree(models / "models", ignore_errors=True)
+    for database in PREFIXES:
+        shutil.rmtree(models / "models" / "sqlserver" / database, ignore_errors=True)
     for path, content in files.items():
         write(models, path, content)
     write(APP_ROOT, "lineage/lineage.json", json.dumps(lineage, indent=2) + "\n")

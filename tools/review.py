@@ -23,8 +23,10 @@ import yaml
 from tools.check_parse import load_change
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess, render
+from tools.layout import load_models, platform_of
 from tools.lineage import FileLineage
-from tools.standards import STANDARDS, _line, change_findings, new_findings
+from tools.platforms import load_platforms
+from tools.standards import STANDARDS, _line, applicable, change_findings, new_findings
 from tools.validate import model_errors
 
 SKILL = Path(__file__).parent.parent / "authoring" / "skills" / "model-review" / "SKILL.md"
@@ -58,9 +60,10 @@ def _numbered(text: str) -> str:
 
 
 def build_prompt(rules: str, exceptions: str, changed: dict[str, tuple[str, str]], changes: str,
-                 impact: str, validator: str, body: str) -> str:
+                 impact: str, validator: str, body: str, platform_guidance: str = "") -> str:
     """changed maps path to (text before, text after)."""
-    sections = [("RULE CATALOG", rules), ("STANDING EXCEPTIONS", exceptions or "(none)")]
+    sections = [("RULE CATALOG", rules), ("STANDING EXCEPTIONS", exceptions or "(none)"),
+                ("PLATFORM GUIDANCE", platform_guidance or "(none)")]
     sections += [
         ("PULL REQUEST DESCRIPTION", _numbered(body)),
         ("DIFF CLASSIFICATION", _numbered(changes)),
@@ -254,7 +257,7 @@ def _rules_sha() -> str:
 
 
 def _models(texts: dict[str, str]) -> dict:
-    return {path: yaml.safe_load(text) for path, text in texts.items()}
+    return load_models(texts)
 
 
 def validator_findings(base_texts: dict[str, str], head_texts: dict[str, str], body: str):
@@ -275,13 +278,19 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
     changed = {p: (base_texts.get(p, ""), head_texts.get(p, ""))
                for p in base_texts.keys() | head_texts.keys()
                if base_texts.get(p) != head_texts.get(p)}
+    touched = sorted({p for p in map(platform_of, changed) if p})
+    platforms = load_platforms()
+    guidance = "\n\n".join(f"--- {t}\n{platforms[t].guidance}" for t in touched if t in platforms)
+    rules = yaml.safe_load(_read("rules.yaml"))
+    chosen = {r["id"]: r for t in touched for r in applicable(rules, t)}
+    catalog = [r for r in rules if r["id"] in chosen] if touched else rules
     return build_prompt(
-        _read("rules.yaml"), _read("exceptions.yaml"), changed,
-        "\n".join(f"{c.kind} {c.fqn} {c.column or ''} {c.detail}".rstrip() for c in changes)
+        yaml.safe_dump(catalog, sort_keys=False, allow_unicode=True), _read("exceptions.yaml"), changed,
+        "\n".join(f"{c.kind} {c.object_id} {c.column or ''} {c.detail}".rstrip() for c in changes)
         or "(no structural change)",
         render(assess(changes, base, lineage), lineage, ""),
         "\n".join(f"{f.rule} {f.element}: {f.message}" for f in found) or "(none)",
-        body)
+        body, guidance)
 
 
 def _write(path: Path, text: str) -> None:

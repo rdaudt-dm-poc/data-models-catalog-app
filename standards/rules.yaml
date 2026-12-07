@@ -62,7 +62,7 @@
   examples: {good: [Sales Order Identifier], bad: [SO Id]}
 - id: D-01
   title: Descriptions present
-  statement: Every object and attribute has a logical description.
+  statement: Every object and attribute has a description.
   rationale: A model nobody can read cannot be reused.
   scope: attribute
   severity: blocking
@@ -103,6 +103,7 @@
   scope: attribute
   severity: blocking
   enforcement: deterministic
+  platforms: [sqlserver]
   source: DM-STD-01 §5.1
   examples: {good: [nvarchar(max)], bad: [ntext]}
   params: {types: [text, ntext, image]}
@@ -113,6 +114,7 @@
   scope: attribute
   severity: advisory
   enforcement: both
+  platforms: [sqlserver]
   source: DM-STD-01 §5.2
   examples: {good: [OnlineOrderFlag], bad: [bit column named Paid]}
 - id: C-01

@@ -185,7 +185,7 @@ under observations. If it does, say so: that is agreement rather than a miss.
 **DA:** **Request changes**, then comment:
 
     /decision reject
-    missed: K-02 models/AdventureWorks2019/Sales/CustomerNote.yaml:52 - A customer has many notes, so this is many-to-one
+    missed: K-02 models/sqlserver/AdventureWorks2019/Sales.CustomerNote.yaml:52 - A customer has many notes, so this is many-to-one
     reason: The cardinality must be fixed before merge.
 
 Close the pull request. **Log:** `reject` with one missed entry.

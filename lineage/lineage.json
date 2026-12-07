@@ -2,590 +2,590 @@
   "generated_at": "2026-11-29",
   "edges": [
     {
-      "from": "AdventureWorks2019.HumanResources.Department",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartment",
+      "from": "aw2019.human_resources.department",
+      "to": "aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Department",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartmentHistory",
+      "from": "aw2019.human_resources.department",
+      "to": "aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Employee",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.human_resources.employee",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Employee",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartment",
+      "from": "aw2019.human_resources.employee",
+      "to": "aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Employee",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartmentHistory",
+      "from": "aw2019.human_resources.employee",
+      "to": "aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Employee",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.human_resources.employee",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Employee",
-      "to": "AdventureWorks2019.Sales.vSalesPersonSalesByFiscalYears",
+      "from": "aw2019.human_resources.employee",
+      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.EmployeeDepartmentHistory",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartment",
+      "from": "aw2019.human_resources.employee_department_history",
+      "to": "aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.EmployeeDepartmentHistory",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartmentHistory",
+      "from": "aw2019.human_resources.employee_department_history",
+      "to": "aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.JobCandidate",
-      "to": "AdventureWorks2019.HumanResources.vJobCandidate",
+      "from": "aw2019.human_resources.job_candidate",
+      "to": "aw2019.human_resources.v_job_candidate",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.JobCandidate",
-      "to": "AdventureWorks2019.HumanResources.vJobCandidateEducation",
+      "from": "aw2019.human_resources.job_candidate",
+      "to": "aw2019.human_resources.v_job_candidate_education",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.JobCandidate",
-      "to": "AdventureWorks2019.HumanResources.vJobCandidateEmployment",
+      "from": "aw2019.human_resources.job_candidate",
+      "to": "aw2019.human_resources.v_job_candidate_employment",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.HumanResources.Shift",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartmentHistory",
+      "from": "aw2019.human_resources.shift",
+      "to": "aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Address",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.address",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Address",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithAddresses",
+      "from": "aw2019.person.address",
+      "to": "aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Address",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.address",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Address",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.address",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Address",
-      "to": "AdventureWorks2019.Sales.vStoreWithAddresses",
+      "from": "aw2019.person.address",
+      "to": "aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.AddressType",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithAddresses",
+      "from": "aw2019.person.address_type",
+      "to": "aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.AddressType",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.address_type",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.AddressType",
-      "to": "AdventureWorks2019.Sales.vStoreWithAddresses",
+      "from": "aw2019.person.address_type",
+      "to": "aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityAddress",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.business_entity_address",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityAddress",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithAddresses",
+      "from": "aw2019.person.business_entity_address",
+      "to": "aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityAddress",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.business_entity_address",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityAddress",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.business_entity_address",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityAddress",
-      "to": "AdventureWorks2019.Sales.vStoreWithAddresses",
+      "from": "aw2019.person.business_entity_address",
+      "to": "aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityContact",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.person.business_entity_contact",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.BusinessEntityContact",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.person.business_entity_contact",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.ContactType",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.person.contact_type",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.ContactType",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.person.contact_type",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.CountryRegion",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.country_region",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.CountryRegion",
-      "to": "AdventureWorks2019.Person.vStateProvinceCountryRegion",
+      "from": "aw2019.person.country_region",
+      "to": "aw2019.person.v_state_province_country_region",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.CountryRegion",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithAddresses",
+      "from": "aw2019.person.country_region",
+      "to": "aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.CountryRegion",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.country_region",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.CountryRegion",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.country_region",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.CountryRegion",
-      "to": "AdventureWorks2019.Sales.vStoreWithAddresses",
+      "from": "aw2019.person.country_region",
+      "to": "aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.EmailAddress",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.email_address",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.EmailAddress",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.person.email_address",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.EmailAddress",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.email_address",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.EmailAddress",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.email_address",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.EmailAddress",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.person.email_address",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.person",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartment",
+      "from": "aw2019.person.person",
+      "to": "aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.HumanResources.vEmployeeDepartmentHistory",
+      "from": "aw2019.person.person",
+      "to": "aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Person.vAdditionalContactInfo",
+      "from": "aw2019.person.person",
+      "to": "aw2019.person.v_additional_contact_info",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.person.person",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.person",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Sales.vPersonDemographics",
+      "from": "aw2019.person.person",
+      "to": "aw2019.sales.v_person_demographics",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.person",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Sales.vSalesPersonSalesByFiscalYears",
+      "from": "aw2019.person.person",
+      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.person.person",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PersonPhone",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.person_phone",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PersonPhone",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.person.person_phone",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PersonPhone",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.person_phone",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PersonPhone",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.person_phone",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PersonPhone",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.person.person_phone",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PhoneNumberType",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.phone_number_type",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PhoneNumberType",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.person.phone_number_type",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PhoneNumberType",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.phone_number_type",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PhoneNumberType",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.phone_number_type",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.PhoneNumberType",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.person.phone_number_type",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.StateProvince",
-      "to": "AdventureWorks2019.HumanResources.vEmployee",
+      "from": "aw2019.person.state_province",
+      "to": "aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.StateProvince",
-      "to": "AdventureWorks2019.Person.vStateProvinceCountryRegion",
+      "from": "aw2019.person.state_province",
+      "to": "aw2019.person.v_state_province_country_region",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.StateProvince",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithAddresses",
+      "from": "aw2019.person.state_province",
+      "to": "aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.StateProvince",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.person.state_province",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.StateProvince",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.person.state_province",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Person.StateProvince",
-      "to": "AdventureWorks2019.Sales.vStoreWithAddresses",
+      "from": "aw2019.person.state_province",
+      "to": "aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Production.Product",
-      "to": "AdventureWorks2019.Production.vProductAndDescription",
+      "from": "aw2019.production.product",
+      "to": "aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Production.ProductDescription",
-      "to": "AdventureWorks2019.Production.vProductAndDescription",
+      "from": "aw2019.production.product_description",
+      "to": "aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Production.ProductModel",
-      "to": "AdventureWorks2019.Production.vProductAndDescription",
+      "from": "aw2019.production.product_model",
+      "to": "aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Production.ProductModel",
-      "to": "AdventureWorks2019.Production.vProductModelCatalogDescription",
+      "from": "aw2019.production.product_model",
+      "to": "aw2019.production.v_product_model_catalog_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Production.ProductModel",
-      "to": "AdventureWorks2019.Production.vProductModelInstructions",
+      "from": "aw2019.production.product_model",
+      "to": "aw2019.production.v_product_model_instructions",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Production.ProductModelProductDescriptionCulture",
-      "to": "AdventureWorks2019.Production.vProductAndDescription",
+      "from": "aw2019.production.product_model_product_description_culture",
+      "to": "aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Purchasing.Vendor",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithAddresses",
+      "from": "aw2019.purchasing.vendor",
+      "to": "aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Purchasing.Vendor",
-      "to": "AdventureWorks2019.Purchasing.vVendorWithContacts",
+      "from": "aw2019.purchasing.vendor",
+      "to": "aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.Customer",
-      "to": "AdventureWorks2019.Sales.vIndividualCustomer",
+      "from": "aw2019.sales.customer",
+      "to": "aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesOrderHeader",
-      "to": "AdventureWorks2019.Sales.vSalesPersonSalesByFiscalYears",
+      "from": "aw2019.sales.sales_order_header",
+      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesPerson",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.sales.sales_person",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesPerson",
-      "to": "AdventureWorks2019.Sales.vSalesPersonSalesByFiscalYears",
+      "from": "aw2019.sales.sales_person",
+      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesTerritory",
-      "to": "AdventureWorks2019.Sales.vSalesPerson",
+      "from": "aw2019.sales.sales_territory",
+      "to": "aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesTerritory",
-      "to": "AdventureWorks2019.Sales.vSalesPersonSalesByFiscalYears",
+      "from": "aw2019.sales.sales_territory",
+      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.Store",
-      "to": "AdventureWorks2019.Sales.vStoreWithAddresses",
+      "from": "aw2019.sales.store",
+      "to": "aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.Store",
-      "to": "AdventureWorks2019.Sales.vStoreWithContacts",
+      "from": "aw2019.sales.store",
+      "to": "aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.Store",
-      "to": "AdventureWorks2019.Sales.vStoreWithDemographics",
+      "from": "aw2019.sales.store",
+      "to": "aw2019.sales.v_store_with_demographics",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimCustomer",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_customer",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimCustomer",
-      "to": "AdventureWorksDW2019.dbo.vTargetMail",
+      "from": "awdw2019.dbo.dim_customer",
+      "to": "awdw2019.dbo.v_target_mail",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimDate",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_date",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimGeography",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_geography",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimProduct",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_product",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimProductCategory",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_product_category",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimProductSubcategory",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_product_subcategory",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.DimSalesTerritory",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.dim_sales_territory",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.FactInternetSales",
-      "to": "AdventureWorksDW2019.dbo.vDMPrep",
+      "from": "awdw2019.dbo.fact_internet_sales",
+      "to": "awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.vDMPrep",
-      "to": "AdventureWorksDW2019.dbo.vAssocSeqLineItems",
+      "from": "awdw2019.dbo.v_dm_prep",
+      "to": "awdw2019.dbo.v_assoc_seq_line_items",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.vDMPrep",
-      "to": "AdventureWorksDW2019.dbo.vAssocSeqOrders",
+      "from": "awdw2019.dbo.v_dm_prep",
+      "to": "awdw2019.dbo.v_assoc_seq_orders",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.vDMPrep",
-      "to": "AdventureWorksDW2019.dbo.vTargetMail",
+      "from": "awdw2019.dbo.v_dm_prep",
+      "to": "awdw2019.dbo.v_target_mail",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorksDW2019.dbo.vDMPrep",
-      "to": "AdventureWorksDW2019.dbo.vTimeSeries",
+      "from": "awdw2019.dbo.v_dm_prep",
+      "to": "awdw2019.dbo.v_time_series",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesOrderHeader",
-      "to": "AdventureWorksDW2019.dbo.FactInternetSales",
+      "from": "aw2019.sales.sales_order_header",
+      "to": "awdw2019.dbo.fact_internet_sales",
       "via": "etl_sales_load",
       "columns": [
         [
@@ -600,8 +600,8 @@
       "synthetic": true
     },
     {
-      "from": "AdventureWorks2019.Sales.SalesOrderDetail",
-      "to": "AdventureWorksDW2019.dbo.FactInternetSales",
+      "from": "aw2019.sales.sales_order_detail",
+      "to": "awdw2019.dbo.fact_internet_sales",
       "via": "etl_sales_load",
       "columns": [
         [
@@ -620,8 +620,8 @@
       "synthetic": true
     },
     {
-      "from": "AdventureWorks2019.Person.Person",
-      "to": "AdventureWorksDW2019.dbo.DimCustomer",
+      "from": "aw2019.person.person",
+      "to": "awdw2019.dbo.dim_customer",
       "via": "etl_customer_load",
       "columns": [
         [
@@ -640,8 +640,8 @@
       "synthetic": true
     },
     {
-      "from": "AdventureWorks2019.Sales.Customer",
-      "to": "AdventureWorksDW2019.dbo.DimCustomer",
+      "from": "aw2019.sales.customer",
+      "to": "awdw2019.dbo.dim_customer",
       "via": "etl_customer_load",
       "columns": [
         [
@@ -652,8 +652,8 @@
       "synthetic": true
     },
     {
-      "from": "AdventureWorks2019.Production.Product",
-      "to": "AdventureWorksDW2019.dbo.DimProduct",
+      "from": "aw2019.production.product",
+      "to": "awdw2019.dbo.dim_product",
       "via": "etl_product_load",
       "columns": [
         [
@@ -671,7 +671,7 @@
   "consumers": [
     {
       "name": "Sales Overview report",
-      "reads": "AdventureWorksDW2019.dbo.FactInternetSales",
+      "reads": "awdw2019.dbo.fact_internet_sales",
       "select_star": true,
       "tolerance": "strict",
       "owner": "finance-bi",
@@ -679,7 +679,7 @@
     },
     {
       "name": "Customer mailing extract",
-      "reads": "AdventureWorksDW2019.dbo.DimCustomer",
+      "reads": "awdw2019.dbo.dim_customer",
       "select_star": false,
       "tolerance": "tolerant",
       "owner": "marketing-bi",

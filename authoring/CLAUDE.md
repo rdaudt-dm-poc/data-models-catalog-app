@@ -47,9 +47,10 @@ Read `.app/` freely; never edit it.
 
 | Path | Content |
 |---|---|
-| `models/<Database>/<Schema>/<Object>.yaml` | One file per table or view. The only thing a change here edits |
+| `models/<platform>/<Model>/<stem>.yaml` | One file per table or view. The only thing a change here edits |
+| `models/<platform>/<Model>/model.yaml` | The model's platform and its subject areas (lists of table ids) |
 | `app.pin` | The app commit that checks and the AI review run. A data architect approves a change to it |
-| `.app/schema/model.schema.json` | The structure of a model file |
+| `.app/platforms/` | One folder per platform: the structure of its model files and its guidance. List them with `python -m tools.platforms list` |
 | `.app/standards/rules.yaml` | The modeling standards. The only definition of a rule: read it, never restate it from memory |
 | `.app/standards/exceptions.yaml` | Exceptions a DA has approved |
 | `.app/lineage/lineage.json` | What depends on what. Partly synthetic, never complete |

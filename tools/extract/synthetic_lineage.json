@@ -1,20 +1,20 @@
 {
   "edges": [
-    {"from": "AdventureWorks2019.Sales.SalesOrderHeader", "to": "AdventureWorksDW2019.dbo.FactInternetSales",
+    {"from": "aw2019.sales.sales_order_header", "to": "awdw2019.dbo.fact_internet_sales",
      "via": "etl_sales_load", "columns": [["SalesOrderNumber", "SalesOrderNumber"], ["OrderDate", "OrderDateKey"]]},
-    {"from": "AdventureWorks2019.Sales.SalesOrderDetail", "to": "AdventureWorksDW2019.dbo.FactInternetSales",
+    {"from": "aw2019.sales.sales_order_detail", "to": "awdw2019.dbo.fact_internet_sales",
      "via": "etl_sales_load", "columns": [["CarrierTrackingNumber", "CarrierTrackingNumber"], ["OrderQty", "OrderQuantity"], ["UnitPrice", "UnitPrice"]]},
-    {"from": "AdventureWorks2019.Person.Person", "to": "AdventureWorksDW2019.dbo.DimCustomer",
+    {"from": "aw2019.person.person", "to": "awdw2019.dbo.dim_customer",
      "via": "etl_customer_load", "columns": [["FirstName", "FirstName"], ["MiddleName", "MiddleName"], ["LastName", "LastName"]]},
-    {"from": "AdventureWorks2019.Sales.Customer", "to": "AdventureWorksDW2019.dbo.DimCustomer",
+    {"from": "aw2019.sales.customer", "to": "awdw2019.dbo.dim_customer",
      "via": "etl_customer_load", "columns": [["AccountNumber", "CustomerAlternateKey"]]},
-    {"from": "AdventureWorks2019.Production.Product", "to": "AdventureWorksDW2019.dbo.DimProduct",
+    {"from": "aw2019.production.product", "to": "awdw2019.dbo.dim_product",
      "via": "etl_product_load", "columns": [["Name", "EnglishProductName"], ["ProductNumber", "ProductAlternateKey"]]}
   ],
   "consumers": [
-    {"name": "Sales Overview report", "reads": "AdventureWorksDW2019.dbo.FactInternetSales",
+    {"name": "Sales Overview report", "reads": "awdw2019.dbo.fact_internet_sales",
      "select_star": true, "tolerance": "strict", "owner": "finance-bi"},
-    {"name": "Customer mailing extract", "reads": "AdventureWorksDW2019.dbo.DimCustomer",
+    {"name": "Customer mailing extract", "reads": "awdw2019.dbo.dim_customer",
      "select_star": false, "tolerance": "tolerant", "owner": "marketing-bi"}
   ]
 }

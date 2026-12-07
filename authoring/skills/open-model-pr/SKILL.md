@@ -23,7 +23,7 @@ uncertain or mismatched; never switch accounts yourself.
    if the person says so, knowing the pull request cannot pass with them.
 2. Check `git status` and the branch. The change belongs on a `model/<short-topic>`
    branch from an up-to-date `origin/main`; if it is elsewhere, move it first.
-3. Commit only the model files of this change.
+3. Commit only the files of this change under `models/<platform>/<Model>/`.
 4. Offer the `model-review` skill, which predicts the AI review in CI. It reads
    commits, so it comes after the commit; commit again if it leads to fixes.
 

@@ -14,6 +14,7 @@ import yaml
 
 from tools.check_parse import load_change
 from tools.diff_classify import BREAKING, classify
+from tools.layout import load_models
 from tools.validate import model_errors
 
 PEOPLE = Path(__file__).parent.parent / "config" / "people.yaml"
@@ -42,6 +43,16 @@ def reviewers(author: str, people: dict[str, str]) -> list[str]:
             if role == "da" and login.lower() != author.lower()]
 
 
+def route(author: str, people: dict[str, str], base_texts: dict[str, str],
+          head_texts: dict[str, str]) -> dict:
+    """Labels to add and remove, and who to ask, for a change to these model files."""
+    changes = []
+    if not model_errors(head_texts):
+        changes = classify(load_models(base_texts), load_models(head_texts))
+    add, remove = labels(author, people, changes, base_texts != head_texts)
+    return {"add": add, "remove": remove, "reviewers": reviewers(author, people)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("base")
@@ -50,14 +61,8 @@ def main() -> int:
     args = parser.parse_args()
 
     base_texts, head_texts = load_change(args.base, args.head)
-    changes = []
-    if not model_errors(head_texts):
-        load = lambda files: {path: yaml.safe_load(text) for path, text in files.items()}
-        changes = classify(load(base_texts), load(head_texts))
     people = yaml.safe_load(PEOPLE.read_text(encoding="utf-8"))
-    add, remove = labels(args.author, people, changes, base_texts != head_texts)
-    print(json.dumps({"add": add, "remove": remove,
-                      "reviewers": reviewers(args.author, people)}))
+    print(json.dumps(route(args.author, people, base_texts, head_texts)))
     return 0
 
 

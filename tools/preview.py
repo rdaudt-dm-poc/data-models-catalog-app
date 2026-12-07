@@ -12,11 +12,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-import yaml
-
 from tools.check_parse import model_files
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, MARKER, assess, render
+from tools.layout import load_models
 from tools.lineage import FileLineage
 from tools.paths import models_root, pin_warning
 from tools.review import validator_findings
@@ -48,8 +47,7 @@ def preview(base: dict[str, str], head: dict[str, str], body: str) -> tuple[str,
     lines += ["", "## standards"]
     lines += [f"- {f.rule} ({f.severity}) {f.path} {f.element}: {f.message}" for f in found] or ["pass"]
 
-    load = lambda files: {path: yaml.safe_load(text) for path, text in files.items()}
-    before, after = load(base), load(head)
+    before, after = load_models(base), load_models(head)
     changes = classify(before, after)
     classes = [name for name in labels("", {}, changes, True)[0] if name.startswith("change:")]
     lineage = FileLineage.from_file(LINEAGE)

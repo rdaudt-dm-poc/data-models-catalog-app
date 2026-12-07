@@ -7,7 +7,18 @@ description: Use when someone wants to add, change, drop or rename a table, view
 
 Turn what the person needs into edits to the YAML under `models/`.
 
-## 1. Understand the need
+## 1. Find the platform
+
+Everything depends on the platform, so settle it first.
+
+- Existing model: read the platform from its `model.yaml`.
+- New request: run `python -m tools.platforms resolve "<what the person said>"`.
+  With one match, say which platform it is and continue. With zero or several
+  matches, ask which platform they mean, in plain words. "Databricks" alone is
+  not enough: it can be the lakehouse or the lakebase, so ask which.
+- Then read `python -m tools.platforms guidance <id>` for that platform and follow it.
+
+## 2. Understand the need
 
 Read `standards/rules.yaml` and `standards/exceptions.yaml` first, then the
 models of the subject area and any object close to the request. Extending an
@@ -17,7 +28,7 @@ types and keys to match.
 Ask about whatever you cannot read from the models or the request, one question
 at a time, offering your best proposal as the default:
 
-- For a new table: what does one row mean? Which database and schema?
+- For a new table: what does one row mean? Which model does it belong to?
 - What identifies a row?
 - What does it connect to, and how many of each side?
 - For each column: what it means, its type, and whether it can be empty.
@@ -30,15 +41,21 @@ question.
 Then show the proposed design as a short table in plain words and get agreement
 before editing.
 
-## 2. Edit the files
+## 3. Edit the files
 
 First get onto a branch for this change, before touching a file: run
 `git fetch origin`, then `git switch -c model/<short-topic> origin/main`. If you
 are already on a `model/` branch for this request, stay on it. If there are
 uncommitted changes you did not make, ask before switching.
 
-One file per object: `models/<Database>/<Schema>/<Name>.yaml`. Copy the field
-order of a neighbouring file. `schema/model.schema.json` defines what is allowed.
+One file per object: `models/<platform>/<Model>/<stem>.yaml`. There are no
+schema folders. Copy the field order of a neighbouring file. The platform's
+schema under `platforms/` defines what is allowed.
+
+Subject areas are groups of tables, and they are edited only in the model's
+`model.yaml`. Every table id listed there must exist, and a table may be in no
+area, one or several. A model with only physical tables is fine where the
+platform's schema allows it.
 
 IDs are how a change is recognised, so:
 
@@ -61,7 +78,7 @@ example, column `PromoCode` of `Sales.SalesOrderHeader` is
 - A view keeps its `sql` and `depends_on` true to each other. Editing a model
   file does not change any database.
 
-## 3. Check
+## 4. Check
 
 Run `python -m tools.preview` with the repository's virtual environment (see
 `CLAUDE.md`). Fix what you can and run it again. For each finding left, tell the

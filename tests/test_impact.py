@@ -1,4 +1,5 @@
 import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,8 @@ import yaml
 
 from tools.diff_classify import classify
 from tools.erd import mermaid
-from tools.impact import assess, justified, render, unjustified
+from tools.impact import assess, build, justified, render, unjustified
+from tools.layout import load_models
 from tools.lineage import FileLineage
 
 ROOT = Path(__file__).parent.parent
@@ -14,21 +16,21 @@ FIXTURES = ROOT / "tests" / "fixtures"  # sample models: this repo holds none of
 
 
 def column(name, type_="int", nullable=False, ident=None):
-    return {"id": ident or f"aw.s.order.{name.lower()}", "logical": {"name": name, "description": "x"},
+    return {"id": ident or f"aw.s.order.{name.lower()}", "logical": {"name": name}, "description": "x",
             "physical": {"name": name, "type": type_, "nullable": nullable},
             "classification": "internal"}
 
 
 def table(name="Order", columns=("OrderID", "Note"), **more):
     return {"id": f"aw.s.{name.lower()}", "kind": "table",
-            "logical": {"name": name, "description": "x"},
-            "physical": {"database": "AW", "schema": "S", "name": name, "platform": "p", "service": "s"},
+            "logical": {"name": name}, "description": "x",
+            "physical": {"service": "s", "database": "AW", "schema": "S", "name": name},
             "owner": "t", "attributes": [column(c) if isinstance(c, str) else c for c in columns],
             "keys": {"primary": [], "unique": []}, "relationships": [], **more}
 
 
 def models(*items):
-    return {f"models/AW/S/{m['physical']['name']}.yaml": m for m in items}
+    return {f"models/sqlserver/AW/S.{m['physical']['name']}.yaml": m for m in items}
 
 
 def kinds(before, after):
@@ -100,10 +102,10 @@ def lineage(edges, consumers=()):
 
 
 def edge(source, target, **more):
-    return {"from": f"AW.S.{source}", "to": f"AW.S.{target}", "synthetic": False, **more}
+    return {"from": f"aw.s.{source.lower()}", "to": f"aw.s.{target.lower()}", "synthetic": False, **more}
 
 
-REPORT = {"name": "Report", "reads": "AW.S.Fact", "select_star": True,
+REPORT = {"name": "Report", "reads": "aw.s.fact", "select_star": True,
           "tolerance": "strict", "synthetic": True}
 
 BASE = models(ORDER, view("vNotes", "SELECT o.Note FROM S.[Order] o"),
@@ -115,7 +117,7 @@ GRAPH = lineage(
 
 
 def impact_of(after, graph=GRAPH, base=BASE):
-    head = {**base, "models/AW/S/Order.yaml": after}
+    head = {**base, "models/sqlserver/AW/S.Order.yaml": after}
     return assess(classify(base, head), base, graph)
 
 
@@ -124,7 +126,37 @@ def test_a_drop_follows_the_column_to_views_tables_and_strict_consumers():
     hits = {hit.name: hit.uses for hit in impact.hits}
 
     assert impact.rating == "breaking"
-    assert hits == {"AW.S.vNotes": True, "AW.S.vIds": False, "AW.S.Fact": True, "Report": True}
+    assert hits == {"aw.s.vnotes": True, "aw.s.vids": False, "aw.s.fact": True, "Report": True}
+
+
+def test_two_schemas_with_the_same_table_name_have_separate_lineage():
+    def address(schema):
+        item = table("Address", columns=("AddressID",))
+        item["id"] = f"aw.{schema}.address"
+        item["physical"] = {**item["physical"], "schema": schema}
+        item["attributes"][0]["id"] = f"aw.{schema}.address.addressid"
+        return item
+
+    sales, person = address("sales"), address("person")
+    base = {"a.yaml": sales, "b.yaml": person}
+    graph = lineage([
+        {"from": "aw.sales.address", "to": "aw.s.vsales", "synthetic": False},
+        {"from": "aw.person.address", "to": "aw.s.vperson", "synthetic": False}])
+    head = {"a.yaml": {**sales, "attributes": []}, "b.yaml": person}
+
+    [impact] = assess(classify(base, head), base, graph)
+
+    assert [hit.name for hit in impact.hits] == ["aw.s.vsales"]
+    assert impact.change.object_id == "aw.sales.address"
+
+
+def test_lineage_json_names_only_existing_ids():
+    ids = {m["id"] for m in real().values()}
+    data = json.loads((ROOT / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+    named = {end for e in data["edges"] for end in (e["from"], e["to"])}
+    named |= {c["reads"] for c in data["consumers"]}
+
+    assert named - ids == set()
 
 
 def test_an_added_nullable_column_is_safe():
@@ -149,7 +181,7 @@ def test_report_states_coverage_marks_synthetic_hits_and_hides_markup():
 
     assert "3 edges" in text and "1 synthetic" in text and "2026-11-29" in text
     assert "(synthetic)" in text
-    assert "<b>" not in text and "`AW.S.Order.@someoneb`" in text
+    assert "<b>" not in text and "`aw.s.order.@someoneb`" in text
     assert "```mermaid" in text
 
 
@@ -180,14 +212,21 @@ def test_diagram_shows_changed_objects_and_marks_each_change():
     text = mermaid(classify(base, head), base, head)
 
     assert text.startswith("erDiagram")
-    assert "S_Order {" in text
+    assert "aw_s_order {" in text
     assert 'int Extra "added"' in text
     assert 'decimal(12_2) Amount "type widened"' in text
 
 
-def real():
-    return {p.relative_to(FIXTURES).as_posix(): yaml.safe_load(p.read_text(encoding="utf-8"))
+AW = "models/sqlserver/AdventureWorks2019"
+
+
+def real_texts():
+    return {p.relative_to(FIXTURES).as_posix(): p.read_text(encoding="utf-8")
             for p in (FIXTURES / "models").rglob("*.yaml")}
+
+
+def real():
+    return load_models(real_texts())
 
 
 def scenario(path, change):
@@ -206,11 +245,11 @@ def test_demo_scenario_2_renaming_middle_name_reaches_views_and_dim_customer():
     def rename(model):
         attribute_named(model, "MiddleName")["physical"]["name"] = "SecondName"
 
-    [impact] = scenario("models/AdventureWorks2019/Person/Person.yaml", rename)
+    [impact] = scenario(f"{AW}/Person.Person.yaml", rename)
     used = {hit.name: hit.synthetic for hit in impact.hits if hit.uses}
 
-    assert used["AdventureWorks2019.Sales.vIndividualCustomer"] is False
-    assert used["AdventureWorksDW2019.dbo.DimCustomer"] is True
+    assert used["aw2019.sales.v_individual_customer"] is False
+    assert used["awdw2019.dbo.dim_customer"] is True
     assert impact.rating in ("review", "breaking")
 
 
@@ -218,7 +257,17 @@ def test_demo_scenario_3_dropping_tracking_number_breaks_the_report():
     def drop(model):
         model["attributes"].remove(attribute_named(model, "CarrierTrackingNumber"))
 
-    [impact] = scenario("models/AdventureWorks2019/Sales/SalesOrderDetail.yaml", drop)
+    [impact] = scenario(f"{AW}/Sales.SalesOrderDetail.yaml", drop)
 
     assert impact.rating == "breaking"
     assert "Sales Overview report" in [hit.name for hit in impact.hits]
+
+
+def test_a_change_to_subject_areas_only_has_no_impact():
+    base = real_texts()
+    manifest = yaml.safe_load(base[f"{AW}/model.yaml"])
+    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    head = {**base, f"{AW}/model.yaml": yaml.safe_dump(manifest, sort_keys=False)}
+
+    text = build(base, head, FileLineage.from_file(ROOT / "lineage" / "lineage.json"))
+    assert "No model changes." in text and "erDiagram" not in text
