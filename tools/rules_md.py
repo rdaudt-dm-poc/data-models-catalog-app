@@ -18,14 +18,14 @@ def render(rules: list[dict]) -> str:
         "",
         "Checks report only violations that a pull request introduces.",
         "",
-        "| ID | Rule | Severity | Checked by |",
-        "|---|---|---|---|",
+        "| ID | Rule | Severity | Checked by | Platforms |",
+        "|---|---|---|---|---|",
     ]
     checked = {"deterministic": "validator", "ai": "AI reviewer", "both": "validator and AI reviewer"}
     for rule in rules:
         by = "not enforced yet" if "not_enforced" in rule else checked[rule["enforcement"]]
         statement = rule["statement"].replace("<", "&lt;").replace("|", "\\|")
-        lines.append(f"| {rule['id']} | {statement} | {rule['severity']} | {by} |")
+        lines.append(f"| {rule['id']} | {statement} | {rule['severity']} | {by} | {', '.join(rule.get('platforms', [])) or 'all'} |")
     return "\n".join(lines) + "\n"
 
 
