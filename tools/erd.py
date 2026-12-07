@@ -14,7 +14,7 @@ def _type(text: str) -> str:
 
 
 def _entity(model) -> str:
-    return _name(f"{model['physical']['schema']}_{model['physical']['name']}")
+    return _name(model["id"])
 
 
 def mermaid(changes, base: dict[str, dict], head: dict[str, dict]) -> str:

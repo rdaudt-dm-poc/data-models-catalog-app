@@ -124,9 +124,9 @@ def test_view_depends_only_on_modelled_objects_and_keeps_readable_sql(models):
 
 
 SYNTHETIC = {
-    "edges": [{"from": "AdventureWorks2019.Sales.SalesOrderHeader",
-               "to": "AdventureWorks2019.Sales.Address", "via": "etl"}],
-    "consumers": [{"name": "Report", "reads": "AdventureWorks2019.Sales.Address",
+    "edges": [{"from": "aw2019.sales.sales_order_header",
+               "to": "aw2019.sales.address", "via": "etl"}],
+    "consumers": [{"name": "Report", "reads": "aw2019.sales.address",
                    "select_star": True, "tolerance": "strict", "owner": "bi"}],
 }
 
@@ -136,8 +136,8 @@ def test_lineage_marks_what_is_real_and_what_is_synthetic():
 
     assert lineage["generated_at"] == "2026-11-29"
     assert lineage["edges"][0] == {
-        "from": "AdventureWorks2019.Sales.SalesOrderHeader",
-        "to": "AdventureWorks2019.Sales.vOrders",
+        "from": "aw2019.sales.sales_order_header",
+        "to": "aw2019.sales.v_orders",
         "source": "sys.sql_expression_dependencies", "synthetic": False,
     }
     assert len(lineage["edges"]) == 2
@@ -146,16 +146,16 @@ def test_lineage_marks_what_is_real_and_what_is_synthetic():
 
 
 def test_lineage_naming_an_unknown_object_is_refused():
-    wrong = {"edges": [], "consumers": [{"name": "R", "reads": "AdventureWorks2019.Sales.Nope"}]}
+    wrong = {"edges": [], "consumers": [{"name": "R", "reads": "aw2019.sales.nope"}]}
 
-    with pytest.raises(ValueError, match="Nope"):
+    with pytest.raises(ValueError, match="nope"):
         build_lineage([CATALOG], wrong, datetime.date(2026, 11, 29))
 
 
 def test_lineage_naming_an_unknown_column_is_refused():
     wrong = {"consumers": [], "edges": [{
-        "from": "AdventureWorks2019.Sales.SalesOrderHeader",
-        "to": "AdventureWorks2019.Sales.Address",
+        "from": "aw2019.sales.sales_order_header",
+        "to": "aw2019.sales.address",
         "columns": [["BillToAddressID", "NoSuchColumn"]],
     }]}
 

@@ -1,4 +1,5 @@
 import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -101,10 +102,10 @@ def lineage(edges, consumers=()):
 
 
 def edge(source, target, **more):
-    return {"from": f"AW.S.{source}", "to": f"AW.S.{target}", "synthetic": False, **more}
+    return {"from": f"aw.s.{source.lower()}", "to": f"aw.s.{target.lower()}", "synthetic": False, **more}
 
 
-REPORT = {"name": "Report", "reads": "AW.S.Fact", "select_star": True,
+REPORT = {"name": "Report", "reads": "aw.s.fact", "select_star": True,
           "tolerance": "strict", "synthetic": True}
 
 BASE = models(ORDER, view("vNotes", "SELECT o.Note FROM S.[Order] o"),
@@ -125,7 +126,37 @@ def test_a_drop_follows_the_column_to_views_tables_and_strict_consumers():
     hits = {hit.name: hit.uses for hit in impact.hits}
 
     assert impact.rating == "breaking"
-    assert hits == {"AW.S.vNotes": True, "AW.S.vIds": False, "AW.S.Fact": True, "Report": True}
+    assert hits == {"aw.s.vnotes": True, "aw.s.vids": False, "aw.s.fact": True, "Report": True}
+
+
+def test_two_schemas_with_the_same_table_name_have_separate_lineage():
+    def address(schema):
+        item = table("Address", columns=("AddressID",))
+        item["id"] = f"aw.{schema}.address"
+        item["physical"] = {**item["physical"], "schema": schema}
+        item["attributes"][0]["id"] = f"aw.{schema}.address.addressid"
+        return item
+
+    sales, person = address("sales"), address("person")
+    base = {"a.yaml": sales, "b.yaml": person}
+    graph = lineage([
+        {"from": "aw.sales.address", "to": "aw.s.vsales", "synthetic": False},
+        {"from": "aw.person.address", "to": "aw.s.vperson", "synthetic": False}])
+    head = {"a.yaml": {**sales, "attributes": []}, "b.yaml": person}
+
+    [impact] = assess(classify(base, head), base, graph)
+
+    assert [hit.name for hit in impact.hits] == ["aw.s.vsales"]
+    assert impact.change.object_id == "aw.sales.address"
+
+
+def test_lineage_json_names_only_existing_ids():
+    ids = {m["id"] for m in real().values()}
+    data = json.loads((ROOT / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+    named = {end for e in data["edges"] for end in (e["from"], e["to"])}
+    named |= {c["reads"] for c in data["consumers"]}
+
+    assert named - ids == set()
 
 
 def test_an_added_nullable_column_is_safe():
@@ -150,7 +181,7 @@ def test_report_states_coverage_marks_synthetic_hits_and_hides_markup():
 
     assert "3 edges" in text and "1 synthetic" in text and "2026-11-29" in text
     assert "(synthetic)" in text
-    assert "<b>" not in text and "`AW.S.Order.@someoneb`" in text
+    assert "<b>" not in text and "`aw.s.order.@someoneb`" in text
     assert "```mermaid" in text
 
 
@@ -181,7 +212,7 @@ def test_diagram_shows_changed_objects_and_marks_each_change():
     text = mermaid(classify(base, head), base, head)
 
     assert text.startswith("erDiagram")
-    assert "S_Order {" in text
+    assert "aw_s_order {" in text
     assert 'int Extra "added"' in text
     assert 'decimal(12_2) Amount "type widened"' in text
 
@@ -217,8 +248,8 @@ def test_demo_scenario_2_renaming_middle_name_reaches_views_and_dim_customer():
     [impact] = scenario(f"{AW}/Person.Person.yaml", rename)
     used = {hit.name: hit.synthetic for hit in impact.hits if hit.uses}
 
-    assert used["AdventureWorks2019.Sales.vIndividualCustomer"] is False
-    assert used["AdventureWorksDW2019.dbo.DimCustomer"] is True
+    assert used["aw2019.sales.v_individual_customer"] is False
+    assert used["awdw2019.dbo.dim_customer"] is True
     assert impact.rating in ("review", "breaking")
 
 

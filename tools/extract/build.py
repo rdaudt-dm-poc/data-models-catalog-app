@@ -125,9 +125,9 @@ def build_lineage(catalogs: list[dict], synthetic: dict, generated_at) -> dict:
         database = catalog["database"]
         names = {(o["schema"], o["name"]) for o in catalog["objects"]}
         views = {(o["schema"], o["name"]) for o in catalog["objects"] if o["kind"] == "view"}
-        known |= {f"{database}.{schema}.{name}" for schema, name in names}
+        known |= {_object_id(database, schema, name) for schema, name in names}
         edges |= {
-            (f"{database}.{rs}.{rn}", f"{database}.{vs}.{vn}")
+            (_object_id(database, rs, rn), _object_id(database, vs, vn))
             for vs, vn, rs, rn in catalog["dependencies"]
             if (vs, vn) in views and (rs, rn) in names and (rs, rn) != (vs, vn)
         }
@@ -138,7 +138,7 @@ def build_lineage(catalogs: list[dict], synthetic: dict, generated_at) -> dict:
     if unknown:
         raise ValueError(f"lineage names objects that no model defines: {', '.join(unknown)}")
 
-    columns = {f"{c['database']}.{o['schema']}.{o['name']}": {col["name"] for col in o["columns"]}
+    columns = {_object_id(c["database"], o["schema"], o["name"]): {col["name"] for col in o["columns"]}
                for c in catalogs for o in c["objects"]}
     for edge in synthetic["edges"]:
         for source, target in edge.get("columns", []):

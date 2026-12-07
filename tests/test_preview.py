@@ -35,7 +35,7 @@ def test_a_breaking_change_shows_checks_class_and_who_is_downstream(base):
     head = {**base, DETAIL: without_attribute(base[DETAIL], "carrier_tracking_number")}
     text, ok = preview(base, head, "")
     assert not ok
-    for part in (DETAIL, "change:breaking", "I-01", "Sales Overview report", "FactInternetSales"):
+    for part in (DETAIL, "change:breaking", "I-01", "Sales Overview report", "awdw2019.dbo.fact_internet_sales"):
         assert part in text
 
 

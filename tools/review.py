@@ -278,7 +278,7 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
                if base_texts.get(p) != head_texts.get(p)}
     return build_prompt(
         _read("rules.yaml"), _read("exceptions.yaml"), changed,
-        "\n".join(f"{c.kind} {c.fqn} {c.column or ''} {c.detail}".rstrip() for c in changes)
+        "\n".join(f"{c.kind} {c.object_id} {c.column or ''} {c.detail}".rstrip() for c in changes)
         or "(no structural change)",
         render(assess(changes, base, lineage), lineage, ""),
         "\n".join(f"{f.rule} {f.element}: {f.message}" for f in found) or "(none)",

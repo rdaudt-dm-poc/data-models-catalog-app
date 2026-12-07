@@ -46,7 +46,7 @@ def _view_uses(sql: str, column: str) -> bool:
 
 def _walk(change: Change, objects: dict[str, dict], lineage) -> list[Hit]:
     hits: dict[str, Hit] = {}
-    queue = [(change.fqn, change.column, False)]
+    queue = [(change.object_id, change.column, False)]
     visited = set()
 
     def add(hit):
@@ -80,8 +80,7 @@ def _walk(change: Change, objects: dict[str, dict], lineage) -> list[Hit]:
 
 def assess(changes: list[Change], base: dict[str, dict], lineage) -> list[Impact]:
     """base maps file path to model: what is downstream today."""
-    objects = {f"{m['physical']['database']}.{m['physical']['schema']}.{m['physical']['name']}": m
-               for m in base.values()}
+    objects = {m["id"]: m for m in base.values()}
     impacts = []
     for change in changes:
         if change.kind not in BREAKING:
@@ -130,7 +129,7 @@ def render(impacts: list[Impact], lineage, diagram: str) -> str:
         lines.append("No model changes.")
     for impact in impacts:
         change = impact.change
-        subject = change.fqn + (f".{change.column}" if change.column else "")
+        subject = change.object_id + (f".{change.column}" if change.column else "")
         detail = f" ({_safe(change.detail)})" if change.detail else ""
         lines.append(f"### {change.kind.replace('_', ' ')}: {_safe(subject)}{detail}")
         lines.append(_MEANING[impact.rating])

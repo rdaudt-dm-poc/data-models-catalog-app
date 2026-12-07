@@ -6,8 +6,8 @@ from typing import Protocol
 
 
 class LineageProvider(Protocol):
-    def downstream(self, fqn: str) -> list[dict]: ...
-    def consumers(self, fqn: str) -> list[dict]: ...
+    def downstream(self, object_id: str) -> list[dict]: ...
+    def consumers(self, object_id: str) -> list[dict]: ...
     def coverage(self) -> dict: ...
 
 
@@ -21,11 +21,11 @@ class FileLineage:
     def from_file(cls, path: Path) -> "FileLineage":
         return cls(json.loads(Path(path).read_text(encoding="utf-8")))
 
-    def downstream(self, fqn: str) -> list[dict]:
-        return [edge for edge in self.data["edges"] if edge["from"] == fqn]
+    def downstream(self, object_id: str) -> list[dict]:
+        return [edge for edge in self.data["edges"] if edge["from"] == object_id]
 
-    def consumers(self, fqn: str) -> list[dict]:
-        return [c for c in self.data["consumers"] if c["reads"] == fqn]
+    def consumers(self, object_id: str) -> list[dict]:
+        return [c for c in self.data["consumers"] if c["reads"] == object_id]
 
     def coverage(self) -> dict:
         return {

@@ -15,7 +15,6 @@ class Change:
     kind: str
     element: str            # stable id of the changed attribute or object
     object_id: str
-    fqn: str                # Database.Schema.Name as lineage knows it (before the change)
     path: str
     column: str | None = None
     detail: str = ""
@@ -23,7 +22,7 @@ class Change:
     warning: str = ""
 
 
-def _fqn(model) -> str:
+def _location(model) -> str:
     physical = model["physical"]
     return f"{physical['database']}.{physical['schema']}.{physical['name']}"
 
@@ -57,7 +56,7 @@ def _keys(model):
 
 
 def _attribute_changes(old, new, path):
-    base = {"object_id": old["id"], "fqn": _fqn(old), "path": path}
+    base = {"object_id": old["id"], "path": path}
     before = {a["id"]: a for a in old["attributes"]}
     after = {a["id"]: a for a in new["attributes"]}
     added_names = {a["physical"]["name"] for i, a in after.items() if i not in before}
@@ -96,14 +95,14 @@ def classify(base: dict[str, dict], head: dict[str, dict]) -> list[Change]:
     for identifier in sorted(before.keys() | after.keys()):
         if identifier not in after:
             path, model = before[identifier]
-            changes.append(Change("object_dropped", identifier, identifier, _fqn(model), path))
+            changes.append(Change("object_dropped", identifier, identifier, path))
         elif identifier not in before:
             path, model = after[identifier]
-            changes.append(Change("object_added", identifier, identifier, _fqn(model), path))
+            changes.append(Change("object_added", identifier, identifier, path))
         else:
             (_, old), (path, new) = before[identifier], after[identifier]
-            if _fqn(old) != _fqn(new):
-                changes.append(Change("object_renamed", identifier, identifier, _fqn(old), path,
-                                      detail=f"now {_fqn(new)}"))
+            if _location(old) != _location(new):
+                changes.append(Change("object_renamed", identifier, identifier, path,
+                                      detail=f"now {_location(new)}"))
             changes += _attribute_changes(old, new, path)
     return changes

@@ -62,7 +62,7 @@ def change_findings(base, head, rules, exceptions, lineage, body) -> list[Findin
     impacts = assess(classify(base, head), base, lineage)
     found = [
         Finding(rule["id"], rule["severity"], i.change.element, i.change.path,
-                f"{i.change.column or i.change.fqn} was {_PAST[i.change.kind]} and is used downstream; "
+                f"{i.change.column or i.change.object_id} was {_PAST[i.change.kind]} and is used downstream; "
                 "add a line starting 'Justification:' to the PR description")
         for i in unjustified(impacts, body)
     ]

@@ -230,7 +230,7 @@ def test_i_01_asks_for_a_justification_when_something_downstream_uses_the_change
     base = {"models/x.yaml": with_column("Total")}
     head = {"models/x.yaml": invoice()}
     graph = FileLineage({"generated_at": "2026-11-29", "consumers": [
-        {"name": "Report", "reads": "AW.S.Invoice", "select_star": True, "tolerance": "strict"}],
+        {"name": "Report", "reads": "aw.s.invoice", "select_star": True, "tolerance": "strict"}],
         "edges": []})
 
     found = change_findings(base, head, RULES, [], graph, "")
