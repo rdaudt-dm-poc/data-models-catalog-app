@@ -44,7 +44,8 @@ Run the helper again and summarize:
 ## 4. Offer cleanup
 
 For each entry in `merged_branches`, say which change it was ("Your change '<title>'
-was merged on <date>"). Offer to delete them one by one or all at once, and wait
+was merged on <date>"). An entry with reason `in_main` has no request: say its work is already part of the
+main version. Offer to delete them one by one or all at once, and wait
 for the answer.
 
 Delete with `git branch -d <branch>`. If Git refuses because the change was

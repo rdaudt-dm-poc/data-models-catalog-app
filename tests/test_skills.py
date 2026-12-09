@@ -70,5 +70,5 @@ def test_guidance_mentions_subject_areas_in_model_yaml():
 def test_start_session_runs_the_helper_and_syncs_safely():
     text = read(SKILLS / "start-session" / "SKILL.md")
     for needed in ["python -m tools.session_status", "--ff-only", "scripts/bootstrap", "restart",
-                   "git branch -d"]:
+                   "git branch -d", "in_main"]:
         assert needed in text, needed
