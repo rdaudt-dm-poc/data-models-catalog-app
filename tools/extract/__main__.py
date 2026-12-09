@@ -2,6 +2,8 @@
 
 Usage: python -m tools.extract [SERVER]
 
+The databases and their id prefixes are declared in tools/extract/databases.yaml.
+
 This overwrites the extracted databases' folders under models/sqlserver in the models repository (the current directory's repository,
 or DMC_MODELS_ROOT) and lineage/lineage.json in the app. Hand edits made since the last extraction are lost.
 """

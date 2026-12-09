@@ -1,0 +1,7 @@
+# The databases `python -m tools.extract` reads, and the prefix of each one's ids.
+# The prefix is the second part of every id (`sqlserver.<prefix>.<schema>.<object>`)
+# and is written to the model's model.yaml. Lower snake_case; one per database,
+# never reused by another model on the platform. Do not change a database's prefix
+# once it is in the models repository: that would change every id.
+AdventureWorks2019: aw2019
+AdventureWorksDW2019: awdw2019

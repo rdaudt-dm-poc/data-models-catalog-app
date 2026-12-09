@@ -142,6 +142,13 @@ produces two changes: a models pull request (reviewed as usual) and an app pull
 request for the lineage, then a pin move to include it. Lineage can lag the models
 between extractions.
 
+The databases it reads, and the id prefix of each, are declared in
+`tools/extract/databases.yaml`. To extract a new database, add a line there
+(`<DatabaseName>: <prefix>`, lower snake_case, not used by another model on the
+platform). A bad or duplicated prefix is refused before anything is written. Never
+change the prefix of a database already in the models repository: it would change
+every id.
+
 ## Pull request template
 
 GitHub reads `.github/pull_request_template.md` from the models repository. A copy
