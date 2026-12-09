@@ -1,0 +1,128 @@
+"""One-off migration: put the platform in every object, column and relationship id.
+
+    <prefix>.<...>  ->  <platform>.<prefix>.<...>
+
+and add a `prefix` field to each model.yaml, right after `platform`.
+
+Usage: python -m tools.migrate_ids MODELS_ROOT [--lineage FILE ...] [--exceptions FILE]
+
+MODELS_ROOT is the directory that contains models/. Safe to run twice: ids that
+already start with their platform are left alone.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import yaml
+
+from tools.extract.build import dump_yaml
+from tools.layout import MANIFEST
+
+
+def new_id(old: str, platform: str, prefixes: set[str]) -> str:
+    if old.split(".", 1)[0] in prefixes and not old.startswith(f"{platform}."):
+        return f"{platform}.{old}"
+    return old
+
+
+def _migrate_object(obj: dict, fix) -> dict:
+    out = dict(obj)
+    if "id" in out:
+        out["id"] = fix(out["id"])
+    if "depends_on" in out:
+        out["depends_on"] = [fix(i) for i in out["depends_on"]]
+    if "attributes" in out:
+        out["attributes"] = [{**a, "id": fix(a["id"])} if "id" in a else a for a in out["attributes"]]
+    if "relationships" in out:
+        rels = []
+        for r in out["relationships"]:
+            r = dict(r)
+            for key in ("id", "to"):
+                if key in r:
+                    r[key] = fix(r[key])
+            rels.append(r)
+        out["relationships"] = rels
+    return out
+
+
+def migrate_models(root: Path) -> dict[str, str]:
+    prefixes: dict[str, str] = {}
+    for model in sorted(p for p in (root / "models").glob("*/*") if p.is_dir()):
+        platform = model.parent.name
+        manifest_path = model / MANIFEST
+        manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+        files = {p: yaml.safe_load(p.read_text(encoding="utf-8"))
+                 for p in sorted(model.glob("*.yaml")) if p.name != MANIFEST}
+        prefix = manifest.get("prefix")
+        if prefix is None:
+            found = sorted({d["id"].split(".", 1)[0] for d in files.values() if d.get("id")})
+            if len(found) != 1:
+                raise ValueError(f"model {model.name}: expected one id prefix, found {found}")
+            prefix = found[0]
+        prefixes[prefix] = platform
+
+        def fix(value: str, platform=platform, prefix=prefix) -> str:
+            return new_id(value, platform, {prefix})
+
+        for path, data in files.items():
+            path.write_text(dump_yaml(_migrate_object(data, fix)), encoding="utf-8")
+        new_manifest: dict = {}
+        for key, value in manifest.items():
+            if key == "prefix":
+                continue
+            new_manifest[key] = value
+            if key == "platform":
+                new_manifest["prefix"] = prefix
+        if "prefix" not in new_manifest:
+            new_manifest = {"prefix": prefix, **new_manifest}
+        if "subject_areas" in new_manifest:
+            new_manifest["subject_areas"] = {
+                area: [fix(i) for i in ids] for area, ids in new_manifest["subject_areas"].items()}
+        manifest_path.write_text(dump_yaml(new_manifest), encoding="utf-8")
+    return prefixes
+
+
+def migrate_data(prefixes: dict[str, str], lineage: Path | None, exceptions: Path | None) -> None:
+    def fix(value: str) -> str:
+        platform = prefixes.get(value.split(".", 1)[0])
+        return new_id(value, platform, set(prefixes)) if platform else value
+
+    if lineage:
+        data = json.loads(lineage.read_text(encoding="utf-8"))
+        data["edges"] = [{**e, "from": fix(e["from"]), "to": fix(e["to"])} for e in data.get("edges", [])]
+        data["consumers"] = [{**c, "reads": fix(c["reads"])} for c in data.get("consumers", [])]
+        lineage.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    if exceptions:
+        text = exceptions.read_text(encoding="utf-8")
+        header = []
+        for line in text.splitlines():
+            if not line.startswith("#"):
+                break
+            header.append(line)
+        items = yaml.safe_load(text) or []
+        for item in items:
+            element = item.get("element")
+            if element and not element.startswith("*"):
+                item["element"] = fix(element)
+        body = yaml.safe_dump(items, sort_keys=False, allow_unicode=True, width=1000)
+        exceptions.write_text("".join(h + "\n" for h in header) + body, encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m tools.migrate_ids")
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--lineage", type=Path, action="append", default=[])
+    parser.add_argument("--exceptions", type=Path)
+    args = parser.parse_args(argv)
+    prefixes = migrate_models(args.root)
+    for lineage in args.lineage:
+        migrate_data(prefixes, lineage, None)
+    if args.exceptions:
+        migrate_data(prefixes, None, args.exceptions)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
