@@ -146,8 +146,8 @@ every later command in this guide calls `.venv\Scripts\python` by name, so you n
 activate it. If your prompt starts with `(something)`, another environment is active:
 run `deactivate` before the script.
 
-Expected last line: `Ready: the app at 16bd9960ce5a, skills installed in .claude/skills.`
-That is app v0.3.0, the commit `app.pin` names. The script needs `python` on your PATH,
+Expected last line: `Ready: the app at fc8586bef639, skills installed in .claude/skills.`
+That is app v0.5.0, the commit `app.pin` names. The script needs `python` on your PATH,
 and takes a minute or so the first time (it clones the app and installs packages).
 
 ### Step 7. Check that each clone pushes as its own account
@@ -334,14 +334,14 @@ Wait for the checks app to answer **Recorded** before closing the pull request. 
 ## 6. Reset afterwards
 
 Both rounds change `main`. In the DA clone, reset the models to the migration merge
-(`fe43e04`, new layout).
+(`e97435e`, the platform-prefixed ids).
 
 Run in: **DA window**
 
     git fetch origin
     git switch -c demo/reset-run1 origin/main
     git rm -r -q models
-    git checkout fe43e04 -- models
+    git checkout e97435e -- models
     git commit -m "Reset models after the test run"
     git push -u origin HEAD
     gh pr create --base main --title "Reset models after the test run" --body "Justification: removes the test changes."
