@@ -91,3 +91,41 @@ def test_lineage_and_exceptions_are_rewritten(tmp_path):
 def test_cli(tmp_path):
     _build(tmp_path)
     assert main([str(tmp_path)]) == 0
+
+
+def test_existing_prefix_with_a_stray_segment_is_refused(tmp_path):
+    folder = _build(tmp_path, second_prefix="other")
+    m = yaml.safe_load((folder / "model.yaml").read_text(encoding="utf-8"))
+    m["prefix"] = "aw"
+    _write(folder / "model.yaml", m)
+    with pytest.raises(ValueError, match="Db"):
+        migrate_models(tmp_path)
+
+
+def test_refusal_leaves_earlier_models_untouched(tmp_path):
+    first = tmp_path / "models" / "oracle" / "A"
+    _write(first / "S.t.yaml", {"id": "oa.s.t"})
+    _write(first / "model.yaml", {"platform": "oracle", "subject_areas": {"S": ["oa.s.t"]}})
+    bad = tmp_path / "models" / "sqlserver" / "Db"
+    _write(bad / "S.a.yaml", {"id": "aw.s.a"})
+    _write(bad / "S.b.yaml", {"id": "zz.s.b"})
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*.yaml")}
+    with pytest.raises(ValueError, match="Db"):
+        migrate_models(tmp_path)
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*.yaml")} == before
+
+
+def test_cross_model_references_use_the_other_models_platform(tmp_path):
+    a = tmp_path / "models" / "oracle" / "A"
+    _write(a / "S.t.yaml", {"id": "oa.s.t"})
+    _write(a / "model.yaml", {"platform": "oracle", "subject_areas": {}})
+    b = tmp_path / "models" / "sqlserver" / "Db"
+    _write(b / "S.v.yaml", {"id": "aw.s.v", "depends_on": ["oa.s.t"],
+                            "relationships": [{"id": "aw.rel.v__t", "to": "oa.s.t"}]})
+    _write(b / "model.yaml", {"platform": "sqlserver", "subject_areas": {"S": ["aw.s.v", "oa.s.t"]}})
+    migrate_models(tmp_path)
+    v = yaml.safe_load((b / "S.v.yaml").read_text(encoding="utf-8"))
+    assert v["depends_on"] == ["oracle.oa.s.t"]
+    assert v["relationships"][0]["to"] == "oracle.oa.s.t"
+    m = yaml.safe_load((b / "model.yaml").read_text(encoding="utf-8"))
+    assert m["subject_areas"]["S"] == ["sqlserver.aw.s.v", "oracle.oa.s.t"]

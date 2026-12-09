@@ -48,24 +48,34 @@ def _migrate_object(obj: dict, fix) -> dict:
 
 
 def migrate_models(root: Path) -> dict[str, str]:
+    # Pass 1: read and validate every model, so a refusal changes nothing on disk.
+    loaded = []
     prefixes: dict[str, str] = {}
     for model in sorted(p for p in (root / "models").glob("*/*") if p.is_dir()):
         platform = model.parent.name
         manifest_path = model / MANIFEST
-        manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
-        files = {p: yaml.safe_load(p.read_text(encoding="utf-8"))
+        manifest = (yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}) if manifest_path.exists() else {}
+        files = {p: (yaml.safe_load(p.read_text(encoding="utf-8")) or {})
                  for p in sorted(model.glob("*.yaml")) if p.name != MANIFEST}
+        found = sorted({
+            (d["id"][len(platform) + 1:] if d["id"].startswith(f"{platform}.") else d["id"]).split(".", 1)[0]
+            for d in files.values() if d.get("id")})
         prefix = manifest.get("prefix")
         if prefix is None:
-            found = sorted({d["id"].split(".", 1)[0] for d in files.values() if d.get("id")})
             if len(found) != 1:
                 raise ValueError(f"model {model.name}: expected one id prefix, found {found}")
             prefix = found[0]
+        elif found != [prefix] and found:
+            raise ValueError(f"model {model.name}: expected id prefix {prefix}, found {found}")
         prefixes[prefix] = platform
+        loaded.append((manifest_path, manifest, files, prefix))
 
-        def fix(value: str, platform=platform, prefix=prefix) -> str:
-            return new_id(value, platform, {prefix})
+    def fix(value: str) -> str:
+        platform = prefixes.get(value.split(".", 1)[0])
+        return new_id(value, platform, set(prefixes)) if platform else value
 
+    # Pass 2: rewrite with the full prefix map, so cross-model references follow too.
+    for manifest_path, manifest, files, prefix in loaded:
         for path, data in files.items():
             path.write_text(dump_yaml(_migrate_object(data, fix)), encoding="utf-8")
         new_manifest: dict = {}
