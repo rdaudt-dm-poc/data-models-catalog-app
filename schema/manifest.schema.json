@@ -3,7 +3,7 @@
   "title": "Model manifest (model.yaml)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["platform"],
+  "required": ["platform", "prefix"],
   "properties": {
     "platform": {"type": "string", "minLength": 1, "$comment": "Must equal the platform folder the model is in."},
     "prefix": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},

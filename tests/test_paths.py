@@ -99,7 +99,7 @@ def test_preview_runs_against_the_models_repository_not_the_app(monkeypatch, mod
     folder = models_repo / "models" / "sqlserver" / "DB"
     target = folder / "Sales.CreditCard.yaml"
     target.write_text(model.read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "model.yaml").write_text("platform: sqlserver\n", encoding="utf-8")
+    (folder / "model.yaml").write_text("platform: sqlserver\nprefix: aw2019\n", encoding="utf-8")
     git(models_repo, "add", ".")
     git(models_repo, "commit", "-m", "base")
     target.write_text(target.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")

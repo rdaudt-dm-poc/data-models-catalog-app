@@ -44,6 +44,24 @@ def _manifest_errors(path: str, manifest: dict, objects: set[str]) -> list[str]:
     return errors
 
 
+def _prefix_errors(path: str, prefix: str, declared: list[tuple[str, str]],
+                   prefixes: dict[tuple[str, str], str]) -> list[str]:
+    """Every id of the model starts with <platform>.<prefix>.; no two models share a prefix on a platform.
+
+    The platform is the folder the model is in, not what the manifest says (a mismatch is
+    reported on its own). Only the start is checked: the rest of an id is the platform's concern.
+    """
+    platform = platform_of(path)
+    errors = []
+    other = prefixes.setdefault((platform, prefix), path)
+    if other != path:
+        errors.append(f"{path}: prefix {prefix} is already used by {other} on {platform}")
+    start = f"{platform}.{prefix}."
+    errors += [f"{file}: id {identifier} must start with {start}"
+               for file, identifier in declared if not identifier.startswith(start)]
+    return errors
+
+
 def model_errors(files: dict[str, str], platforms: dict[str, Platform] | None = None) -> list[str]:
     """Map of path -> content for every file under models/; one message per problem.
 
@@ -61,6 +79,7 @@ def model_errors(files: dict[str, str], platforms: dict[str, Platform] | None = 
     objects: dict[str, set[str]] = {}    # model folder -> ids of its tables and views
     manifests: dict[str, tuple[str, dict]] = {}
     references: list[tuple[str, str]] = []
+    declared_by_folder: dict[str, list[tuple[str, str]]] = {}  # model folder -> (path, id)
 
     for path, content in sorted(files.items()):
         if not path.endswith(".yaml"):
@@ -114,6 +133,7 @@ def model_errors(files: dict[str, str], platforms: dict[str, Platform] | None = 
         for identifier in declared:
             if not isinstance(identifier, str):
                 continue
+            declared_by_folder.setdefault(folder, []).append((path, identifier))
             if identifier in ids:
                 errors.append(f"{path}: id {identifier} is already used in {ids[identifier]}")
             ids.setdefault(identifier, path)
@@ -124,9 +144,11 @@ def model_errors(files: dict[str, str], platforms: dict[str, Platform] | None = 
                for name in sorted(unknown_platforms)]
     for folder in sorted(objects.keys() - manifests.keys()):
         errors.append(f"{folder}: the model has no {MANIFEST}")
+    prefixes: dict[tuple[str, str], str] = {}  # (platform, prefix) -> manifest path
     for folder, (path, manifest) in sorted(manifests.items()):
         if manifest is not None:
             errors += _manifest_errors(path, manifest, objects.get(folder, set()))
+            errors += _prefix_errors(path, manifest["prefix"], declared_by_folder.get(folder, []), prefixes)
     for path, target in references:
         if target not in ids:
             errors.append(f"{path}: refers to {target}, which no model defines")
