@@ -61,13 +61,14 @@ IDs are how a change is recognised, so:
 
 | Element | ID |
 |---|---|
-| Object | `<database prefix>.<schema>.<object>` |
+| Object | `<platform>.<prefix>.<namespace parts>.<object>` |
 | Column | object ID + `.<column>` |
-| Relationship | `<database prefix>.rel.<table>__<target table>`, plus `__<column>` if two point at the same table |
+| Relationship | `<platform>.<prefix>.rel.<table>__<target table>`, plus `__<column>` if two point at the same table |
 
-All parts in snake_case; take the database prefix from neighbouring models. For
-example, column `PromoCode` of `Sales.SalesOrderHeader` is
-`aw2019.sales.sales_order_header.promo_code`.
+All parts in snake_case. Take the platform and the prefix from the model's
+`model.yaml`; the namespace parts (for SQL Server, the schema) follow the
+platform's guidance. For example, column `PromoCode` of `Sales.SalesOrderHeader`
+is `sqlserver.aw2019.sales.sales_order_header.promo_code`.
 
 - **Rename:** change the names, keep the ID. A new ID reads as a drop and an add.
 - **Drop:** remove the attribute and every key, index and relationship that

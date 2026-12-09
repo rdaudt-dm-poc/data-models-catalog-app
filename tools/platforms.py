@@ -27,7 +27,7 @@ class Platform:
     id: str
     name: str
     aliases: tuple[str, ...]
-    namespace: str | None
+    namespace: list[str]
     file_stem: str
     schema: dict
     guidance: str
@@ -40,11 +40,15 @@ def _read_platform(folder: Path) -> Platform:
     meta = yaml.safe_load((folder / "platform.yaml").read_text(encoding="utf-8")) or {}
     if meta.get("id") != folder.name:
         raise ValueError(f"{folder.name}: platform.yaml id must equal the folder name, not {meta.get('id')!r}")
+    namespace = meta.get("namespace") or []
+    if not isinstance(namespace, list) or not all(isinstance(part, str) for part in namespace):
+        raise ValueError(f"{folder.name}: platform.yaml namespace must be a list of physical field names, "
+                         f"not {namespace!r}")
     return Platform(
         id=meta["id"],
         name=meta["name"],
         aliases=tuple(meta.get("aliases") or ()),
-        namespace=meta.get("namespace"),
+        namespace=namespace,
         file_stem=meta.get("file_stem", "{name}"),
         schema=json.loads((folder / "schema.json").read_text(encoding="utf-8")),
         guidance=(folder / "guidance.md").read_text(encoding="utf-8"),

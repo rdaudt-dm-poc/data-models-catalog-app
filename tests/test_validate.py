@@ -261,7 +261,7 @@ def test_document_that_is_not_a_mapping_is_reported():
 
 
 def test_a_file_name_that_cannot_be_built_is_an_error_not_a_crash():
-    loose = Platform(id="acme", name="Acme", aliases=(), namespace=None, file_stem="{zone}.{name}",
+    loose = Platform(id="acme", name="Acme", aliases=(), namespace=[], file_stem="{zone}.{name}",
                      schema={"type": "object"}, guidance="")
     found = {"models/acme/M/x.yaml": yaml.safe_dump(table()).replace("sqlserver.aw.", "acme.aw."),
              "models/acme/M/model.yaml": "platform: acme\nprefix: aw\n"}

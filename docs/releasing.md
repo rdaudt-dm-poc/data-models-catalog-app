@@ -98,6 +98,20 @@ the new layout and every check works normally. The app carries no compatibility 
 for the old layout; `tools/migrate_layout.py` is the only place that knows it, and
 it can be deleted after the cutover.
 
+## Platform in object ids (one time: the id migration)
+
+Object ids now start with `<platform>.<prefix>.` and every `model.yaml` needs a
+`prefix`. Before moving the pin to the release that contains this, run on a checkout
+of the models repository, with the app at that release:
+
+    python -m tools.migrate_ids <models checkout> [--lineage FILE] [--exceptions FILE]
+
+It rewrites ids and manifests (pass the app's `lineage/lineage.json` and
+`standards/exceptions.yaml` as `--lineage` and `--exceptions` if they hold ids).
+Commit the result in the models repository. Until it is done, diffs read as a drop
+plus an add for every object. The pull request must say that it changes `schema/`,
+`platforms/` and `standards/`.
+
 ## Lineage and extraction
 
 `python -m tools.extract` regenerates the models in the models repository (the
