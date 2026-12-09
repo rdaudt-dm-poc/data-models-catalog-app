@@ -15,7 +15,7 @@ def platforms():
 
 def test_load_platforms_reads_every_folder(platforms):
     assert set(platforms) == {"acme-one", "acme-two", "docdb"}
-    assert platforms["docdb"].namespace is None
+    assert platforms["docdb"].namespace == []
     assert platforms["docdb"].file_stem == "{name}"
 
 
@@ -68,7 +68,24 @@ def test_the_real_registry_has_sql_server():
     sqlserver = load_platforms()["sqlserver"]
     assert sqlserver.name == "SQL Server"
     assert sqlserver.aliases == ("sql server", "sqlserver", "mssql", "tsql")
-    assert sqlserver.namespace == "schema"
+    assert sqlserver.namespace == ["schema"]
     assert sqlserver.file_stem == "{schema}.{name}"
     assert "subject_area" not in sqlserver.schema["properties"]
     assert "platform" not in sqlserver.schema["properties"]["physical"]["properties"]
+
+
+def test_namespace_is_a_list():
+    assert load_platforms()["sqlserver"].namespace == ["schema"]
+
+
+def test_namespace_defaults_to_empty(platforms):
+    assert platforms["docdb"].namespace == []
+
+
+def test_scalar_namespace_is_rejected(tmp_path):
+    copy = tmp_path / "platforms"
+    shutil.copytree(FIXTURES, copy)
+    (copy / "acme-one" / "platform.yaml").write_text(
+        "id: acme-one\nname: Acme One\nnamespace: schema\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="namespace"):
+        load_platforms(copy)

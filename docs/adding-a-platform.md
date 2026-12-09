@@ -23,7 +23,7 @@ repository: `models/<id>/<model>/<file>.yaml`.
 | `id` | Equals the folder name. Used in `models/<id>/`, in rule `platforms` lists and by `python -m tools.platforms` |
 | `name` | The human name, for example `SQL Server` |
 | `aliases` | Other words people use for it (`mssql`, `tsql`). Optional |
-| `namespace` | The `physical` field that groups objects on this platform (`schema` for SQL Server). Optional. It is recorded for the platform's schema and guidance; no tool reads it today |
+| `namespace` | An ordered list of the `physical` fields that group objects on this platform: `[]` (none), `[schema]` (SQL Server) or `[catalog, schema]`. Optional, default `[]`. A scalar (`namespace: schema`) is rejected. It is recorded for the platform's schema and guidance; no check reads it today |
 | `file_stem` | A Python format string over the object's `physical` block. The file must be named `<stem>.yaml`. Default `{name}` |
 
 `file_stem` is used by the model-schema check: it formats `file_stem` with the
@@ -40,8 +40,19 @@ Example (`platforms/sqlserver/platform.yaml`):
     id: sqlserver
     name: SQL Server
     aliases: [sql server, sqlserver, mssql, tsql]
-    namespace: schema
+    namespace: [schema]
     file_stem: "{schema}.{name}"
+
+### Object ids
+
+Ids are `<platform>.<prefix>.<namespace parts>.<object>`, for example
+`sqlserver.aw2019.sales.sales_order_header`. The platform is the folder id; the
+prefix is the `prefix` in the model's `model.yaml` (required); the namespace parts
+follow the platform's `namespace` (none, one or two). Relationships are
+`<platform>.<prefix>.rel.<table>__<target>`. The validator requires every id to start
+with `<platform>.<prefix>.`; the rest of the shape, including how many namespace
+parts, is set by the `id` pattern in the platform's `schema.json`. Ids are not derived
+from or checked against physical names, so a rename keeps its id.
 
 ### schema.json
 

@@ -248,8 +248,8 @@ def test_demo_scenario_2_renaming_middle_name_reaches_views_and_dim_customer():
     [impact] = scenario(f"{AW}/Person.Person.yaml", rename)
     used = {hit.name: hit.synthetic for hit in impact.hits if hit.uses}
 
-    assert used["aw2019.sales.v_individual_customer"] is False
-    assert used["awdw2019.dbo.dim_customer"] is True
+    assert used["sqlserver.aw2019.sales.v_individual_customer"] is False
+    assert used["sqlserver.awdw2019.dbo.dim_customer"] is True
     assert impact.rating in ("review", "breaking")
 
 
@@ -266,7 +266,7 @@ def test_demo_scenario_3_dropping_tracking_number_breaks_the_report():
 def test_a_change_to_subject_areas_only_has_no_impact():
     base = real_texts()
     manifest = yaml.safe_load(base[f"{AW}/model.yaml"])
-    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    manifest["subject_areas"]["Cards"] = ["sqlserver.aw2019.sales.credit_card"]
     head = {**base, f"{AW}/model.yaml": yaml.safe_dump(manifest, sort_keys=False)}
 
     text = build(base, head, FileLineage.from_file(ROOT / "lineage" / "lineage.json"))

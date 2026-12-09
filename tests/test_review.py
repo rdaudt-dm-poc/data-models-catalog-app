@@ -183,7 +183,7 @@ def test_routing_resets_on_a_pass_and_counts_failures(result, previous, passed, 
 # --- whether to call the model at all
 
 CARD = "models/sqlserver/AdventureWorks2019/Sales.CreditCard.yaml"
-CARD_MANIFEST = {"models/sqlserver/AdventureWorks2019/model.yaml": "platform: sqlserver\n"}
+CARD_MANIFEST = {"models/sqlserver/AdventureWorks2019/model.yaml": "platform: sqlserver\nprefix: aw2019\n"}
 
 
 def model(name="Order"):
@@ -244,7 +244,7 @@ def test_a_change_without_models_does_not_read_as_a_failed_review():
 
 def test_a_change_to_subject_areas_only_reaches_the_prompt_as_no_structural_change():
     base = {CARD: model(), **CARD_MANIFEST}
-    head = {**base, **{path: text + "subject_areas:\n  Cards:\n  - aw2019.sales.credit_card\n"
+    head = {**base, **{path: text + "subject_areas:\n  Cards:\n  - sqlserver.aw2019.sales.credit_card\n"
                        for path, text in CARD_MANIFEST.items()}}
     assert review.precheck(base, head) == "review"
     prompt = review.prompt_for(base, head, "")
@@ -287,7 +287,7 @@ def test_catalog_in_the_prompt_omits_rules_for_other_platforms(monkeypatch):
 
 def test_a_manifest_only_change_still_names_the_platform():
     base = dict(CARD_MANIFEST)
-    head = {"models/sqlserver/AdventureWorks2019/model.yaml": "platform: sqlserver\n# edit\n"}
+    head = {"models/sqlserver/AdventureWorks2019/model.yaml": "platform: sqlserver\nprefix: aw2019\n# edit\n"}
     prompt = review.prompt_for(base, head, "")
     assert _guidance_platforms()["sqlserver"].guidance.strip() in prompt
     assert "sqlserver" in prompt.split("PLATFORM GUIDANCE")[1]

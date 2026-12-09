@@ -6,7 +6,7 @@ from tools.platforms import Platform
 
 
 def _platform(stem="{schema}.{name}"):
-    return Platform(id="sqlserver", name="SQL Server", aliases=(), namespace=None,
+    return Platform(id="sqlserver", name="SQL Server", aliases=(), namespace=[],
                     file_stem=stem, schema={}, guidance="")
 
 

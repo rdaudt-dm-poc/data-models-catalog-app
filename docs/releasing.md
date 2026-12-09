@@ -98,6 +98,42 @@ the new layout and every check works normally. The app carries no compatibility 
 for the old layout; `tools/migrate_layout.py` is the only place that knows it, and
 it can be deleted after the cutover.
 
+## Platform in object ids (one time: the id migration)
+
+Object ids now start with `<platform>.<prefix>.` and every `model.yaml` needs a
+`prefix`. This follows the same two-pull-request sequence as the cutover above, for
+the same reason: `model-schema` runs the app that `app.pin` names on `main` and has
+no bypass. The old app's manifest schema rejects `prefix`, so a pull request that
+migrates the models cannot pass until `main` pins the new app.
+
+1. Tag the release and note the full sha (section 2).
+2. Pin pull request: change only `app.pin`. The models are still in the old format,
+   which the old app validates, so `model-schema` passes. A data architect approves it
+   (it changes `schema/`, `platforms/` and `standards/`; say so in the pull request).
+3. Migration pull request, after step 2 is merged. With the app checkout at the new
+   tag, run on a branch from `main`:
+
+       python -m tools.migrate_ids .
+
+   Without `--lineage` and `--exceptions`: this release's `lineage/lineage.json` and
+   `standards/exceptions.yaml` in the app are already migrated; those flags are only
+   for a lineage or exceptions file still in the old format. The prefix of each model
+   is taken from its existing ids (the one first segment they all share), and the tool
+   is safe to re-run. If a model's ids mix first segments it refuses and changes
+   nothing.
+4. Keep the window between steps 2 and 3 short and freeze other work in the models
+   repository: after step 2 every other pull request meets old-format files under the
+   new app.
+
+What to expect on the migration pull request: `tools/standards.py` keys existing
+violations by (rule, element, message), so every id change makes every existing
+violation count as new. `impact`, routing and decisions read every object as dropped
+and added. The AI review will likely stop as "too large". Do not rely on these checks.
+The data architect reviews by hand that the diff only rewrites ids and adds `prefix`
+to each `model.yaml`, confirms `model-schema` passes, and merges through the
+`review-gate` bypass with a decision that says the failing checks are the id
+migration.
+
 ## Lineage and extraction
 
 `python -m tools.extract` regenerates the models in the models repository (the

@@ -16,6 +16,9 @@ there, never from this page.
   to `dbo`, unless its neighbours are in `dbo`.
 - `physical` holds `service`, `database`, `schema` and `name`. The platform is the
   folder, not a field.
+- Ids have one namespace part, the schema: `sqlserver.<prefix>.<schema>.<object>`,
+  for example `sqlserver.aw2019.sales.sales_order_header`. The id is not derived
+  from the physical names, so a renamed table keeps its id.
 
 ## Types
 

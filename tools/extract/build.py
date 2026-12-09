@@ -8,6 +8,7 @@ import re
 import yaml
 
 PREFIXES = {"AdventureWorks2019": "aw2019", "AdventureWorksDW2019": "awdw2019"}
+PLATFORM = "sqlserver"
 SERVICE = "local-sqlserver"  # placeholder until the OpenMetadata service name is known
 
 
@@ -42,7 +43,7 @@ def type_text(name: str, max_length: int, precision: int, scale: int) -> str:
 
 
 def _object_id(database: str, schema: str, name: str) -> str:
-    return f"{PREFIXES[database]}.{snake(schema)}.{snake(name)}"
+    return f"{PLATFORM}.{PREFIXES[database]}.{snake(schema)}.{snake(name)}"
 
 
 def _relationships(database: str, obj: dict) -> list[dict]:
@@ -52,7 +53,7 @@ def _relationships(database: str, obj: dict) -> list[dict]:
     result = []
     for fk in obj["foreign_keys"]:
         columns = set(fk["columns"])
-        identifier = f"{PREFIXES[database]}.rel.{snake(obj['name'])}__{snake(fk['to'][1])}"
+        identifier = f"{PLATFORM}.{PREFIXES[database]}.rel.{snake(obj['name'])}__{snake(fk['to'][1])}"
         if targets.count(fk["to"]) > 1:
             identifier += "__" + "_".join(snake(c) for c in fk["columns"])
         result.append({
@@ -110,7 +111,7 @@ def build_models(catalog: dict, logical_names: dict[str, str]) -> dict[str, dict
                 and (ref_schema, ref_name) in known and (ref_schema, ref_name) != (schema, name)
             })
             model["sql"] = _clean_sql(obj["sql"])
-        models[f"models/sqlserver/{database}/{schema}.{name}.yaml"] = model
+        models[f"models/{PLATFORM}/{database}/{schema}.{name}.yaml"] = model
     return models
 
 
@@ -122,8 +123,9 @@ def build_manifests(catalog: dict, models: dict[str, dict]) -> dict[str, dict]:
     for model in models.values():
         area = "Warehouse" if warehouse else model["physical"]["schema"]
         areas.setdefault(area, []).append(model["id"])
-    return {f"models/sqlserver/{database}/model.yaml": {
-        "platform": "sqlserver",
+    return {f"models/{PLATFORM}/{database}/model.yaml": {
+        "platform": PLATFORM,
+        "prefix": PREFIXES[database],
         "subject_areas": {area: sorted(ids) for area, ids in sorted(areas.items())},
     }}
 

@@ -15,8 +15,8 @@ def base():
 
 
 def without_attribute(text, name):
-    start = text.index(f"- id: aw2019.sales.sales_order_detail.{name}")
-    end = text.index("- id: aw2019.sales.sales_order_detail.", start + 5)
+    start = text.index(f"- id: sqlserver.aw2019.sales.sales_order_detail.{name}")
+    end = text.index("- id: sqlserver.aw2019.sales.sales_order_detail.", start + 5)
     return text[:start] + text[end:]
 
 
@@ -35,7 +35,7 @@ def test_a_breaking_change_shows_checks_class_and_who_is_downstream(base):
     head = {**base, DETAIL: without_attribute(base[DETAIL], "carrier_tracking_number")}
     text, ok = preview(base, head, "")
     assert not ok
-    for part in (DETAIL, "change:breaking", "I-01", "Sales Overview report", "awdw2019.dbo.fact_internet_sales"):
+    for part in (DETAIL, "change:breaking", "I-01", "Sales Overview report", "sqlserver.awdw2019.dbo.fact_internet_sales"):
         assert part in text
 
 
@@ -52,7 +52,7 @@ def test_invalid_models_stop_before_the_rules(base):
 
 def test_a_change_to_subject_areas_only_passes_as_change_other(base):
     manifest = "models/sqlserver/AdventureWorks2019/model.yaml"
-    head = {**base, manifest: base[manifest] + "  Cards:\n  - aw2019.sales.credit_card\n"}
+    head = {**base, manifest: base[manifest] + "  Cards:\n  - sqlserver.aw2019.sales.credit_card\n"}
     text, ok = preview(base, head, "")
     assert ok and "## model-schema\npass" in text and "change:other" in text
     assert "No model changes." in text and "## standards\npass" in text

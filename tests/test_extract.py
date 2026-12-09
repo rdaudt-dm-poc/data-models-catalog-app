@@ -88,11 +88,11 @@ def test_built_models_pass_the_validator(models):
 def test_table_identity_names_and_placeholders(models):
     order = model(models, "SalesOrderHeader")
 
-    assert order["id"] == "aw2019.sales.sales_order_header"
+    assert order["id"] == "sqlserver.aw2019.sales.sales_order_header"
     assert order["logical"]["name"] == "Sales Order"
     assert order["physical"]["service"] == "local-sqlserver"
     assert order["owner"] == "sales-team"
-    assert order["attributes"][0]["id"] == "aw2019.sales.sales_order_header.sales_order_id"
+    assert order["attributes"][0]["id"] == "sqlserver.aw2019.sales.sales_order_header.sales_order_id"
     assert order["attributes"][0]["classification"] == "unclassified"
     assert model(models, "Address")["description"] == "Street data."
     assert order["logical"] == {"name": "Sales Order"}
@@ -107,9 +107,10 @@ def test_manifest_groups_sorted_ids_by_subject_area(models):
 
     assert manifests == {"models/sqlserver/AdventureWorks2019/model.yaml": {
         "platform": "sqlserver",
+        "prefix": "aw2019",
         "subject_areas": {"Sales": [
-            "aw2019.sales.address", "aw2019.sales.address_note",
-            "aw2019.sales.sales_order_header", "aw2019.sales.v_orders"]},
+            "sqlserver.aw2019.sales.address", "sqlserver.aw2019.sales.address_note",
+            "sqlserver.aw2019.sales.sales_order_header", "sqlserver.aw2019.sales.v_orders"]},
     }}
 
 
@@ -119,7 +120,7 @@ def test_warehouse_manifest_uses_warehouse_area():
     manifests = build_manifests(catalog, build_models(catalog, {}))
 
     assert manifests["models/sqlserver/AdventureWorksDW2019/model.yaml"]["subject_areas"] == {
-        "Warehouse": ["awdw2019.dbo.dim_date"]}
+        "Warehouse": ["sqlserver.awdw2019.dbo.dim_date"]}
 
 
 def test_same_table_name_in_two_schemas_gives_two_files():
@@ -135,8 +136,8 @@ def test_two_foreign_keys_to_one_table_get_distinct_ids(models):
     ids = [r["id"] for r in model(models, "SalesOrderHeader")["relationships"]]
 
     assert ids == [
-        "aw2019.rel.sales_order_header__address__bill_to_address_id",
-        "aw2019.rel.sales_order_header__address__ship_to_address_id",
+        "sqlserver.aw2019.rel.sales_order_header__address__bill_to_address_id",
+        "sqlserver.aw2019.rel.sales_order_header__address__ship_to_address_id",
     ]
 
 
@@ -151,16 +152,16 @@ def test_cardinality_and_identifying_follow_the_keys(models):
 def test_view_depends_only_on_modelled_objects_and_keeps_readable_sql(models):
     view = model(models, "vOrders")
 
-    assert view["depends_on"] == ["aw2019.sales.sales_order_header"]
+    assert view["depends_on"] == ["sqlserver.aw2019.sales.sales_order_header"]
     assert view["sql"].startswith("CREATE VIEW Sales.vOrders AS\nSELECT SalesOrderID\n")
     assert "sql: |" in dump_yaml(view)
     assert yaml.safe_load(dump_yaml(view)) == view
 
 
 SYNTHETIC = {
-    "edges": [{"from": "aw2019.sales.sales_order_header",
-               "to": "aw2019.sales.address", "via": "etl"}],
-    "consumers": [{"name": "Report", "reads": "aw2019.sales.address",
+    "edges": [{"from": "sqlserver.aw2019.sales.sales_order_header",
+               "to": "sqlserver.aw2019.sales.address", "via": "etl"}],
+    "consumers": [{"name": "Report", "reads": "sqlserver.aw2019.sales.address",
                    "select_star": True, "tolerance": "strict", "owner": "bi"}],
 }
 
@@ -170,8 +171,8 @@ def test_lineage_marks_what_is_real_and_what_is_synthetic():
 
     assert lineage["generated_at"] == "2026-11-29"
     assert lineage["edges"][0] == {
-        "from": "aw2019.sales.sales_order_header",
-        "to": "aw2019.sales.v_orders",
+        "from": "sqlserver.aw2019.sales.sales_order_header",
+        "to": "sqlserver.aw2019.sales.v_orders",
         "source": "sys.sql_expression_dependencies", "synthetic": False,
     }
     assert len(lineage["edges"]) == 2
@@ -180,7 +181,7 @@ def test_lineage_marks_what_is_real_and_what_is_synthetic():
 
 
 def test_lineage_naming_an_unknown_object_is_refused():
-    wrong = {"edges": [], "consumers": [{"name": "R", "reads": "aw2019.sales.nope"}]}
+    wrong = {"edges": [], "consumers": [{"name": "R", "reads": "sqlserver.aw2019.sales.nope"}]}
 
     with pytest.raises(ValueError, match="nope"):
         build_lineage([CATALOG], wrong, datetime.date(2026, 11, 29))
@@ -188,8 +189,8 @@ def test_lineage_naming_an_unknown_object_is_refused():
 
 def test_lineage_naming_an_unknown_column_is_refused():
     wrong = {"consumers": [], "edges": [{
-        "from": "aw2019.sales.sales_order_header",
-        "to": "aw2019.sales.address",
+        "from": "sqlserver.aw2019.sales.sales_order_header",
+        "to": "sqlserver.aw2019.sales.address",
         "columns": [["BillToAddressID", "NoSuchColumn"]],
     }]}
 

@@ -18,7 +18,7 @@ def fixture_texts():
 
 def with_new_subject_area(texts):
     manifest = yaml.safe_load(texts[MANIFEST])
-    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    manifest["subject_areas"]["Cards"] = ["sqlserver.aw2019.sales.credit_card"]
     return {**texts, MANIFEST: yaml.safe_dump(manifest, sort_keys=False)}
 
 

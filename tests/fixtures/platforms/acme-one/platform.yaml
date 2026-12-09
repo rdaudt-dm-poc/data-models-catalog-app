@@ -1,4 +1,4 @@
 id: acme-one
 name: Acme One
 aliases: [acme, one]
-namespace: schema
+namespace: [schema]
