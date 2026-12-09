@@ -11,7 +11,7 @@ Problems are reported in `errors`, never raised; the exit code is always 0.
 import json
 import os
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 from urllib.parse import urlsplit
 
@@ -21,6 +21,15 @@ Run = Callable[[list], subprocess.CompletedProcess]
 
 _REFS = ["git", "for-each-ref", "--format=%(refname:short)|%(objectname)|%(upstream)|%(upstream:track)",
          "refs/heads"]
+
+
+PR_FIELDS = ("number,title,state,headRefName,headRefOid,isDraft,mergedAt,closedAt,"
+             "reviewDecision,mergeStateStatus,statusCheckRollup,url")
+RECENT_DAYS = 14
+
+
+class GitHubUnreachable(Exception):
+    pass
 
 
 def _run(cmd: list) -> subprocess.CompletedProcess:
@@ -48,6 +57,55 @@ def local_branches(run: Run) -> list[dict]:
         branches.append({"name": name, "sha": sha, "upstream": upstream, "track": track,
                          "ahead": "ahead" in track, "never_pushed": never_pushed})
     return branches
+
+
+def fetch_my_prs(run: Run) -> list[dict]:
+    """The user's pull requests, any state, newest first. Raises GitHubUnreachable."""
+    done = run(["gh", "pr", "list", "--author", "@me", "--state", "all", "--limit", "100",
+                "--json", PR_FIELDS])
+    if done.returncode:
+        raise GitHubUnreachable(done.stderr.strip() or "gh pr list failed")
+    return json.loads(done.stdout or "[]")
+
+
+def ci_state(rollup: list[dict]) -> str:
+    """none (no checks), failing, pending or passing."""
+    if not rollup:
+        return "none"
+    failed = pending = False
+    for item in rollup:
+        if item.get("__typename") == "StatusContext":
+            failed |= item.get("state") in ("FAILURE", "ERROR")
+            pending |= item.get("state") == "PENDING"
+        else:
+            failed |= item.get("conclusion") in ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED")
+            pending |= item.get("status") != "COMPLETED"
+    return "failing" if failed else "pending" if pending else "passing"
+
+
+_REVIEW = {"APPROVED": "approved", "CHANGES_REQUESTED": "changes_requested"}
+
+
+def _when(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def open_prs(prs: list[dict]) -> list[dict]:
+    return [{"number": p["number"], "title": p["title"], "url": p["url"], "branch": p["headRefName"],
+             "draft": p["isDraft"], "ci": ci_state(p["statusCheckRollup"]),
+             "review": _REVIEW.get(p["reviewDecision"], "pending"),
+             "behind": p["mergeStateStatus"] == "BEHIND", "conflicts": p["mergeStateStatus"] == "DIRTY"}
+            for p in prs if p["state"] == "OPEN"]
+
+
+def recent_prs(prs: list[dict], now: datetime) -> list[dict]:
+    found = []
+    for p in prs:
+        when = p["mergedAt"] if p["state"] == "MERGED" else p["closedAt"] if p["state"] == "CLOSED" else None
+        if when and now - _when(when) <= timedelta(days=RECENT_DAYS):
+            found.append({"number": p["number"], "title": p["title"], "url": p["url"],
+                          "outcome": p["state"].lower(), "when": when})
+    return found
 
 
 def _identity(run: Run, errors: list) -> dict:
@@ -78,8 +136,16 @@ def gather(run: Run = _run, now: datetime | None = None) -> dict:
     tree = {"branch": _out(run, ["git", "branch", "--show-current"]) or "",
             "dirty": bool(_out(run, ["git", "status", "--porcelain"])),
             "unpushed": [b["name"] for b in branches if b["ahead"] or b["never_pushed"]]}
+    now = now or datetime.now(timezone.utc)
+    opened, recent = [], []
+    if not errors:
+        try:
+            prs = fetch_my_prs(run)
+            opened, recent = open_prs(prs), recent_prs(prs, now)
+        except GitHubUnreachable as problem:
+            errors.append({"code": "github_unreachable", "message": str(problem)})
     return {"identity": identity, "tree": tree, "app_pin": _app_pin(), "merged_branches": [],
-            "open_prs": [], "recent_prs": [], "review_requests": [], "errors": errors}
+            "open_prs": opened, "recent_prs": recent, "review_requests": [], "errors": errors}
 
 
 def main() -> int:

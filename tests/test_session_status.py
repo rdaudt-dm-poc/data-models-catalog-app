@@ -1,5 +1,6 @@
 import json
 import subprocess
+from datetime import datetime, timezone
 
 import pytest
 
@@ -10,6 +11,7 @@ LOGIN = ("gh", "api", "user", "--jq", ".login")
 REMOTE = ("git", "remote", "get-url", "origin")
 BRANCH = ("git", "branch", "--show-current")
 STATUS = ("git", "status", "--porcelain")
+PRS = ("gh", "pr", "list", "--author", "@me", "--state", "all", "--limit", "100", "--json", ss.PR_FIELDS)
 REFS = ("git", "for-each-ref", "--format=%(refname:short)|%(objectname)|%(upstream)|%(upstream:track)",
         "refs/heads")
 
@@ -30,7 +32,7 @@ def fake_run(table):
 def table(login="roquedaudt", remote="https://roquedaudt@github.com/o/r.git", branch="main",
           status="", refs="main|%s|origin/main|\n" % SHA, extra=None):
     base = {LOGIN: (0, login + "\n"), REMOTE: (0, remote + "\n"), BRANCH: (0, branch + "\n"),
-            STATUS: (0, status), REFS: (0, refs)}
+            STATUS: (0, status), REFS: (0, refs), PRS: (0, "[]")}
     base.update(extra or {})
     return base
 
@@ -104,3 +106,74 @@ def test_main_prints_json_and_returns_zero(monkeypatch, capsys):
     monkeypatch.setattr(ss, "gather", lambda: {"errors": []})
     assert ss.main() == 0
     assert json.loads(capsys.readouterr().out) == {"errors": []}
+
+
+# --- pull requests
+
+NOW = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+
+
+def pr(number=1, state="OPEN", branch="model/x", sha=SHA, review="", merge_state="CLEAN", rollup=None,
+       merged_at=None, closed_at=None, draft=False):
+    return {"number": number, "title": f"PR {number}", "url": f"https://github.com/o/r/pull/{number}",
+            "state": state, "headRefName": branch, "headRefOid": sha, "isDraft": draft,
+            "mergedAt": merged_at, "closedAt": closed_at, "reviewDecision": review,
+            "mergeStateStatus": merge_state, "statusCheckRollup": rollup or []}
+
+
+def with_prs(prs, **kw):
+    return table(extra={PRS: (0, json.dumps(prs))}, **kw)
+
+
+def check(conclusion="SUCCESS", status="COMPLETED"):
+    return {"__typename": "CheckRun", "status": status, "conclusion": conclusion}
+
+
+def context(state):
+    return {"__typename": "StatusContext", "state": state}
+
+
+def test_ci_state_none_for_no_checks():
+    assert ss.ci_state([]) == "none"
+
+
+@pytest.mark.parametrize("rollup,expected", [
+    ([check(), context("SUCCESS")], "passing"),
+    ([check(), check("FAILURE")], "failing"),
+    ([check(), context("ERROR")], "failing"),
+    ([check(), check(None, "IN_PROGRESS")], "pending"),
+    ([check(), context("PENDING")], "pending"),
+    ([check("FAILURE"), check(None, "QUEUED")], "failing"),
+])
+def test_ci_state_failing_pending_passing(rollup, expected):
+    assert ss.ci_state(rollup) == expected
+
+
+def test_open_prs_map_review_behind_and_conflicts():
+    prs = [pr(1, review="APPROVED", rollup=[check()]),
+           pr(2, review="CHANGES_REQUESTED", merge_state="BEHIND", draft=True),
+           pr(3, review="REVIEW_REQUIRED", merge_state="DIRTY", rollup=[check("FAILURE")])]
+    got = ss.gather(fake_run(with_prs(prs)), now=NOW)["open_prs"]
+    assert [(p["number"], p["review"], p["ci"], p["behind"], p["conflicts"], p["draft"]) for p in got] == [
+        (1, "approved", "passing", False, False, False),
+        (2, "changes_requested", "none", True, False, True),
+        (3, "pending", "failing", False, True, False)]
+    assert got[0]["branch"] == "model/x" and got[0]["url"].endswith("/pull/1")
+
+
+def test_recent_prs_only_inside_fourteen_days_with_injected_now():
+    prs = [pr(1, "MERGED", merged_at="2026-12-03T10:00:00Z"),
+           pr(2, "CLOSED", closed_at="2026-12-07T10:00:00Z"),
+           pr(3, "MERGED", merged_at="2026-11-20T10:00:00Z"),
+           pr(4, "OPEN")]
+    got = ss.gather(fake_run(with_prs(prs)), now=NOW)["recent_prs"]
+    assert [(p["number"], p["outcome"]) for p in got] == [(1, "merged"), (2, "closed")]
+    assert got[0]["when"] == "2026-12-03T10:00:00Z"
+
+
+def test_unreachable_github_is_an_error_not_a_crash():
+    t = table()
+    del t[PRS]
+    result = ss.gather(fake_run(t), now=NOW)
+    assert [e["code"] for e in result["errors"]] == ["github_unreachable"]
+    assert result["open_prs"] == [] and result["recent_prs"] == []
