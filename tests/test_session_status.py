@@ -262,3 +262,42 @@ def test_project_member_gets_none_and_no_gh_search_call(tmp_path, monkeypatch):
     run = fake_run(table())
     assert ss.gather(run, now=NOW)["review_requests"] == []
     assert SEARCH not in run.calls
+
+
+# --- merged but never pushed
+
+MAIN_SHA = "c" * 40
+
+
+def test_a_branch_whose_commits_are_all_in_main_is_a_candidate():
+    got = ss.merged_branches([branch("docs/x", upstream="")], [], current="main", in_main={"docs/x"})
+    assert got == [{"branch": "docs/x", "reason": "in_main", "pr_number": None}]
+
+
+def test_in_main_never_offers_the_current_branch_or_one_with_an_open_pr():
+    prs = [pr(1, "OPEN", branch="docs/open")]
+    got = ss.merged_branches([branch("docs/open", upstream=""), branch("docs/here", upstream="")], prs,
+                             current="docs/here", in_main={"docs/open", "docs/here"})
+    assert got == []
+
+
+def test_branches_in_main_excludes_a_branch_sitting_at_the_main_tip():
+    merge_base = lambda sha: ("git", "merge-base", "--is-ancestor", sha, "origin/main")
+    t = table(extra={("git", "rev-parse", "origin/main"): (0, MAIN_SHA + "\n"),
+                     merge_base(SHA): (0, ""), merge_base(MAIN_SHA): (0, ""), merge_base(OTHER): (1, "")})
+    branches = [branch("old", sha=SHA), branch("fresh", sha=MAIN_SHA), branch("live", sha=OTHER)]
+    assert ss.branches_in_main(fake_run(t), branches) == {"old"}
+
+
+def test_branches_in_main_is_empty_when_origin_main_is_unknown():
+    assert ss.branches_in_main(fake_run(table()), [branch("old")]) == set()
+
+
+def test_gather_lists_a_merged_never_pushed_branch():
+    refs = f"main|{MAIN_SHA}|origin/main|\ndocs/x|{SHA}||\n"
+    t = with_prs([], refs=refs)
+    t.update({("git", "rev-list", "--count", "docs/x", "--not", "--remotes"): (0, "0\n"),
+              ("git", "rev-parse", "origin/main"): (0, MAIN_SHA + "\n"),
+              ("git", "merge-base", "--is-ancestor", SHA, "origin/main"): (0, "")})
+    got = ss.gather(fake_run(t), now=NOW)["merged_branches"]
+    assert got == [{"branch": "docs/x", "reason": "in_main", "pr_number": None}]
