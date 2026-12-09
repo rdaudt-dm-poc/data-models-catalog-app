@@ -177,3 +177,48 @@ def test_unreachable_github_is_an_error_not_a_crash():
     result = ss.gather(fake_run(t), now=NOW)
     assert [e["code"] for e in result["errors"]] == ["github_unreachable"]
     assert result["open_prs"] == [] and result["recent_prs"] == []
+
+
+# --- merged branches
+
+OTHER = "b" * 40
+
+
+def branch(name, sha=SHA, upstream="origin/x", track="", ahead=False, never_pushed=False):
+    return {"name": name, "sha": sha, "upstream": upstream, "track": track,
+            "ahead": ahead, "never_pushed": never_pushed}
+
+
+def test_squash_merged_branch_is_a_candidate_by_pr_state():
+    prs = [pr(7, "MERGED", branch="model/a", sha=SHA, merged_at="2026-12-01T00:00:00Z")]
+    got = ss.merged_branches([branch("model/a"), branch("main")], prs, current="main")
+    assert got == [{"branch": "model/a", "reason": "pr_merged", "pr_number": 7}]
+
+
+def test_gone_upstream_without_a_pr_is_a_candidate_with_that_reason():
+    got = ss.merged_branches([branch("model/b", track="[gone]")], [], current="main")
+    assert got == [{"branch": "model/b", "reason": "upstream_gone", "pr_number": None}]
+
+
+def test_branch_with_commits_added_after_the_merge_is_not_a_candidate():
+    prs = [pr(7, "MERGED", branch="model/a", sha=OTHER)]
+    assert ss.merged_branches([branch("model/a", track="[gone]")], prs, current="main") == []
+
+
+def test_open_pr_branch_current_branch_and_main_are_never_candidates():
+    prs = [pr(1, "OPEN", branch="model/open"),
+           pr(2, "MERGED", branch="model/here", sha=SHA), pr(3, "MERGED", branch="main", sha=SHA)]
+    branches = [branch("model/open", track="[gone]"), branch("model/here"), branch("main")]
+    assert ss.merged_branches(branches, prs, current="model/here") == []
+
+
+def test_branch_ahead_of_its_upstream_is_not_a_candidate():
+    prs = [pr(7, "MERGED", branch="model/a", sha=SHA)]
+    assert ss.merged_branches([branch("model/a", track="[ahead 1]", ahead=True)], prs, current="main") == []
+
+
+def test_gather_lists_the_candidates():
+    refs = f"main|{SHA}|origin/main|\nmodel/a|{SHA}|origin/model/a|[gone]\n"
+    prs = [pr(7, "MERGED", branch="model/a", sha=SHA, merged_at="2026-12-01T00:00:00Z")]
+    got = ss.gather(fake_run(with_prs(prs, refs=refs)), now=NOW)["merged_branches"]
+    assert got == [{"branch": "model/a", "reason": "pr_merged", "pr_number": 7}]

@@ -108,6 +108,30 @@ def recent_prs(prs: list[dict], now: datetime) -> list[dict]:
     return found
 
 
+def merged_branches(branches: list[dict], prs: list[dict], current: str) -> list[dict]:
+    """Local branches that are safe to offer for deletion, with why.
+
+    pr_merged: a merged PR has this branch name and the local tip is that PR's head, so nothing
+    was added after the merge. upstream_gone: the remote branch is deleted and no PR says more.
+    Never the current branch, main, a branch with an open PR, or one ahead of its upstream.
+    """
+    found = []
+    for b in branches:
+        name = b["name"]
+        if name in (current, "main") or b["ahead"] or b["never_pushed"]:
+            continue
+        mine = [p for p in prs if p["headRefName"] == name]
+        if any(p["state"] == "OPEN" for p in mine):
+            continue
+        merged = [p for p in mine if p["state"] == "MERGED"]
+        match = next((p for p in merged if p["headRefOid"] == b["sha"]), None)
+        if match:
+            found.append({"branch": name, "reason": "pr_merged", "pr_number": match["number"]})
+        elif "gone" in b["track"] and not merged:
+            found.append({"branch": name, "reason": "upstream_gone", "pr_number": None})
+    return found
+
+
 def _identity(run: Run, errors: list) -> dict:
     login = _out(run, ["gh", "api", "user", "--jq", ".login"]) or None
     remote = _out(run, ["git", "remote", "get-url", "origin"]) or ""
@@ -137,14 +161,15 @@ def gather(run: Run = _run, now: datetime | None = None) -> dict:
             "dirty": bool(_out(run, ["git", "status", "--porcelain"])),
             "unpushed": [b["name"] for b in branches if b["ahead"] or b["never_pushed"]]}
     now = now or datetime.now(timezone.utc)
-    opened, recent = [], []
+    opened, recent, merged = [], [], []
     if not errors:
         try:
             prs = fetch_my_prs(run)
             opened, recent = open_prs(prs), recent_prs(prs, now)
+            merged = merged_branches(branches, prs, tree["branch"])
         except GitHubUnreachable as problem:
             errors.append({"code": "github_unreachable", "message": str(problem)})
-    return {"identity": identity, "tree": tree, "app_pin": _app_pin(), "merged_branches": [],
+    return {"identity": identity, "tree": tree, "app_pin": _app_pin(), "merged_branches": merged,
             "open_prs": opened, "recent_prs": recent, "review_requests": [], "errors": errors}
 
 
