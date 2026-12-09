@@ -196,3 +196,31 @@ def test_lineage_naming_an_unknown_column_is_refused():
 
     with pytest.raises(ValueError, match="NoSuchColumn"):
         build_lineage([CATALOG], wrong, datetime.date(2026, 11, 29))
+
+
+def test_databases_file_declares_the_prefixes(tmp_path):
+    from tools.extract.build import load_prefixes
+    path = tmp_path / "databases.yaml"
+    path.write_text("Sales2020: s20\nHrDw: hr_dw\n", encoding="utf-8")
+    assert load_prefixes(path) == {"Sales2020": "s20", "HrDw": "hr_dw"}
+
+
+def test_shipped_databases_file_has_the_sample_databases():
+    from tools.extract.build import PREFIXES
+    assert PREFIXES == {"AdventureWorks2019": "aw2019", "AdventureWorksDW2019": "awdw2019"}
+
+
+@pytest.mark.parametrize("text, message", [
+    ("Db: AW2019\n", "Db"),            # not lower snake_case
+    ("Db: a.b\n", "Db"),               # dotted
+    ("Db: ''\n", "Db"),                # empty
+    ("A: same\nB: same\n", "same"),    # two databases, one prefix
+    ("- Db\n", "databases.yaml"),      # not a mapping
+    ("", "databases.yaml"),            # nothing declared
+])
+def test_databases_file_with_a_bad_entry_is_refused(tmp_path, text, message):
+    from tools.extract.build import load_prefixes
+    path = tmp_path / "databases.yaml"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        load_prefixes(path)

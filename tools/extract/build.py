@@ -4,10 +4,30 @@ A catalog is {"database", "objects", "dependencies"} as returned by catalog.read
 """
 
 import re
+from pathlib import Path
 
 import yaml
 
-PREFIXES = {"AdventureWorks2019": "aw2019", "AdventureWorksDW2019": "awdw2019"}
+DATABASES_FILE = Path(__file__).with_name("databases.yaml")
+_PREFIX = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def load_prefixes(path: Path = DATABASES_FILE) -> dict[str, str]:
+    """Database name -> id prefix, from databases.yaml. A bad entry is a ValueError."""
+    declared = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(declared, dict) or not declared:
+        raise ValueError(f"{Path(path).name}: expected a mapping of database name to prefix")
+    seen: dict[str, str] = {}
+    for database, prefix in declared.items():
+        if not isinstance(prefix, str) or not _PREFIX.match(prefix):
+            raise ValueError(f"{Path(path).name}: the prefix of {database} must be lower snake_case, not {prefix!r}")
+        if prefix in seen:
+            raise ValueError(f"{Path(path).name}: prefix {prefix} is used by both {seen[prefix]} and {database}")
+        seen[prefix] = database
+    return dict(declared)
+
+
+PREFIXES = load_prefixes()
 PLATFORM = "sqlserver"
 SERVICE = "local-sqlserver"  # placeholder until the OpenMetadata service name is known
 
