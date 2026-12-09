@@ -222,3 +222,43 @@ def test_gather_lists_the_candidates():
     prs = [pr(7, "MERGED", branch="model/a", sha=SHA, merged_at="2026-12-01T00:00:00Z")]
     got = ss.gather(fake_run(with_prs(prs, refs=refs)), now=NOW)["merged_branches"]
     assert got == [{"branch": "model/a", "reason": "pr_merged", "pr_number": 7}]
+
+
+# --- review requests
+
+SEARCH = ("gh", "pr", "list", "--search", "review-requested:@me", "--state", "open",
+          "--json", "number,title,url,author")
+
+
+def people(tmp_path, text):
+    path = tmp_path / "people.yaml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_is_da_reads_the_role_from_people_yaml(tmp_path):
+    path = people(tmp_path, "rdaudt: da\nroquedaudt: project\n")
+    assert ss.is_da("rdaudt", path) is True
+    assert ss.is_da("roquedaudt", path) is False
+
+
+def test_login_missing_from_people_yaml_is_not_a_da(tmp_path):
+    assert ss.is_da("stranger", people(tmp_path, "rdaudt: da\n")) is False
+    assert ss.is_da(None, people(tmp_path, "rdaudt: da\n")) is False
+
+
+def test_da_gets_review_requests(tmp_path, monkeypatch):
+    monkeypatch.setattr(ss, "PEOPLE", people(tmp_path, "roquedaudt: da\n"))
+    found = [{"number": 9, "title": "Rename X", "url": "https://github.com/o/r/pull/9",
+              "author": {"login": "someone"}}]
+    t = table(extra={SEARCH: (0, json.dumps(found))})
+    got = ss.gather(fake_run(t), now=NOW)["review_requests"]
+    assert got == [{"number": 9, "title": "Rename X", "url": "https://github.com/o/r/pull/9",
+                    "author": "someone"}]
+
+
+def test_project_member_gets_none_and_no_gh_search_call(tmp_path, monkeypatch):
+    monkeypatch.setattr(ss, "PEOPLE", people(tmp_path, "roquedaudt: project\n"))
+    run = fake_run(table())
+    assert ss.gather(run, now=NOW)["review_requests"] == []
+    assert SEARCH not in run.calls

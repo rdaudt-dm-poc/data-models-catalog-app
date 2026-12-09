@@ -15,7 +15,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable
 from urllib.parse import urlsplit
 
-from tools.paths import models_root, parse_pin
+import yaml
+
+from tools.paths import APP_ROOT, models_root, parse_pin
 
 Run = Callable[[list], subprocess.CompletedProcess]
 
@@ -26,6 +28,7 @@ _REFS = ["git", "for-each-ref", "--format=%(refname:short)|%(objectname)|%(upstr
 PR_FIELDS = ("number,title,state,headRefName,headRefOid,isDraft,mergedAt,closedAt,"
              "reviewDecision,mergeStateStatus,statusCheckRollup,url")
 RECENT_DAYS = 14
+PEOPLE = APP_ROOT / "config" / "people.yaml"
 
 
 class GitHubUnreachable(Exception):
@@ -132,6 +135,21 @@ def merged_branches(branches: list[dict], prs: list[dict], current: str) -> list
     return found
 
 
+def is_da(login: str | None, people_path=None) -> bool:
+    """True when config/people.yaml lists the login as `da`. Unknown or missing logins are not."""
+    people = yaml.safe_load((people_path or PEOPLE).read_text(encoding="utf-8")) or {}
+    return bool(login) and people.get(login) == "da"
+
+
+def fetch_review_requests(run: Run) -> list[dict]:
+    done = run(["gh", "pr", "list", "--search", "review-requested:@me", "--state", "open",
+                "--json", "number,title,url,author"])
+    if done.returncode:
+        raise GitHubUnreachable(done.stderr.strip() or "gh pr list failed")
+    return [{"number": p["number"], "title": p["title"], "url": p["url"],
+             "author": (p.get("author") or {}).get("login")} for p in json.loads(done.stdout or "[]")]
+
+
 def _identity(run: Run, errors: list) -> dict:
     login = _out(run, ["gh", "api", "user", "--jq", ".login"]) or None
     remote = _out(run, ["git", "remote", "get-url", "origin"]) or ""
@@ -161,16 +179,18 @@ def gather(run: Run = _run, now: datetime | None = None) -> dict:
             "dirty": bool(_out(run, ["git", "status", "--porcelain"])),
             "unpushed": [b["name"] for b in branches if b["ahead"] or b["never_pushed"]]}
     now = now or datetime.now(timezone.utc)
-    opened, recent, merged = [], [], []
+    opened, recent, merged, requests = [], [], [], []
     if not errors:
         try:
             prs = fetch_my_prs(run)
             opened, recent = open_prs(prs), recent_prs(prs, now)
             merged = merged_branches(branches, prs, tree["branch"])
+            if is_da(identity["login"]):
+                requests = fetch_review_requests(run)
         except GitHubUnreachable as problem:
             errors.append({"code": "github_unreachable", "message": str(problem)})
     return {"identity": identity, "tree": tree, "app_pin": _app_pin(), "merged_branches": merged,
-            "open_prs": opened, "recent_prs": recent, "review_requests": [], "errors": errors}
+            "open_prs": opened, "recent_prs": recent, "review_requests": requests, "errors": errors}
 
 
 def main() -> int:
