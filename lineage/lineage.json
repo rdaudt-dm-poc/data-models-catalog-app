@@ -2,590 +2,590 @@
   "generated_at": "2026-11-29",
   "edges": [
     {
-      "from": "aw2019.human_resources.department",
-      "to": "aw2019.human_resources.v_employee_department",
+      "from": "sqlserver.aw2019.human_resources.department",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.department",
-      "to": "aw2019.human_resources.v_employee_department_history",
+      "from": "sqlserver.aw2019.human_resources.department",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.human_resources.employee",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee",
-      "to": "aw2019.human_resources.v_employee_department",
+      "from": "sqlserver.aw2019.human_resources.employee",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee",
-      "to": "aw2019.human_resources.v_employee_department_history",
+      "from": "sqlserver.aw2019.human_resources.employee",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.human_resources.employee",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee",
-      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
+      "from": "sqlserver.aw2019.human_resources.employee",
+      "to": "sqlserver.aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee_department_history",
-      "to": "aw2019.human_resources.v_employee_department",
+      "from": "sqlserver.aw2019.human_resources.employee_department_history",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.employee_department_history",
-      "to": "aw2019.human_resources.v_employee_department_history",
+      "from": "sqlserver.aw2019.human_resources.employee_department_history",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.job_candidate",
-      "to": "aw2019.human_resources.v_job_candidate",
+      "from": "sqlserver.aw2019.human_resources.job_candidate",
+      "to": "sqlserver.aw2019.human_resources.v_job_candidate",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.job_candidate",
-      "to": "aw2019.human_resources.v_job_candidate_education",
+      "from": "sqlserver.aw2019.human_resources.job_candidate",
+      "to": "sqlserver.aw2019.human_resources.v_job_candidate_education",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.job_candidate",
-      "to": "aw2019.human_resources.v_job_candidate_employment",
+      "from": "sqlserver.aw2019.human_resources.job_candidate",
+      "to": "sqlserver.aw2019.human_resources.v_job_candidate_employment",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.human_resources.shift",
-      "to": "aw2019.human_resources.v_employee_department_history",
+      "from": "sqlserver.aw2019.human_resources.shift",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.address",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address",
-      "to": "aw2019.purchasing.v_vendor_with_addresses",
+      "from": "sqlserver.aw2019.person.address",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.address",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.address",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address",
-      "to": "aw2019.sales.v_store_with_addresses",
+      "from": "sqlserver.aw2019.person.address",
+      "to": "sqlserver.aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address_type",
-      "to": "aw2019.purchasing.v_vendor_with_addresses",
+      "from": "sqlserver.aw2019.person.address_type",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address_type",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.address_type",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.address_type",
-      "to": "aw2019.sales.v_store_with_addresses",
+      "from": "sqlserver.aw2019.person.address_type",
+      "to": "sqlserver.aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_address",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.business_entity_address",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_address",
-      "to": "aw2019.purchasing.v_vendor_with_addresses",
+      "from": "sqlserver.aw2019.person.business_entity_address",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_address",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.business_entity_address",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_address",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.business_entity_address",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_address",
-      "to": "aw2019.sales.v_store_with_addresses",
+      "from": "sqlserver.aw2019.person.business_entity_address",
+      "to": "sqlserver.aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_contact",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.person.business_entity_contact",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.business_entity_contact",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.person.business_entity_contact",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.contact_type",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.person.contact_type",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.contact_type",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.person.contact_type",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.country_region",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.country_region",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.country_region",
-      "to": "aw2019.person.v_state_province_country_region",
+      "from": "sqlserver.aw2019.person.country_region",
+      "to": "sqlserver.aw2019.person.v_state_province_country_region",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.country_region",
-      "to": "aw2019.purchasing.v_vendor_with_addresses",
+      "from": "sqlserver.aw2019.person.country_region",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.country_region",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.country_region",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.country_region",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.country_region",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.country_region",
-      "to": "aw2019.sales.v_store_with_addresses",
+      "from": "sqlserver.aw2019.person.country_region",
+      "to": "sqlserver.aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.email_address",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.email_address",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.email_address",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.person.email_address",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.email_address",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.email_address",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.email_address",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.email_address",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.email_address",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.person.email_address",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.human_resources.v_employee_department",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.human_resources.v_employee_department_history",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.human_resources.v_employee_department_history",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.person.v_additional_contact_info",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.person.v_additional_contact_info",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.sales.v_person_demographics",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.sales.v_person_demographics",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person_phone",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.person_phone",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person_phone",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.person.person_phone",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person_phone",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.person_phone",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person_phone",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.person_phone",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.person_phone",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.person.person_phone",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.phone_number_type",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.phone_number_type",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.phone_number_type",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.person.phone_number_type",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.phone_number_type",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.phone_number_type",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.phone_number_type",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.phone_number_type",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.phone_number_type",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.person.phone_number_type",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.state_province",
-      "to": "aw2019.human_resources.v_employee",
+      "from": "sqlserver.aw2019.person.state_province",
+      "to": "sqlserver.aw2019.human_resources.v_employee",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.state_province",
-      "to": "aw2019.person.v_state_province_country_region",
+      "from": "sqlserver.aw2019.person.state_province",
+      "to": "sqlserver.aw2019.person.v_state_province_country_region",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.state_province",
-      "to": "aw2019.purchasing.v_vendor_with_addresses",
+      "from": "sqlserver.aw2019.person.state_province",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.state_province",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.person.state_province",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.state_province",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.person.state_province",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.person.state_province",
-      "to": "aw2019.sales.v_store_with_addresses",
+      "from": "sqlserver.aw2019.person.state_province",
+      "to": "sqlserver.aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.production.product",
-      "to": "aw2019.production.v_product_and_description",
+      "from": "sqlserver.aw2019.production.product",
+      "to": "sqlserver.aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.production.product_description",
-      "to": "aw2019.production.v_product_and_description",
+      "from": "sqlserver.aw2019.production.product_description",
+      "to": "sqlserver.aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.production.product_model",
-      "to": "aw2019.production.v_product_and_description",
+      "from": "sqlserver.aw2019.production.product_model",
+      "to": "sqlserver.aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.production.product_model",
-      "to": "aw2019.production.v_product_model_catalog_description",
+      "from": "sqlserver.aw2019.production.product_model",
+      "to": "sqlserver.aw2019.production.v_product_model_catalog_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.production.product_model",
-      "to": "aw2019.production.v_product_model_instructions",
+      "from": "sqlserver.aw2019.production.product_model",
+      "to": "sqlserver.aw2019.production.v_product_model_instructions",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.production.product_model_product_description_culture",
-      "to": "aw2019.production.v_product_and_description",
+      "from": "sqlserver.aw2019.production.product_model_product_description_culture",
+      "to": "sqlserver.aw2019.production.v_product_and_description",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.purchasing.vendor",
-      "to": "aw2019.purchasing.v_vendor_with_addresses",
+      "from": "sqlserver.aw2019.purchasing.vendor",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.purchasing.vendor",
-      "to": "aw2019.purchasing.v_vendor_with_contacts",
+      "from": "sqlserver.aw2019.purchasing.vendor",
+      "to": "sqlserver.aw2019.purchasing.v_vendor_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.customer",
-      "to": "aw2019.sales.v_individual_customer",
+      "from": "sqlserver.aw2019.sales.customer",
+      "to": "sqlserver.aw2019.sales.v_individual_customer",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.sales_order_header",
-      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
+      "from": "sqlserver.aw2019.sales.sales_order_header",
+      "to": "sqlserver.aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.sales_person",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.sales.sales_person",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.sales_person",
-      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
+      "from": "sqlserver.aw2019.sales.sales_person",
+      "to": "sqlserver.aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.sales_territory",
-      "to": "aw2019.sales.v_sales_person",
+      "from": "sqlserver.aw2019.sales.sales_territory",
+      "to": "sqlserver.aw2019.sales.v_sales_person",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.sales_territory",
-      "to": "aw2019.sales.v_sales_person_sales_by_fiscal_years",
+      "from": "sqlserver.aw2019.sales.sales_territory",
+      "to": "sqlserver.aw2019.sales.v_sales_person_sales_by_fiscal_years",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.store",
-      "to": "aw2019.sales.v_store_with_addresses",
+      "from": "sqlserver.aw2019.sales.store",
+      "to": "sqlserver.aw2019.sales.v_store_with_addresses",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.store",
-      "to": "aw2019.sales.v_store_with_contacts",
+      "from": "sqlserver.aw2019.sales.store",
+      "to": "sqlserver.aw2019.sales.v_store_with_contacts",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.store",
-      "to": "aw2019.sales.v_store_with_demographics",
+      "from": "sqlserver.aw2019.sales.store",
+      "to": "sqlserver.aw2019.sales.v_store_with_demographics",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_customer",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_customer",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_customer",
-      "to": "awdw2019.dbo.v_target_mail",
+      "from": "sqlserver.awdw2019.dbo.dim_customer",
+      "to": "sqlserver.awdw2019.dbo.v_target_mail",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_date",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_date",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_geography",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_geography",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_product",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_product",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_product_category",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_product_category",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_product_subcategory",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_product_subcategory",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.dim_sales_territory",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.dim_sales_territory",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.fact_internet_sales",
-      "to": "awdw2019.dbo.v_dm_prep",
+      "from": "sqlserver.awdw2019.dbo.fact_internet_sales",
+      "to": "sqlserver.awdw2019.dbo.v_dm_prep",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.v_dm_prep",
-      "to": "awdw2019.dbo.v_assoc_seq_line_items",
+      "from": "sqlserver.awdw2019.dbo.v_dm_prep",
+      "to": "sqlserver.awdw2019.dbo.v_assoc_seq_line_items",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.v_dm_prep",
-      "to": "awdw2019.dbo.v_assoc_seq_orders",
+      "from": "sqlserver.awdw2019.dbo.v_dm_prep",
+      "to": "sqlserver.awdw2019.dbo.v_assoc_seq_orders",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.v_dm_prep",
-      "to": "awdw2019.dbo.v_target_mail",
+      "from": "sqlserver.awdw2019.dbo.v_dm_prep",
+      "to": "sqlserver.awdw2019.dbo.v_target_mail",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "awdw2019.dbo.v_dm_prep",
-      "to": "awdw2019.dbo.v_time_series",
+      "from": "sqlserver.awdw2019.dbo.v_dm_prep",
+      "to": "sqlserver.awdw2019.dbo.v_time_series",
       "source": "sys.sql_expression_dependencies",
       "synthetic": false
     },
     {
-      "from": "aw2019.sales.sales_order_header",
-      "to": "awdw2019.dbo.fact_internet_sales",
+      "from": "sqlserver.aw2019.sales.sales_order_header",
+      "to": "sqlserver.awdw2019.dbo.fact_internet_sales",
       "via": "etl_sales_load",
       "columns": [
         [
@@ -600,8 +600,8 @@
       "synthetic": true
     },
     {
-      "from": "aw2019.sales.sales_order_detail",
-      "to": "awdw2019.dbo.fact_internet_sales",
+      "from": "sqlserver.aw2019.sales.sales_order_detail",
+      "to": "sqlserver.awdw2019.dbo.fact_internet_sales",
       "via": "etl_sales_load",
       "columns": [
         [
@@ -620,8 +620,8 @@
       "synthetic": true
     },
     {
-      "from": "aw2019.person.person",
-      "to": "awdw2019.dbo.dim_customer",
+      "from": "sqlserver.aw2019.person.person",
+      "to": "sqlserver.awdw2019.dbo.dim_customer",
       "via": "etl_customer_load",
       "columns": [
         [
@@ -640,8 +640,8 @@
       "synthetic": true
     },
     {
-      "from": "aw2019.sales.customer",
-      "to": "awdw2019.dbo.dim_customer",
+      "from": "sqlserver.aw2019.sales.customer",
+      "to": "sqlserver.awdw2019.dbo.dim_customer",
       "via": "etl_customer_load",
       "columns": [
         [
@@ -652,8 +652,8 @@
       "synthetic": true
     },
     {
-      "from": "aw2019.production.product",
-      "to": "awdw2019.dbo.dim_product",
+      "from": "sqlserver.aw2019.production.product",
+      "to": "sqlserver.awdw2019.dbo.dim_product",
       "via": "etl_product_load",
       "columns": [
         [
@@ -671,7 +671,7 @@
   "consumers": [
     {
       "name": "Sales Overview report",
-      "reads": "awdw2019.dbo.fact_internet_sales",
+      "reads": "sqlserver.awdw2019.dbo.fact_internet_sales",
       "select_star": true,
       "tolerance": "strict",
       "owner": "finance-bi",
@@ -679,7 +679,7 @@
     },
     {
       "name": "Customer mailing extract",
-      "reads": "awdw2019.dbo.dim_customer",
+      "reads": "sqlserver.awdw2019.dbo.dim_customer",
       "select_star": false,
       "tolerance": "tolerant",
       "owner": "marketing-bi",

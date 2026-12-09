@@ -203,7 +203,7 @@ def test_demo_scenario_1_a_clean_added_column_is_green():
     head = copy.deepcopy(base)
     order = head[f"{AW}/Sales.SalesOrderHeader.yaml"]
     order["attributes"].append(attribute(
-        "PromoCode", "nvarchar(20)", table="aw2019.sales.sales_order_header"))
+        "PromoCode", "nvarchar(20)", table="sqlserver.aw2019.sales.sales_order_header"))
 
     assert new_findings(base, head, RULES, EXCEPTIONS) == []
 
@@ -211,8 +211,8 @@ def test_demo_scenario_1_a_clean_added_column_is_green():
 def test_demo_scenario_5_a_wrongly_named_key_breaks_only_n_03():
     base = real_models()
     target = invoice(
-        id="aw2019.sales.sales_territory_target",
-        attributes=[attribute("TerritoryTargetKey", table="aw2019.sales.sales_territory_target")],
+        id="sqlserver.aw2019.sales.sales_territory_target",
+        attributes=[attribute("TerritoryTargetKey", table="sqlserver.aw2019.sales.sales_territory_target")],
         keys={"primary": ["TerritoryTargetKey"], "unique": []})
     target["physical"] = {**target["physical"], "name": "SalesTerritoryTarget"}
     head = {**base, f"{AW}/Sales.SalesTerritoryTarget.yaml": target}
@@ -250,7 +250,7 @@ def test_an_annotation_is_left_out_for_a_file_the_change_removed():
 def test_a_change_to_subject_areas_only_has_no_findings():
     base_texts = real_texts()
     manifest = yaml.safe_load(base_texts[f"{AW}/model.yaml"])
-    manifest["subject_areas"]["Cards"] = ["aw2019.sales.credit_card"]
+    manifest["subject_areas"]["Cards"] = ["sqlserver.aw2019.sales.credit_card"]
     head_texts = {**base_texts, f"{AW}/model.yaml": yaml.safe_dump(manifest, sort_keys=False)}
     base, head = load_models(base_texts), load_models(head_texts)
     graph = FileLineage.from_file(ROOT / "lineage" / "lineage.json")

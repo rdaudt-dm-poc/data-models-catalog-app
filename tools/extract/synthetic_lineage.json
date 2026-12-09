@@ -1,20 +1,20 @@
 {
   "edges": [
-    {"from": "aw2019.sales.sales_order_header", "to": "awdw2019.dbo.fact_internet_sales",
+    {"from": "sqlserver.aw2019.sales.sales_order_header", "to": "sqlserver.awdw2019.dbo.fact_internet_sales",
      "via": "etl_sales_load", "columns": [["SalesOrderNumber", "SalesOrderNumber"], ["OrderDate", "OrderDateKey"]]},
-    {"from": "aw2019.sales.sales_order_detail", "to": "awdw2019.dbo.fact_internet_sales",
+    {"from": "sqlserver.aw2019.sales.sales_order_detail", "to": "sqlserver.awdw2019.dbo.fact_internet_sales",
      "via": "etl_sales_load", "columns": [["CarrierTrackingNumber", "CarrierTrackingNumber"], ["OrderQty", "OrderQuantity"], ["UnitPrice", "UnitPrice"]]},
-    {"from": "aw2019.person.person", "to": "awdw2019.dbo.dim_customer",
+    {"from": "sqlserver.aw2019.person.person", "to": "sqlserver.awdw2019.dbo.dim_customer",
      "via": "etl_customer_load", "columns": [["FirstName", "FirstName"], ["MiddleName", "MiddleName"], ["LastName", "LastName"]]},
-    {"from": "aw2019.sales.customer", "to": "awdw2019.dbo.dim_customer",
+    {"from": "sqlserver.aw2019.sales.customer", "to": "sqlserver.awdw2019.dbo.dim_customer",
      "via": "etl_customer_load", "columns": [["AccountNumber", "CustomerAlternateKey"]]},
-    {"from": "aw2019.production.product", "to": "awdw2019.dbo.dim_product",
+    {"from": "sqlserver.aw2019.production.product", "to": "sqlserver.awdw2019.dbo.dim_product",
      "via": "etl_product_load", "columns": [["Name", "EnglishProductName"], ["ProductNumber", "ProductAlternateKey"]]}
   ],
   "consumers": [
-    {"name": "Sales Overview report", "reads": "awdw2019.dbo.fact_internet_sales",
+    {"name": "Sales Overview report", "reads": "sqlserver.awdw2019.dbo.fact_internet_sales",
      "select_star": true, "tolerance": "strict", "owner": "finance-bi"},
-    {"name": "Customer mailing extract", "reads": "awdw2019.dbo.dim_customer",
+    {"name": "Customer mailing extract", "reads": "sqlserver.awdw2019.dbo.dim_customer",
      "select_star": false, "tolerance": "tolerant", "owner": "marketing-bi"}
   ]
 }

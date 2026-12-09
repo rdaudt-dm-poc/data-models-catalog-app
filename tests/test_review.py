@@ -244,7 +244,7 @@ def test_a_change_without_models_does_not_read_as_a_failed_review():
 
 def test_a_change_to_subject_areas_only_reaches_the_prompt_as_no_structural_change():
     base = {CARD: model(), **CARD_MANIFEST}
-    head = {**base, **{path: text + "subject_areas:\n  Cards:\n  - aw2019.sales.credit_card\n"
+    head = {**base, **{path: text + "subject_areas:\n  Cards:\n  - sqlserver.aw2019.sales.credit_card\n"
                        for path, text in CARD_MANIFEST.items()}}
     assert review.precheck(base, head) == "review"
     prompt = review.prompt_for(base, head, "")
