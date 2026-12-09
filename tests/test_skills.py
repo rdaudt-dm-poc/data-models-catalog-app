@@ -7,7 +7,7 @@ import yaml
 ROOT = Path(__file__).parent.parent
 AUTHORING_DIR = ROOT / "authoring"
 SKILLS = AUTHORING_DIR / "skills"
-AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision"]
+AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session"]
 RULES = [r["id"] for r in yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))]
 
 
@@ -65,3 +65,10 @@ def test_guidance_describes_the_new_layout():
 def test_guidance_mentions_subject_areas_in_model_yaml():
     text = read(SKILLS / "model-change" / "SKILL.md")
     assert "subject areas" in text.lower() and "model.yaml" in text
+
+
+def test_start_session_runs_the_helper_and_syncs_safely():
+    text = read(SKILLS / "start-session" / "SKILL.md")
+    for needed in ["python -m tools.session_status", "--ff-only", "scripts/bootstrap", "restart",
+                   "git branch -d"]:
+        assert needed in text, needed
