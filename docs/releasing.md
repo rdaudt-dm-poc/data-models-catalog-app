@@ -134,6 +134,10 @@ to each `model.yaml`, confirms `model-schema` passes, and merges through the
 `review-gate` bypass with a decision that says the failing checks are the id
 migration.
 
+This cutover is done. `tools/migrate_ids.py` was deleted afterwards; it is in git
+history at the `v0.5.0` tag (`git show v0.5.0:tools/migrate_ids.py`). The app carries no
+code that reads the old id format.
+
 ## Lineage and extraction
 
 `python -m tools.extract` regenerates the models in the models repository (the
