@@ -65,7 +65,8 @@ IDs are how a change is recognised, so:
 | Column | object ID + `.<column>` |
 | Relationship | `<platform>.<prefix>.rel.<table>__<target table>`, plus `__<column>` if two point at the same table |
 
-All parts in snake_case. Take the platform and the prefix from the model's
+All parts in snake_case. A new model's `model.yaml` must declare a `prefix`
+(lower snake_case, not used by another model on the same platform). Take the platform and the prefix from the model's
 `model.yaml`; the namespace parts (for SQL Server, the schema) follow the
 platform's guidance. For example, column `PromoCode` of `Sales.SalesOrderHeader`
 is `sqlserver.aw2019.sales.sales_order_header.promo_code`.

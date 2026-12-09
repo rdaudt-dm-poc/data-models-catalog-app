@@ -386,3 +386,12 @@ def test_sqlserver_id_pattern_needs_platform_prefix_schema_and_object(identifier
     model["keys"] = {"primary": [], "unique": []}
     errors = model_errors(files(model))
     assert any("$.id" in e and "does not match" in e for e in errors), errors
+
+
+def test_the_sample_models_tree_has_no_errors():
+    from pathlib import Path
+    root = Path(__file__).parent / "fixtures"
+    found = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+             for p in (root / "models").rglob("*.yaml")}
+    assert found
+    assert model_errors(found) == []

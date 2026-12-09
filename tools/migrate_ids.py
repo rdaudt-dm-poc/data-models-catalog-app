@@ -47,6 +47,13 @@ def _migrate_object(obj: dict, fix) -> dict:
     return out
 
 
+def _read_mapping(path: Path) -> dict:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a YAML mapping, found {type(data).__name__}")
+    return data
+
+
 def migrate_models(root: Path) -> dict[str, str]:
     # Pass 1: read and validate every model, so a refusal changes nothing on disk.
     loaded = []
@@ -54,9 +61,8 @@ def migrate_models(root: Path) -> dict[str, str]:
     for model in sorted(p for p in (root / "models").glob("*/*") if p.is_dir()):
         platform = model.parent.name
         manifest_path = model / MANIFEST
-        manifest = (yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}) if manifest_path.exists() else {}
-        files = {p: (yaml.safe_load(p.read_text(encoding="utf-8")) or {})
-                 for p in sorted(model.glob("*.yaml")) if p.name != MANIFEST}
+        manifest = _read_mapping(manifest_path) if manifest_path.exists() else {}
+        files = {p: _read_mapping(p) for p in sorted(model.glob("*.yaml")) if p.name != MANIFEST}
         found = sorted({
             (d["id"][len(platform) + 1:] if d["id"].startswith(f"{platform}.") else d["id"]).split(".", 1)[0]
             for d in files.values() if d.get("id")})

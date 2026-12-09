@@ -49,7 +49,7 @@ Read `.app/` freely; never edit it.
 | Path | Content |
 |---|---|
 | `models/<platform>/<Model>/<stem>.yaml` | One file per table or view. The only thing a change here edits |
-| `models/<platform>/<Model>/model.yaml` | The model's platform and its subject areas (lists of table ids) |
+| `models/<platform>/<Model>/model.yaml` | The model's platform, its `prefix` and its subject areas (lists of table ids). A new model declares a `prefix`: lower snake_case, not used by another model on the same platform |
 | `app.pin` | The app commit that checks and the AI review run. A data architect approves a change to it |
 | `.app/platforms/` | One folder per platform: the structure of its model files and its guidance. List them with `python -m tools.platforms list` |
 | `.app/standards/rules.yaml` | The modeling standards. The only definition of a rule: read it, never restate it from memory |

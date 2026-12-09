@@ -129,3 +129,50 @@ def test_cross_model_references_use_the_other_models_platform(tmp_path):
     assert v["relationships"][0]["to"] == "oracle.oa.s.t"
     m = yaml.safe_load((b / "model.yaml").read_text(encoding="utf-8"))
     assert m["subject_areas"]["S"] == ["sqlserver.aw.s.v", "oracle.oa.s.t"]
+
+
+def test_model_file_that_is_not_a_mapping_is_refused_before_writing(tmp_path):
+    folder = tmp_path / "models" / "sqlserver" / "Db"
+    _write(folder / "S.a.yaml", {"id": "aw.s.a"})
+    _write(folder / "S.b.yaml", ["not", "a", "mapping"])
+    _write(folder / "model.yaml", {"platform": "sqlserver"})
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*.yaml")}
+    with pytest.raises(ValueError, match=r"S\.b\.yaml"):
+        migrate_models(tmp_path)
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*.yaml")} == before
+
+
+def test_manifest_that_is_not_a_mapping_is_refused(tmp_path):
+    folder = tmp_path / "models" / "sqlserver" / "Db"
+    _write(folder / "S.a.yaml", {"id": "aw.s.a"})
+    _write(folder / "model.yaml", "scalar")
+    with pytest.raises(ValueError, match=r"model\.yaml"):
+        migrate_models(tmp_path)
+
+
+def test_migrated_old_format_model_passes_model_errors(tmp_path):
+    from tools.validate import model_errors
+    folder = tmp_path / "models" / "sqlserver" / "AW"
+    _write(folder / "Sales.Customer.yaml", {
+        "id": "aw.sales.customer",
+        "kind": "table",
+        "logical": {"name": "Customer"},
+        "description": "A buyer.",
+        "physical": {"service": "local-sqlserver", "database": "AW", "schema": "Sales", "name": "Customer"},
+        "owner": "sales-team",
+        "attributes": [{
+            "id": "aw.sales.customer.customer_id",
+            "logical": {"name": "CustomerID"},
+            "description": "",
+            "physical": {"name": "CustomerID", "type": "int", "nullable": False},
+            "classification": "unclassified",
+        }],
+        "keys": {"primary": ["CustomerID"], "unique": []},
+        "indexes": [],
+        "relationships": [],
+    })
+    _write(folder / "model.yaml", {"platform": "sqlserver", "subject_areas": {"Sales": ["aw.sales.customer"]}})
+    migrate_models(tmp_path)
+    found = {p.relative_to(tmp_path).as_posix(): p.read_text(encoding="utf-8")
+             for p in (tmp_path / "models").rglob("*.yaml")}
+    assert model_errors(found) == []
