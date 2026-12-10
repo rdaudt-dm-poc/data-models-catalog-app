@@ -35,6 +35,7 @@ merge remains in force.
 | Know who or what a change affects | `impact-preview` |
 | Check a change the way the AI reviewer will | `model-review` |
 | Send a change for review | `open-model-pr` |
+| Check the status of a request, with its comments and any rollback | `open-model-pr` |
 | Start a work session: sync, open requests, cleanup | `start-session` |
 | Decide on a pull request (DAs only) | `da-decision` |
 
