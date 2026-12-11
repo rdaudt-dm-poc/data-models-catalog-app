@@ -11,12 +11,13 @@ approves or merges.
 | When | Group |
 |---|---|
 | The team member opens a pull request | DA inbox |
+| The AI review passes, so the change is waiting for the DA | DA inbox and Member inbox |
 | The AI review finds the change not compliant | DA inbox and Member inbox |
 | The DA approves, requests changes or reviews with a comment | Member inbox |
 | The DA comments on the pull request (`/decision` comments are not sent) | Member inbox |
 | The DA merges | Member inbox |
 
-Pull requests opened by `rdaudt` send nothing, except the AI review message.
+Pull requests opened by `rdaudt` send nothing, except the AI review messages.
 
 ## Set up once
 
