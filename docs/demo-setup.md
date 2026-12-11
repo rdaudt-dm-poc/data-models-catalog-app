@@ -167,4 +167,6 @@ count on a branch the DA pushed.
 - The assistant does not know the modeling rules or the skills: `.app\` is missing.
   Run `.\scripts\bootstrap.ps1`, then start `claude` again.
 
+Optional: [Telegram notifications](demo-notifications.md) for both roles.
+
 Then follow [the demo script](demo-script.md).

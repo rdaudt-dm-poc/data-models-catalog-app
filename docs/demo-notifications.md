@@ -1,0 +1,47 @@
+# Demo notifications through Telegram
+
+For the demo on a single workstation only. One Telegram account, one bot and two
+groups stand in for the inboxes of the data architect (DA) and the project team
+member. Two workflows in the models repository, `notify-pr.yml` and
+`notify-review.yml`, send the messages. They change nothing about who reviews,
+approves or merges.
+
+## What is sent
+
+| When | Group |
+|---|---|
+| The team member opens a pull request | DA inbox |
+| The AI review finds the change not compliant | Member inbox |
+| The DA approves, requests changes or reviews with a comment | Member inbox |
+| The DA comments on the pull request (`/decision` comments are not sent) | Member inbox |
+| The DA merges | Member inbox |
+
+Pull requests opened by `rdaudt` send nothing, except the AI review message.
+
+## Set up once
+
+1. In Telegram, send `/newbot` to BotFather and copy the token. Use a bot made for
+   this demo: a bot that another program already reads, such as the Claude Code
+   Telegram plugin, would compete with step 3.
+2. Create two groups, **DA inbox** and **Member inbox**, add the bot to both, and
+   send `/start@<bot username>` in each.
+3. Get the two chat IDs (group IDs are negative numbers). In PowerShell:
+
+        (Invoke-RestMethod "https://api.telegram.org/bot<TOKEN>/getUpdates").result.message.chat | Select-Object title, id -Unique
+
+4. Add the three secrets to the models repository, signed in as `rdaudt`. Each
+   command asks for the value:
+
+        gh secret set TELEGRAM_BOT_TOKEN -R rdaudt-dm-poc/data-models-catalog
+        gh secret set CHAT_DA -R rdaudt-dm-poc/data-models-catalog
+        gh secret set CHAT_MEMBER -R rdaudt-dm-poc/data-models-catalog
+
+5. In Telegram Desktop, right-click each group and open it in its own window:
+   Member inbox next to the team window, DA inbox next to the DA window.
+
+## If no message arrives
+
+Open the **Actions** tab of the models repository and look at the `notify-pr` or
+`notify-review` run. A failed send shows Telegram's error. If `notify-pr` never
+runs, the organization's Actions event policy may be blocking
+`pull_request_target` for it (see [foundations results](foundations-results.md)).
