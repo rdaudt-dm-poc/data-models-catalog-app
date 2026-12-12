@@ -127,3 +127,29 @@ def build_entries(prs: list[dict], since: datetime, until: datetime) -> list[dic
     per_pr = [found for found in (_pr_entries(p, since, until) for p in prs) if found]
     per_pr.sort(key=lambda found: parse_time(found[-1]["time"]))
     return [e for found in per_pr for e in found]
+
+
+# --- waiting on the DA
+
+def waiting_on_da(prs: list[dict], da_logins: set[str]) -> list[dict]:
+    """Open pull requests whose latest team activity is newer than the DA's latest comment or review."""
+    da = {login.lower() for login in da_logins}
+
+    def is_da(login: str | None) -> bool:
+        return bool(login) and login.lower() in da
+
+    waiting = []
+    for pr in prs:
+        if pr["state"] != "open" or is_da(pr["author"]):
+            continue
+        team = [parse_time(pr["created_at"])]
+        team += [parse_time(c["time"]) for c in pr["commits"] if not is_da(c["author"])]
+        team += [parse_time(c["time"]) for c in pr["comments"] if not c["is_bot"] and not is_da(c["author"])]
+        team += [parse_time(r["time"]) for r in pr["reviews"] if not is_da(r["author"])]
+        mine = [parse_time(c["time"]) for c in pr["comments"] if not c["is_bot"] and is_da(c["author"])]
+        mine += [parse_time(r["time"]) for r in pr["reviews"] if is_da(r["author"])]
+        latest = max(team)
+        if not mine or latest > max(mine):
+            waiting.append({"pr": pr["number"], "title": pr["title"], "url": pr["url"],
+                            "since": latest.isoformat()})
+    return sorted(waiting, key=lambda w: w["since"])

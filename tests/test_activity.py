@@ -173,3 +173,53 @@ def test_mixed_offsets_order_correctly():
     # 08:00-03:00 is 11:00Z, after 10:00Z
     result = entries(pr(comments=[comment("2026-12-10T08:00:00-03:00"), comment("2026-12-10T10:00:00Z")]))
     assert [e["time"][11:16] for e in result] == ["10:00", "11:00"]
+
+
+# --- waiting on the DA
+
+DA = {"boss"}
+
+
+def review(time, author="boss", state="COMMENTED"):
+    return {"author": author, "state": state, "time": time, "url": "https://x/r"}
+
+
+def waiting(*prs):
+    return activity.waiting_on_da(list(prs), DA)
+
+
+def test_new_pr_with_no_da_activity_is_waiting():
+    result = waiting(pr(created_at="2026-12-05T00:00:00Z"))
+    assert result == [{"pr": 1, "title": "PR 1", "url": "https://x/pull/1", "since": "2026-12-05T00:00:00+00:00"}]
+
+
+def test_da_review_after_last_push_clears_it():
+    assert waiting(pr(commits=[commit("2026-12-05T00:00:00Z")], reviews=[review("2026-12-06T00:00:00Z")])) == []
+
+
+def test_push_after_da_review_makes_it_wait_again():
+    result = waiting(pr(commits=[commit("2026-12-07T00:00:00Z")], reviews=[review("2026-12-06T00:00:00Z")]))
+    assert [w["since"] for w in result] == ["2026-12-07T00:00:00+00:00"]
+
+
+def test_da_comment_counts_as_da_activity():
+    assert waiting(pr(comments=[comment("2026-12-05T00:00:00Z", author="boss")])) == []
+
+
+def test_closed_and_da_authored_prs_never_wait():
+    assert waiting(pr(1, state="closed", merged=True, closed_at="2026-12-02T00:00:00Z"), pr(2, author="Boss")) == []
+
+
+def test_bot_comment_does_not_count_as_team_activity():
+    result = waiting(pr(reviews=[review("2026-12-04T00:00:00Z")],
+                        comments=[comment("2026-12-06T00:00:00Z", author="app", is_bot=True)]))
+    assert result == []
+
+
+def test_login_case_is_ignored():
+    assert waiting(pr(reviews=[review("2026-12-06T00:00:00Z", author="BOSS")])) == []
+
+
+def test_oldest_waiting_first():
+    result = waiting(pr(1, created_at="2026-12-08T00:00:00Z"), pr(2, created_at="2026-12-03T00:00:00Z"))
+    assert [w["pr"] for w in result] == [2, 1]
