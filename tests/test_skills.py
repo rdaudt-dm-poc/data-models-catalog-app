@@ -7,7 +7,7 @@ import yaml
 ROOT = Path(__file__).parent.parent
 AUTHORING_DIR = ROOT / "authoring"
 SKILLS = AUTHORING_DIR / "skills"
-AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session"]
+AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session", "recent-activity"]
 RULES = [r["id"] for r in yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))]
 
 

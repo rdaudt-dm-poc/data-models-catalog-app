@@ -16,8 +16,16 @@ approves or merges.
 | The DA approves, requests changes or reviews with a comment | Member inbox |
 | The DA comments on the pull request (`/decision` comments are not sent) | Member inbox |
 | The DA merges | Member inbox |
+| The team member pushes new commits | DA inbox |
+| The team member comments or reviews (`/decision` comments and bot comments are not sent) | DA inbox |
+| The team member closes the pull request without merging | DA inbox |
 
 Pull requests opened by `rdaudt` send nothing, except the AI review messages.
+
+Telegram only shows messages and links: nobody types in it. To see what happened
+while the DA was away, the DA asks the modeling assistant to catch them up (skill
+`recent-activity`), or names a window such as "last 2 days" or "since Monday". By
+default the log starts at the DA's last look.
 
 ## Set up once
 
