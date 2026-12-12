@@ -5,11 +5,17 @@ words into them); the only state kept is the "last look", a timestamp in the mod
 repository's .git directory, written only by `--mark-seen`.
 """
 
+import argparse
+import json
+import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from tools.paths import models_root
+import yaml
+
+from tools.decisions import GitHubError, _gh
+from tools.paths import APP_ROOT, models_root
 
 FIRST_RUN_SPAN = timedelta(hours=24)
 PUSH_GAP = timedelta(minutes=10)
@@ -153,3 +159,144 @@ def waiting_on_da(prs: list[dict], da_logins: set[str]) -> list[dict]:
             waiting.append({"pr": pr["number"], "title": pr["title"], "url": pr["url"],
                             "since": latest.isoformat()})
     return sorted(waiting, key=lambda w: w["since"])
+
+
+# --- GitHub
+
+_PULLS = """query($owner:String!,$name:String!,$cursor:String){
+  repository(owner:$owner,name:$name){
+    pullRequests(first:50,after:$cursor,orderBy:{field:UPDATED_AT,direction:DESC}){
+      pageInfo{hasNextPage endCursor}
+      nodes{number title url state createdAt closedAt updatedAt author{login}
+        commits(last:100){nodes{commit{committedDate author{user{login}}}}}
+        comments(last:100){nodes{createdAt url body author{login __typename}}}
+        reviews(last:100){nodes{state submittedAt url author{login}}}
+        head:commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{
+          __typename ... on CheckRun{name conclusion title completedAt checkSuite{app{databaseId}}}}}}}}}}}}}"""
+
+
+def _login(who: dict | None) -> str | None:
+    return (who or {}).get("login")
+
+
+def _raw_pr(node: dict) -> dict:
+    checks = []
+    for head in node["head"]["nodes"]:
+        rollup = head["commit"]["statusCheckRollup"] or {"contexts": {"nodes": []}}
+        for ctx in rollup["contexts"]["nodes"]:
+            if ctx.get("__typename") == "CheckRun" and ctx["completedAt"] and ctx["conclusion"]:
+                checks.append({"name": ctx["name"], "app_id": ((ctx["checkSuite"] or {}).get("app") or {}).get("databaseId"),
+                               "conclusion": ctx["conclusion"].lower(), "title": ctx["title"] or "",
+                               "time": ctx["completedAt"]})
+    return {
+        "number": node["number"], "title": node["title"], "author": _login(node["author"]),
+        "state": "open" if node["state"] == "OPEN" else "closed", "merged": node["state"] == "MERGED",
+        "created_at": node["createdAt"], "closed_at": node["closedAt"], "url": node["url"],
+        "commits": [{"author": _login((c["commit"]["author"] or {}).get("user")), "time": c["commit"]["committedDate"]}
+                    for c in node["commits"]["nodes"]],
+        "comments": [{"author": _login(c["author"]), "is_bot": (c["author"] or {}).get("__typename") == "Bot",
+                      "is_decision": c["body"].startswith("/decision"), "time": c["createdAt"], "url": c["url"]}
+                     for c in node["comments"]["nodes"]],
+        "reviews": [{"author": _login(r["author"]), "state": r["state"], "time": r["submittedAt"], "url": r["url"]}
+                    for r in node["reviews"]["nodes"] if r["submittedAt"]],
+        "checks": checks,
+    }
+
+
+def fetch(repo: str, since: datetime) -> tuple[list[dict], bool]:
+    """Pull requests updated since `since`, newest first, at most PR_LIMIT; True if the limit cut it short."""
+    owner, name = repo.split("/")
+    prs: list[dict] = []
+    cursor = None
+    while True:
+        args = ["graphql", "-f", f"query={_PULLS}", "-f", f"owner={owner}", "-f", f"name={name}"]
+        if cursor:
+            args += ["-f", f"cursor={cursor}"]
+        page = json.loads(_gh(*args))["data"]["repository"]["pullRequests"]
+        for node in page["nodes"]:
+            if parse_time(node["updatedAt"]) < since:
+                return prs, False
+            if len(prs) >= PR_LIMIT:
+                return prs, True
+            prs.append(_raw_pr(node))
+        if not page["pageInfo"]["hasNextPage"]:
+            return prs, False
+        cursor = page["pageInfo"]["endCursor"]
+
+
+def repo_from_remote(url: str) -> str:
+    found = re.search(r"[:/]([^/:]+/[^/:]+?)(?:\.git)?/?$", url.strip())
+    if not found:
+        raise ValueError(f"cannot read owner/name from {url!r}")
+    return found.group(1)
+
+
+def default_repo() -> str:
+    done = subprocess.run(["git", "remote", "get-url", "origin"], cwd=models_root(),
+                          capture_output=True, text=True, check=True)
+    return repo_from_remote(done.stdout)
+
+
+def current_login() -> str:
+    return _gh("user", "--jq", ".login").strip()
+
+
+# --- the command
+
+def require_da(people: dict[str, str], login: str) -> None:
+    if {k.lower(): v for k, v in people.items()}.get(login.lower()) != "da":
+        raise PermissionError(f"{login} is not a data architect")
+
+
+def report(prs: list[dict], limit_hit: bool, window: dict, da_logins: set[str]) -> dict:
+    return {"window": {k: window[k] for k in ("since", "until", "source")}, "first_run": window["first_run"],
+            "pr_limit_hit": limit_hit, "waiting_on_da": waiting_on_da(prs, da_logins),
+            "entries": build_entries(prs, parse_time(window["since"]), parse_time(window["until"]))}
+
+
+def _fail(code: str) -> int:
+    print(json.dumps({"error": code}))
+    return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Activity on the pull requests, for the data architect.")
+    parser.add_argument("--since", help="ISO-8601 time with offset")
+    parser.add_argument("--until", help="ISO-8601 time with offset; default now")
+    parser.add_argument("--last-look", action="store_true", help="start at the stored last look")
+    parser.add_argument("--mark-seen", metavar="ISO", help="store this time as the last look and stop")
+    parser.add_argument("--repo", help="owner/name; default from the models repository's origin")
+    args = parser.parse_args(argv)
+
+    people = yaml.safe_load((APP_ROOT / "config" / "people.yaml").read_text(encoding="utf-8"))
+    try:
+        require_da(people, current_login())
+    except PermissionError:
+        return _fail("not_da")
+    except GitHubError:
+        return _fail("github")
+
+    try:
+        if args.mark_seen:
+            seen = parse_time(args.mark_seen)
+            write_last_look(last_look_path(), seen)
+            print(json.dumps({"marked": seen.isoformat()}))
+            return 0
+        if not (args.last_look or args.since):
+            return _fail("no_window")
+        look = read_last_look(last_look_path()) if args.last_look else None
+        window = resolve_window(args.since, args.until, args.last_look, look, datetime.now(timezone.utc))
+    except ValueError:
+        return _fail("bad_time")
+
+    try:
+        prs, limit_hit = fetch(args.repo or default_repo(), parse_time(window["since"]))
+    except GitHubError:
+        return _fail("github")
+    da = {login for login, role in people.items() if role == "da"}
+    print(json.dumps(report(prs, limit_hit, window, da), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
