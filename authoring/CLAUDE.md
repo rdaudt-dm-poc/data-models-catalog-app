@@ -38,6 +38,7 @@ merge remains in force.
 | Check the status of a request, with its comments and any rollback | `open-model-pr` |
 | Start a work session: sync, open requests, cleanup | `start-session` |
 | Decide on a pull request (DAs only) | `da-decision` |
+| See what happened on the requests, in a window of time (DAs only) | `recent-activity` |
 
 A new request normally runs through the first four in that order.
 
