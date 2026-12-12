@@ -56,3 +56,74 @@ def resolve_window(since: str | None, until: str | None, use_last_look: bool,
         start = parse_time(since)
         source = "explicit"
     return {"since": start.isoformat(), "until": end.isoformat(), "source": source, "first_run": first_run}
+
+
+# --- the entries
+
+def _actor(login: str | None) -> str:
+    return login or "ghost"
+
+
+def _entry(pr: dict, when: datetime, actor: str | None, kind: str, text: str, url: str | None = None) -> dict:
+    return {"time": when.isoformat(), "pr": pr["number"], "title": pr["title"], "actor": _actor(actor),
+            "kind": kind, "text": text, "url": url or pr["url"]}
+
+
+def _pushes(pr: dict, since: datetime, until: datetime) -> list[dict]:
+    """Commits by one author with gaps of at most PUSH_GAP are one push (commit time, not push time)."""
+    commits = sorted(((parse_time(c["time"]), c["author"]) for c in pr["commits"]), key=lambda c: c[0])
+    groups: list[list[tuple[datetime, str | None]]] = []
+    for when, author in commits:
+        if not since <= when < until:
+            continue
+        if groups and groups[-1][-1][1] == author and when - groups[-1][-1][0] <= PUSH_GAP:
+            groups[-1].append((when, author))
+        else:
+            groups.append([(when, author)])
+    return [_entry(pr, g[0][0], g[0][1], "pushed", f"pushed {len(g)} commit{'s' if len(g) != 1 else ''}")
+            for g in groups]
+
+
+def _check_entries(pr: dict) -> list[tuple[datetime, dict]]:
+    found = []
+    for c in pr["checks"]:
+        when = parse_time(c["time"])
+        if c["name"] == "ai-review":
+            if (c["app_id"] == AI_REVIEW_APP_ID and c["conclusion"] in ("success", "failure")
+                    and c["title"] not in QUIET_AI_TITLES):
+                verdict = "passed" if c["conclusion"] == "success" else "found the change not compliant"
+                found.append((when, _entry(pr, when, "ai-review", "ai_review", f"AI review {verdict}: {c['title']}")))
+        elif c["conclusion"] == "failure":
+            found.append((when, _entry(pr, when, c["name"], "check_failed", f"{c['name']} failed: {c['title']}")))
+    return found
+
+
+def _pr_entries(pr: dict, since: datetime, until: datetime) -> list[dict]:
+    dated: list[tuple[datetime, dict]] = []
+    dated.append((parse_time(pr["created_at"]),
+                  _entry(pr, parse_time(pr["created_at"]), pr["author"], "opened", "opened the request")))
+    for c in pr["comments"]:
+        if c["is_bot"]:
+            continue
+        kind, text = ("decision", "recorded a decision") if c["is_decision"] else ("commented", "commented")
+        when = parse_time(c["time"])
+        dated.append((when, _entry(pr, when, c["author"], kind, text, c["url"])))
+    for r in pr["reviews"]:
+        when = parse_time(r["time"])
+        dated.append((when, _entry(pr, when, r["author"], "reviewed",
+                                   f"reviewed: {r['state'].replace('_', ' ').lower()}", r["url"])))
+    dated += _check_entries(pr)
+    if pr["state"] == "closed" and pr["closed_at"]:
+        when = parse_time(pr["closed_at"])
+        kind, text = ("merged", "merged") if pr["merged"] else ("closed_unmerged", "withdrew the request")
+        dated.append((when, _entry(pr, when, pr["author"], kind, text)))
+    inside = [(when, e) for when, e in dated if since <= when < until]
+    inside += [(parse_time(e["time"]), e) for e in _pushes(pr, since, until)]
+    return [e for _, e in sorted(inside, key=lambda pair: pair[0])]
+
+
+def build_entries(prs: list[dict], since: datetime, until: datetime) -> list[dict]:
+    """The window's events, flat: PRs by their latest event (newest last), oldest first within a PR."""
+    per_pr = [found for found in (_pr_entries(p, since, until) for p in prs) if found]
+    per_pr.sort(key=lambda found: parse_time(found[-1]["time"]))
+    return [e for found in per_pr for e in found]
