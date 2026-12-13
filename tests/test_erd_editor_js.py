@@ -186,7 +186,7 @@ global.fetch = (url, opts) => {{
   // A handler returns [status, body], or a Promise of it to hold the answer back.
   return Promise.resolve(h(call)).then(([status, body]) => {{
     const text = typeof body === 'string' ? body : JSON.stringify(body);
-    return {{ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(JSON.parse(text)) }};
+    return {{ ok: status >= 200 && status < 300, status, json: () => new Promise(r => r(JSON.parse(text))) }};
   }});
 }};
 global.EventSource = function (url) {{ this.url = url; this.l = {{}}; sources.push(this); }};
@@ -717,3 +717,84 @@ def test_a_table_whose_id_changed_in_its_yaml_is_reopened_under_the_new_id():
     """)
     assert "this table was removed" not in out["text"]
     assert out["desc"] == 1 and out["fetched"] >= 2
+
+
+# ---- review round 2 ----------------------------------------------------------------------
+
+def test_a_drag_still_in_the_move_debounce_survives_a_new_node_set():
+    out = run("""
+    scoped();
+    respond('GET /api/layout', () => [200, { layout: { [K]: { t2: [1, 1] } } }]);
+    const puts = [];
+    respond('PUT /api/layout', c => { puts.push(c.body.positions); return [200, { ok: true }]; });
+    const { root, clock } = await boot();
+    const svg = find(root, e => e.tag === 'svg')[0];
+    const g = find(root, e => e.attrs.class === 'nodes')[0].children[1];   // t2, restored at [1, 1]
+    g.fire('pointerdown', { clientX: 100, clientY: 100, pointerId: 1 });
+    svg.fire('pointermove', { clientX: 104, clientY: 104 }); svg.fire('pointerup', {});
+    const dragged = window.ErdViewer.getPositions().t2;                  // the move is not reported yet
+    respond('GET /api/diagram', () => [200, payload({ nodes: [tnode('t1', 'HR.T1', [col('t1.c1', 'c1')]),
+      tnode('t2', 'HR.T2', [col('t2.id', 'id')]), tnode('t3', 'HR.T3', [col('t3.id', 'id')])] })]);
+    sources[0].emit('changed'); await flush();
+    const after = window.ErdViewer.getPositions().t2;
+    clock.advance(600); await flush();
+    console.log(JSON.stringify({ dragged, after, put: puts[puts.length - 1] }));
+    """)
+    assert out["dragged"] == [5, 5]
+    assert out["after"] == [5, 5] and out["put"]["t2"] == [5, 5]
+
+
+def test_a_failed_layout_read_saves_nothing_and_is_retried():
+    out = run("""
+    scoped();
+    const gets = [[500, { error: 'boom' }], [200, { layout: { [K]: { z: [9, 9] } } }]];
+    respond('GET /api/layout', () => gets.shift());
+    const puts = [];
+    respond('PUT /api/layout', c => { puts.push(c.body.positions); return [200, { ok: true }]; });
+    const { root, clock } = await boot();
+    const drag = () => {
+      const svg = find(root, e => e.tag === 'svg')[0];
+      const g = find(root, e => e.attrs.class === 'nodes')[0].children[0];
+      g.fire('pointerdown', { clientX: 100, clientY: 100, pointerId: 1 });
+      svg.fire('pointermove', { clientX: 150, clientY: 100 }); svg.fire('pointerup', {});
+      clock.advance(600);
+    };
+    drag(); await flush();
+    const early = puts.length;
+    sources[0].emit('changed'); await flush();     // the next payload asks for the layout again
+    drag(); await flush();
+    console.log(JSON.stringify({ early, layoutGets: count('GET', '/api/layout'), put: puts[puts.length - 1] }));
+    """)
+    assert out["early"] == 0 and out["layoutGets"] == 2
+    assert out["put"]["z"] == [9, 9] and "t1" in out["put"]
+
+
+def test_scope_load_failures_show_a_message_and_re_enable_load():
+    out = run("""
+    respond('GET /api/diagram', () => [200, { diagram: null, needs_scope: true }]);
+    respond('GET /api/models', () => [200, MODELS]);
+    const replies = [() => Promise.reject(new Error('network down')), () => [500, 'not json <html>']];
+    respond('POST /api/scope', () => replies.shift()());
+    const { panel } = await boot();
+    byLabel(panel, 'Table name patterns')[0].value = 'HR.*';
+    const load = button(panel, 'Load');
+    load.fire('click');
+    const during = load.disabled;
+    await flush();
+    const first = { text: panel.textContent, disabled: load.disabled };
+    load.fire('click'); await flush();
+    console.log(JSON.stringify({ during, first, text: panel.textContent, disabled: load.disabled, set: setCalls.length }));
+    """)
+    assert out["during"] is True
+    assert "the editor server is not reachable" in out["first"]["text"] and out["first"]["disabled"] is False
+    assert "the scope could not be loaded (500)" in out["text"] and out["disabled"] is False
+    assert out["set"] == 0
+
+
+def test_the_first_diagram_failing_shows_a_message():
+    out = run("""
+    respond('GET /api/diagram', () => Promise.reject(new Error('down')));
+    const { panel } = await boot();
+    console.log(JSON.stringify({ text: panel.textContent, set: setCalls.length }));
+    """)
+    assert "The editor server is not reachable" in out["text"] and out["set"] == 0

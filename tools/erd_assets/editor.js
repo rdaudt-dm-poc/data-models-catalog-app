@@ -172,7 +172,8 @@
       opts.body = JSON.stringify(body);
     }
     return fetch(url, opts).then(function (res) {
-      return res.json().then(function (j) { return { status: res.status, body: j }; },
+      // A body that is not JSON answers {} (the status still tells what happened).
+      return Promise.resolve().then(function () { return res.json(); }).then(function (j) { return { status: res.status, body: j }; },
                              function () { return { status: res.status, body: {} }; });
     });
   }
@@ -268,7 +269,7 @@
     call("GET", "/api/models").then(function (r) {
       S.models = r.status === 200 && isObj(r.body) ? arr(r.body.models).filter(isObj) : [];
       renderStart(r.status === 200 ? "" : errText(r.body) || "the models could not be listed");
-    }, function () { S.models = []; renderStart("the editor server is not reachable"); });
+    }, function () { S.models = []; renderStart("the editor server is not reachable"); }).catch(report);
   }
 
   function renderStart(failure) {
@@ -352,16 +353,28 @@
       if (S.startKind === "tables" && !body.tables.length) { message.textContent = "Enter at least one table name or pattern."; return; }
       if (S.startKind === "area" && !body.areas.length) { message.textContent = "This model has no subject area to choose."; return; }
       message.textContent = "Loading…";
+      loadBtn.disabled = true;
       call("POST", "/api/scope", body).then(function (r) {
-        if (r.status === 200) { message.textContent = ""; S.scopeKey = body.model; closeForm("Choose a table to edit it."); enterEditor(r.body); return; }
+        if (r.status === 200 && isObj(r.body) && isObj(r.body.diagram)) {
+          message.textContent = "";
+          S.scopeKey = body.model;
+          // Safe without leaveForm: the start screen is reached only at boot (no form) or
+          // through "Change scope", which runs leaveForm and closes the form first.
+          closeForm("Choose a table to edit it.");
+          enterEditor(r.body);
+          return;
+        }
         message.textContent = errText(r.body) || "the scope could not be loaded (" + r.status + ")";
         if (r.status === 422 && r.body && r.body.kind === "needs_confirmation") {
           anyway = button("Load anyway", function () { load(true); });
           actions.appendChild(anyway);
         }
-      }, function () { message.textContent = "the editor server is not reachable"; });
+      }, function () { message.textContent = "the editor server is not reachable"; })
+        .catch(function (e) { message.textContent = "the scope could not be loaded: " + (e && e.message ? e.message : String(e)); })
+        .then(function () { loadBtn.disabled = false; });
     }
-    actions.appendChild(button("Load", function () { load(false); }));
+    var loadBtn = button("Load", function () { load(false); });
+    actions.appendChild(loadBtn);
     if (S.payload) actions.appendChild(button("Back to the editor", function () { enterEditor(S.payload); }));
     ui.start.appendChild(actions);
     ui.start.appendChild(message);
@@ -446,20 +459,29 @@
   function loadLayout(key) {
     S.layoutFor = key;
     S.layoutReady = null;
+    // Without the saved layout nothing is PUT (it would wipe the places of tables outside the
+    // scope): the layout stays not ready and the next payload asks again.
+    function failed() { if (S.layoutFor === key) S.layoutFor = null; }
     call("GET", "/api/layout").then(function (r) {
       if (!S.model || S.model.key !== key) return;
       var layout = r.status === 200 && isObj(r.body) ? r.body.layout : null;
-      var positions = isObj(layout) ? get(layout, key) : null;
+      if (!isObj(layout)) { failed(); return; }
+      var positions = get(layout, key);
       var saved = dict();
       if (isObj(positions)) Object.keys(positions).forEach(function (id) { saved[id] = positions[id]; });
       S.saved[key] = saved;
       S.layoutReady = key;
       restoreLayout(key);
-    }, function () { S.saved[key] = dict(); S.layoutReady = key; }).catch(report);
+    }, failed).catch(report);
   }
-  // The saved places of the tables now loaded (the viewer ignores ids it does not show).
+  // The saved places of the tables now loaded (the viewer ignores ids it does not show). The
+  // viewer's own places win: a drag whose report is still in the move debounce must not snap back.
   function restoreLayout(key) {
-    if (own(S.saved, key) && Object.keys(S.saved[key]).length) viewer().setPositions(S.saved[key]);
+    var merged = dict(), saved = own(S.saved, key) ? S.saved[key] : dict(), now = viewer().getPositions() || {};
+    Object.keys(saved).forEach(function (id) { merged[id] = saved[id]; });
+    Object.keys(now).forEach(function (id) { merged[id] = now[id]; });
+    S.saved[key] = merged;
+    if (Object.keys(merged).length) viewer().setPositions(merged);
   }
   // The viewer reports the places of loaded tables only: tables outside the scope keep their
   // saved places; a loaded table missing from the report has lost its place (layout reset).
@@ -927,7 +949,7 @@
         delete S.colsLoading[id];
         S.colsCache[id] = r.status === 200 && isObj(r.body) && isObj(r.body.table) ? columnNames(r.body.table.data) : [];
         if (done) done();
-      }, function () { delete S.colsLoading[id]; });
+      }, function () { delete S.colsLoading[id]; }).catch(report);
     }
     return [];
   }
@@ -1286,5 +1308,5 @@
   call("GET", "/api/diagram").then(function (r) {
     if (r.status === 200 && isObj(r.body) && isObj(r.body.diagram)) enterEditor(r.body);
     else showStart();
-  }, function () { setConn("The editor server is not reachable; reload the page once it runs."); });
+  }, function () { setConn("The editor server is not reachable; reload the page once it runs."); }).catch(report);
 })(typeof globalThis !== "undefined" ? globalThis : this);
