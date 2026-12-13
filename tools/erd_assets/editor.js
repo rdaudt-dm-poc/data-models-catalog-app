@@ -183,7 +183,7 @@
     payload: null, model: null, nodes: dict(), edges: dict(), scopeKey: null,
     layoutFor: null, layoutReady: null, lost: false, diagramSeq: 0, tableSeq: 0,
     open: null, fields: dict(), queue: createEditQueue(), colsCache: dict(), colsLoading: dict(),
-    startKind: "tables", models: [],
+    startKind: "tables", models: [], saved: dict(), nodeSig: "",
   };
   var ui = {};
 
@@ -207,7 +207,9 @@
     ui.modelTitle = el("h2", "model-key");
     ui.scopeLine = el("div", "scope-line");
     var buttons = el("div", "head-buttons");
-    buttons.appendChild(button("Change scope", function () { showStart(); }));
+    buttons.appendChild(button("Change scope", function () {
+      leaveForm(function () { closeForm("Choose a table to edit it."); showStart(); });
+    }));
     buttons.appendChild(button("Propose this change", function () { toggleHandoff(); }));
     head.appendChild(ui.modelTitle);
     head.appendChild(ui.scopeLine);
@@ -391,7 +393,11 @@
     renderList();
     renderHandoff();
     if (ui.newTable.erdRefresh) ui.newTable.erdRefresh();
+    var sig = S.model ? str(S.model.key) + "\n" + Object.keys(S.nodes).sort().join("\n") : "";
+    var changedSet = sig !== S.nodeSig;
+    S.nodeSig = sig;
     if (S.model && S.layoutFor !== S.model.key) loadLayout(S.model.key);
+    else if (S.model && changedSet && S.layoutReady === S.model.key) restoreLayout(S.model.key);
   }
 
   function renderHeader() {
@@ -444,24 +450,41 @@
       if (!S.model || S.model.key !== key) return;
       var layout = r.status === 200 && isObj(r.body) ? r.body.layout : null;
       var positions = isObj(layout) ? get(layout, key) : null;
-      if (isObj(positions)) viewer().setPositions(positions);
+      var saved = dict();
+      if (isObj(positions)) Object.keys(positions).forEach(function (id) { saved[id] = positions[id]; });
+      S.saved[key] = saved;
       S.layoutReady = key;
-    }, function () { S.layoutReady = key; });
+      restoreLayout(key);
+    }, function () { S.saved[key] = dict(); S.layoutReady = key; }).catch(report);
   }
+  // The saved places of the tables now loaded (the viewer ignores ids it does not show).
+  function restoreLayout(key) {
+    if (own(S.saved, key) && Object.keys(S.saved[key]).length) viewer().setPositions(S.saved[key]);
+  }
+  // The viewer reports the places of loaded tables only: tables outside the scope keep their
+  // saved places; a loaded table missing from the report has lost its place (layout reset).
   function saveLayout(positions) {
     // Only once the saved layout of this model was read: an earlier call would overwrite it.
     if (!S.model || S.layoutReady !== S.model.key) return;
-    call("PUT", "/api/layout", { model: S.model.key, positions: positions }).then(function (r) {
+    var key = S.model.key, merged = dict(), old = own(S.saved, key) ? S.saved[key] : dict();
+    Object.keys(old).forEach(function (id) { if (!own(S.nodes, id)) merged[id] = old[id]; });
+    Object.keys(positions || {}).forEach(function (id) { merged[id] = positions[id]; });
+    S.saved[key] = merged;
+    call("PUT", "/api/layout", { model: key, positions: merged }).then(function (r) {
       if (r.status !== 200) showError(errText(r.body) || "the layout could not be saved");
-    }, function () {});
+    }, function () {}).catch(report);
   }
+  function report(e) { showError("The page hit an error: " + (e && e.message ? e.message : String(e))); }
 
   // ---- live updates -----------------------------------------------------------------------
   function connect() {
     if (typeof EventSource === "undefined") return;
     var es = new EventSource("/api/events");
     es.addEventListener("changed", refresh);
-    es.addEventListener("error", function () { S.lost = true; setConn("connection lost, retrying"); });
+    es.addEventListener("error", function () {
+      S.lost = true;
+      setConn(es.readyState === 2 ? "connection closed, reload the page" : "connection lost, retrying");
+    });
     es.addEventListener("open", function () {
       if (!S.lost) return;
       S.lost = false;
@@ -477,7 +500,7 @@
       if (seq !== S.diagramSeq || r.status !== 200 || !isObj(r.body) || !r.body.diagram) return;
       applyPayload(r.body);
       refreshOpen();
-    }, function () {});
+    }, function () {}).catch(report);
   }
 
   // ---- edits ------------------------------------------------------------------------------
@@ -490,10 +513,12 @@
     var item = S.queue.next();
     if (!item) return;
     var job = item.edit;
+    if (job.start) job.start();
     call("POST", "/api/edit", job.edit).then(function (r) {
       if (r.status === 200) {
         showError("");
         job.ok();
+        S.diagramSeq++;  // newer than any diagram GET still on its way
         applyPayload(r.body);
         refreshOpen();
       } else {
@@ -504,9 +529,7 @@
     }, function () {
       job.fail("not saved: the editor server is not reachable");
       showError("The edit could not be sent: the editor server is not reachable.");
-    }).catch(function (e) {
-      showError("The page hit an error: " + (e && e.message ? e.message : String(e)));
-    }).then(function () {
+    }).catch(report).then(function () {
       S.queue.done();
       pump();
     });
@@ -569,24 +592,86 @@
       var to = S.fields[relKey(f.ids.rel, "to")];
       if (to && (to.pending || to.invalid)) { edit.fields.to = to.read(); also.push(to); }
     }
+    // The value is what the file holds and no other write of this field is on its way: nothing to send.
+    if (!also.length && f.hasBase && same(value, f.base) && !S.queue.has(f.key) && !f.inFlight) {
+      f.pending = false;
+      f.invalid = null;
+      paint(f);
+      return;
+    }
     submit(f.key, {
       edit: edit,
-      ok: function () { accepted(f, value); also.forEach(function (o) { accepted(o, o.read()); }); },
-      fail: function (message) { f.invalid = message; f.pending = true; paint(f); },
+      start: function () { f.inFlight = (f.inFlight || 0) + 1; },
+      ok: function () { f.inFlight--; accepted(f, value); also.forEach(function (o) { accepted(o, o.read()); }); },
+      fail: function (message) {
+        f.inFlight--;
+        // The form or row is gone: the message would land on a detached element.
+        if (S.fields[f.key] !== f) { showError("Not saved (" + whatOf(f) + "): " + message); return; }
+        f.invalid = message;
+        f.pending = true;
+        paint(f);
+      },
     });
+  }
+  function whatOf(f) {
+    var row = f.ids.column ? "column " + str(f.ids.column) + ", " : f.ids.rel ? "relationship " + str(f.ids.rel) + ", " : "";
+    return "table " + str(f.ids.table) + ", " + row + f.kind.slice(f.kind.indexOf(".") + 1);
   }
   function accepted(f, value) {
     f.invalid = null;
     f.conflict = false;
+    f.base = value;  // what the file now holds
+    f.hasBase = true;
     if (!f.timer && same(f.read(), value) && !S.queue.has(f.key)) f.pending = false;
     paint(f);
   }
   function paint(f) {
-    var bad = !!f.invalid, conflict = !bad && f.conflict;
+    var bad = !!f.invalid, conflict = !!f.conflict, said = [];
     if (f.wrap) f.wrap.setAttribute("class", f.cls + (bad ? " invalid" : "") + (conflict ? " conflict" : ""));
     f.els.forEach(function (e) { if (bad || conflict) e.setAttribute("aria-invalid", "true"); else e.removeAttribute("aria-invalid"); });
-    f.msg.textContent = bad ? "invalid: " + f.invalid
-      : conflict ? "conflict: changed on disk; your unsaved value is kept" : "";
+    if (bad) said.push("invalid: " + f.invalid);
+    if (conflict) said.push("conflict: changed on disk; your unsaved value is kept");
+    f.msg.textContent = said.join(" · ");
+  }
+  // Values the file will not get: debounced fields are sent now first, so what is left is
+  // what the checks refused.
+  function unsaved() {
+    Object.keys(S.fields).forEach(function (k) {
+      var f = S.fields[k];
+      if (f.timer) { clearTimeout(f.timer); f.timer = null; send(f); }
+      else if (f.mode === "yaml" && f.pending && !f.invalid && f.read() !== f.base) send(f);
+    });
+    return Object.keys(S.fields).map(function (k) { return S.fields[k]; }).filter(function (f) { return f.invalid; });
+  }
+  // Leave the open form; with refused values, ask inline first (Discard / Stay), no dialog.
+  function leaveForm(go) {
+    var lost = S.open ? unsaved() : [];
+    if (ui.guard && ui.guard.parentNode) ui.guard.parentNode.removeChild(ui.guard);
+    ui.guard = null;
+    if (!lost.length) { go(); return; }
+    var box = el("div", "guard");
+    box.setAttribute("role", "alert");
+    box.appendChild(el("p", null, lost.length + " unsaved change" + (lost.length === 1 ? "" : "s") +
+                       " (refused by the checks) would be lost:"));
+    var ul = el("ul", "file-list");
+    lost.forEach(function (f) { ul.appendChild(el("li", null, whatOf(f) + " = " + str(f.read()))); });
+    box.appendChild(ul);
+    var actions = el("div", "actions");
+    function done() { if (ui.guard === box) { box.parentNode.removeChild(box); ui.guard = null; } }
+    actions.appendChild(button("Discard", function () { done(); go(); }));
+    var stay = button("Stay", done);
+    actions.appendChild(stay);
+    box.appendChild(actions);
+    ui.guard = box;
+    ui.form.insertBefore(box, ui.form.firstChild);
+    stay.focus();
+  }
+  // A field whose row was removed on disk, holding a value the file does not have.
+  function dropped(f) {
+    if (f.invalid || f.timer || (f.pending && !f.inFlight && !S.queue.has(f.key))) {
+      showError("Not saved (" + whatOf(f) + "): it was removed on disk; your value was " + str(f.read()));
+    }
+    unregister(f);
   }
   function fieldOf(key, kind, ids, mode, control, label, msgs, cls) {
     var wrap = label === null ? null : labelled(label, control, cls || "field");
@@ -654,6 +739,7 @@
 
   // ---- table form -------------------------------------------------------------------------
   function closeForm(message) {
+    ui.guard = null;
     Object.keys(S.fields).forEach(function (k) { unregister(S.fields[k]); });
     S.fields = dict();
     S.open = null;
@@ -666,10 +752,33 @@
 
   function openTable(id) {
     if (S.open && S.open.id === id) return;
+    leaveForm(function () { showTable(id); });
+  }
+  function showTable(id) {
     closeForm("Loading…");
-    S.open = { id: id };
+    S.open = { id: id, known: indexIds() };
     renderList();
     refreshOpen();
+  }
+  function indexIds() {
+    var ids = dict();
+    indexPairs().forEach(function (p) { ids[p[0]] = true; });
+    return ids;
+  }
+  // The open table is gone. If a new table now lives in its file (the id was changed in the
+  // YAML), open that one; otherwise say it was removed.
+  function lostTable(open) {
+    var fresh = indexPairs().map(function (p) { return p[0]; }).filter(function (id) { return !own(open.known, id); });
+    if (!open.lastPath || !fresh.length || fresh.length > 5) { closeForm("this table was removed"); return; }
+    var left = fresh.length, found = null;
+    fresh.forEach(function (id) {
+      call("GET", tableUrl(id)).then(function (r) {
+        if (r.status === 200 && isObj(r.body) && isObj(r.body.table) && r.body.table.path === open.lastPath) found = id;
+      }, function () {}).catch(report).then(function () {
+        if (--left || S.open !== open) return;
+        if (found) showTable(found); else closeForm("this table was removed");
+      });
+    });
   }
 
   function refreshOpen() {
@@ -677,11 +786,13 @@
     var open = S.open, seq = ++S.tableSeq;
     call("GET", tableUrl(open.id)).then(function (r) {
       if (seq !== S.tableSeq || S.open !== open) return;
-      if (r.status === 404) { closeForm("this table was removed"); return; }
+      if (r.status === 404) { lostTable(open); return; }
       if (r.status !== 200 || !isObj(r.body) || !isObj(r.body.table)) return;
       if (!open.built) buildForm(open, r.body.table);
       updateForm(open, r.body.table);
-    }, function () {});
+      open.known = indexIds();
+      open.lastPath = r.body.table.path;
+    }, function () {}).catch(report);
   }
 
   function section(title) {
@@ -998,7 +1109,7 @@
     list.forEach(function (x) { wanted[x.id] = true; });
     Object.keys(rows).forEach(function (id) {
       if (own(wanted, id)) return;
-      rows[id].fields.forEach(unregister);
+      rows[id].fields.forEach(dropped);
       box.removeChild(rows[id].card);
       delete rows[id];
     });
@@ -1031,12 +1142,21 @@
       if (f.pending || f.invalid) pending[k] = f.read();
     });
     var merged = mergeConflicts(pending, incoming), conflicts = dict();
-    merged.conflicts.forEach(function (k) { conflicts[k] = true; });
+    // A kept value is a conflict only when the file changed since the field last saw it (an
+    // outside change), never merely because the user's typing differs from the file.
+    merged.conflicts.forEach(function (k) {
+      var f = S.fields[k];
+      if (f.hasBase && own(incoming, k) && !same(incoming[k], f.base)) conflicts[k] = true;
+    });
     Object.keys(S.fields).forEach(function (k) {
       var f = S.fields[k];
-      if (f.mode === "yaml") f.base = incoming["table.yaml"];
-      if (own(pending, k)) { f.conflict = own(conflicts, k); paint(f); return; }
-      if (own(merged.values, k) && !same(f.read(), merged.values[k])) f.write(merged.values[k]);
+      if (own(pending, k)) {
+        if (own(conflicts, k)) f.conflict = true;
+        else if (same(f.read(), incoming[k])) f.conflict = false;
+      } else if (own(merged.values, k) && !same(f.read(), merged.values[k])) {
+        f.write(merged.values[k]);
+      }
+      if (own(incoming, k)) { f.base = incoming[k]; f.hasBase = true; }
       paint(f);
     });
 

@@ -183,9 +183,11 @@ global.fetch = (url, opts) => {{
   calls.push(call);
   const h = handlers[method + ' ' + call.path];
   if (!h) return Promise.reject(new Error('no handler for ' + method + ' ' + url));
-  const [status, body] = h(call);
-  const text = typeof body === 'string' ? body : JSON.stringify(body);
-  return Promise.resolve({{ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(JSON.parse(text)) }});
+  // A handler returns [status, body], or a Promise of it to hold the answer back.
+  return Promise.resolve(h(call)).then(([status, body]) => {{
+    const text = typeof body === 'string' ? body : JSON.stringify(body);
+    return {{ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(JSON.parse(text)) }};
+  }});
 }};
 global.EventSource = function (url) {{ this.url = url; this.l = {{}}; sources.push(this); }};
 EventSource.prototype.addEventListener = function (t, f) {{ (this.l[t] = this.l[t] || []).push(f); }};
@@ -547,3 +549,171 @@ def test_editor_script_has_no_blocking_dialogs_and_no_html_injection():
     source = (ROOT / "tools" / "erd_assets" / "editor.js").read_text(encoding="utf-8")
     assert not re.search(r"\b(alert|confirm|prompt)\s*\(", source)
     assert not re.search(r"innerHTML|outerHTML|insertAdjacent|document\.write|\beval\s*\(|new Function", source)
+
+
+# ---- review round 1 ----------------------------------------------------------------------
+
+def test_saved_places_of_tables_outside_the_scope_survive_a_move_and_return_with_them():
+    out = run("""
+    scoped();
+    respond('GET /api/layout', () => [200, { layout: { [K]: { t1: [5, 6], z: [9, 9] } } }]);
+    const puts = [];
+    respond('PUT /api/layout', c => { puts.push(c.body.positions); return [200, { ok: true }]; });
+    const { root, clock } = await boot();
+    const svg = find(root, e => e.tag === 'svg')[0];
+    const g = find(root, e => e.attrs.class === 'nodes')[0].children[1];
+    g.fire('pointerdown', { clientX: 100, clientY: 100, pointerId: 1 });
+    svg.fire('pointermove', { clientX: 160, clientY: 100 }); svg.fire('pointerup', {});
+    clock.advance(500); await flush();
+    const afterDrag = puts[puts.length - 1];
+    // z comes into the scope later: it gets its saved place
+    const p = payload({ nodes: [tnode('t1', 'HR.T1', [col('t1.c1', 'c1')]), tnode('t2', 'HR.T2', [col('t2.id', 'id')]),
+                                tnode('z', 'HR.Z', [col('z.id', 'id')])] });
+    respond('GET /api/diagram', () => [200, p]);
+    sources[0].emit('changed'); await flush();
+    const zBack = window.ErdViewer.getPositions().z;
+    // z leaves again; a layout reset in the viewer drops the places of the loaded tables only
+    respond('GET /api/diagram', () => [200, payload()]);
+    sources[0].emit('changed'); await flush();
+    clock.advance(600); await flush();
+    const layoutSel = find(root, e => e.tag === 'select')[1];
+    layoutSel.value = 'grid'; layoutSel.fire('change'); clock.advance(600); await flush();
+    console.log(JSON.stringify({ afterDrag, zBack, reset: puts[puts.length - 1] }));
+    """)
+    assert out["afterDrag"]["z"] == [9, 9] and out["afterDrag"]["t1"] == [5, 6] and "t2" in out["afterDrag"]
+    assert out["zBack"] == [9, 9]
+    assert out["reset"] == {"z": [9, 9]}
+
+
+def test_switching_tables_with_a_refused_value_asks_inline_first():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [422, { error: 'c2 is bad' }]);
+    const { panel, clock } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const name = byLabel(panel, 'Column name')[0];
+    name.value = 'c2'; name.fire('input'); clock.advance(400); await flush();
+    const before = calls.filter(c => c.url.indexOf('t2') >= 0).length;
+    listItem(panel, 'HR.T2').fire('click'); await flush();
+    const asked = { text: panel.textContent, fetched: calls.filter(c => c.url.indexOf('t2') >= 0).length - before };
+    button(panel, 'Stay').fire('click'); await flush();
+    const stayed = { text: panel.textContent, same: byLabel(panel, 'Column name')[0] === name, value: name.value };
+    listItem(panel, 'HR.T2').fire('click'); await flush();
+    button(panel, 'Discard').fire('click'); await flush();
+    console.log(JSON.stringify({ asked, stayed, after: byLabel(panel, 'Column name').map(i => i.value),
+      text: panel.textContent }));
+    """)
+    assert "1 unsaved change" in out["asked"]["text"] and "= c2" in out["asked"]["text"]
+    assert out["asked"]["fetched"] == 0
+    assert "unsaved change" not in out["stayed"]["text"] and out["stayed"]["same"] and out["stayed"]["value"] == "c2"
+    assert out["after"] == ["id"] and "unsaved change" not in out["text"]
+
+
+def test_a_refusal_for_a_closed_form_or_removed_row_shows_in_the_banner():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [422, { error: 'owner is bad' }]);
+    const { panel, clock } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const owner = byLabel(panel, 'Owner')[0];
+    owner.value = 'x'; owner.fire('input');       // still debouncing
+    listItem(panel, 'HR.T2').fire('click');       // flushes it, then switches
+    const sent = edits().map(c => c.body);
+    await flush();
+    const switched = { text: panel.textContent, cols: byLabel(panel, 'Column name').map(i => i.value) };
+    // a column removed on disk while its new name is still being typed
+    respond('GET /api/table', () => tableReply(tableData({ id: 't2', attributes: [] })));
+    const name = byLabel(panel, 'Column name')[0];
+    name.value = 'renamed'; name.fire('input');
+    sources[0].emit('changed'); await flush();
+    clock.advance(1000); await flush();
+    console.log(JSON.stringify({ sent, switched, text: panel.textContent, posts: edits().length }));
+    """)
+    assert out["sent"] == [{"op": "set_table", "id": "t1", "fields": {"owner": "x"}}]
+    assert "Not saved (table t1, owner): owner is bad" in out["switched"]["text"]
+    assert out["switched"]["cols"] == ["id"]
+    assert "Not saved (table t2, column t2.id, name): it was removed on disk; your value was renamed" in out["text"]
+    assert out["posts"] == 1
+
+
+def test_typing_right_after_an_accepted_edit_is_no_conflict_but_an_outside_change_is():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [200, payload()]);
+    const { panel, clock } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const owner = byLabel(panel, 'Owner')[0], desc = byLabel(panel, 'Table description')[0];
+    respond('GET /api/table', () => tableReply(tableData({ owner: 'o2' })));
+    owner.value = 'o2'; owner.fire('input'); clock.advance(400);
+    desc.value = 'mine'; desc.fire('input');        // B typed within 400 ms of A's edit
+    await flush();                                   // A accepted, table refetched and merged
+    const quiet = { text: panel.textContent, invalid: desc.attrs['aria-invalid'] || null, desc: desc.value };
+    respond('GET /api/table', () => tableReply(tableData({ owner: 'o2', description: 'theirs' })));
+    sources[0].emit('changed'); await flush();
+    console.log(JSON.stringify({ quiet, text: panel.textContent, desc: desc.value, invalid: desc.attrs['aria-invalid'] }));
+    """)
+    assert "conflict" not in out["quiet"]["text"] and out["quiet"]["invalid"] is None
+    assert out["quiet"]["desc"] == "mine"
+    assert "conflict" in out["text"] and out["desc"] == "mine" and out["invalid"] == "true"
+
+
+def test_minor_fixes_closed_stream_stale_diagram_noop_pair_and_yaml_messages():
+    out = run("""
+    scoped();
+    const rel = { id: 'r1', to: 't2', columns: { c1: 'id' }, cardinality: 'many-to-one', identifying: false };
+    respond('GET /api/table', c => c.url.indexOf('t2') >= 0
+      ? tableReply(tableData({ id: 't2', attributes: [{ id: 't2.id', physical: { name: 'id', type: 'int' } }] }))
+      : tableReply(tableData({ relationships: [rel] })));
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    // choosing only the source of a new column pair writes nothing
+    button(panel, 'Add column pair').fire('click');
+    const src = byLabel(panel, 'Source column');
+    src[src.length - 1].value = 'c1'; src[src.length - 1].fire('change'); await flush();
+    const noop = edits().length;
+    // a slow diagram GET started before an edit must not replace the edit's newer diagram
+    let release;
+    respond('GET /api/diagram', () => new Promise(r => { release = () => r([200, payload()]); }));
+    sources[0].emit('changed');
+    const three = payload({ nodes: [tnode('t1', 'HR.T1', [col('t1.c1', 'c1')]), tnode('t2', 'HR.T2', [col('t2.id', 'id')]),
+                                    tnode('t3', 'HR.T3', [col('t3.id', 'id')])] });
+    respond('POST /api/edit', () => [200, three]);
+    const card = byLabel(panel, 'Cardinality')[0]; card.value = 'one-to-one'; card.fire('change'); await flush();
+    const setBefore = setCalls.length;
+    release(); await flush();
+    const stale = { set: setCalls.length - setBefore, t3: !!listItem(panel, 'HR.T3') };
+    // YAML: refused, then changed on disk too: both messages
+    respond('POST /api/edit', () => [422, { error: 'the YAML does not parse' }]);
+    button(panel, 'Show YAML').fire('click');
+    const box = byLabel(panel, 'Table YAML')[0];
+    box.value = 'id: t1\\n: :'; box.fire('input'); box.fire('blur'); await flush();
+    respond('GET /api/table', () => [200, { table: { id: 't1', path: K + '/HR.T1.yaml', kind: 'table',
+      text: 'id: t1\\n# edited\\n', data: tableData({ relationships: [rel] }) } }]);
+    respond('GET /api/diagram', () => [200, three]);
+    sources[0].emit('changed'); await flush();
+    const yaml = panel.textContent;
+    // the stream closed for good
+    sources[0].readyState = 2; sources[0].emit('error');
+    console.log(JSON.stringify({ noop, stale, yaml, closed: panel.textContent }));
+    """)
+    assert out["noop"] == 0
+    assert out["stale"] == {"set": 0, "t3": True}
+    assert "invalid: the YAML does not parse" in out["yaml"] and "conflict: changed on disk" in out["yaml"]
+    assert "connection closed, reload the page" in out["closed"]
+
+
+def test_a_table_whose_id_changed_in_its_yaml_is_reopened_under_the_new_id():
+    out = run("""
+    scoped();
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const renamed = payload({ nodes: [tnode('t1b', 'HR.T1', [col('t1b.c1', 'c1')]), tnode('t2', 'HR.T2', [col('t2.id', 'id')])] });
+    respond('GET /api/diagram', () => [200, renamed]);
+    respond('GET /api/table', c => c.url.indexOf('t1b') >= 0 ? tableReply(tableData({ id: 't1b' }))
+      : c.url.indexOf('t2') >= 0 ? tableReply(tableData({ id: 't2' })) : [404, { error: 'no such table' }]);
+    sources[0].emit('changed'); await flush();
+    console.log(JSON.stringify({ text: panel.textContent, desc: byLabel(panel, 'Table description').length,
+      fetched: calls.filter(c => c.url === '/api/table?id=t1b').length }));
+    """)
+    assert "this table was removed" not in out["text"]
+    assert out["desc"] == 1 and out["fetched"] >= 2
