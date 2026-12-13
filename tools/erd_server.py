@@ -287,7 +287,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _table(self, _):
         try:
-            ids = parse_qs(urlsplit(self.path).query, strict_parsing=True,keep_blank_values=True).get("id", [])
+            ids = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True).get("id", [])
         except ValueError:
             ids = []
         if len(ids) != 1 or not ids[0] or len(ids[0]) > MAX_ID:

@@ -413,9 +413,28 @@ def test_table_unknown_id_and_non_text_id_raise_lookup_error(repo):
 
 
 def test_table_survives_other_broken_files(repo):
-    (repo / SHIFT).write_bytes(b"\xff\xfe\x00bad")
-    (repo / f"{MODEL}/dbo.Other.yaml").write_text("a: [", encoding="utf-8")
-    assert Session(repo).table(BUILD_ID)["id"] == BUILD_ID
+    # both sort before the real file (dbo.AWBuildVersion.yaml) and mention the id
+    (repo / f"{MODEL}/dbo.AA1.yaml").write_bytes(f"id: {BUILD_ID}\n".encode() + b"\xff\xfe\x00bad")
+    (repo / f"{MODEL}/dbo.AA2.yaml").write_text(f"{BUILD_ID}: [", encoding="utf-8")
+    got = Session(repo).table(BUILD_ID)
+    assert got["id"] == BUILD_ID and got["path"] == BUILD
+
+
+def test_table_with_nonconforming_yaml_values_is_json_safe(repo):
+    (repo / f"{MODEL}/dbo.Odd.yaml").write_text(
+        "id: odd.table\nd: 2020-01-01\nt: 2020-01-01 10:00:00\nb: !!binary aGk=\nn: .nan\ni: .inf\n"
+        "2021-02-03: x\n5: y\nl: [2020-01-01]\n", encoding="utf-8")
+    got = Session(repo).table("odd.table")
+    json.dumps(got, allow_nan=False)
+    data = got["data"]
+    assert data["d"] == "2020-01-01" and data["b"] == "hi" and data["n"] is None and data["i"] is None
+    assert data["2021-02-03"] == "x" and data["5"] == "y" and data["l"] == ["2020-01-01"]
+
+
+def test_table_file_that_is_not_a_mapping_is_not_found(repo):
+    (repo / f"{MODEL}/dbo.List.yaml").write_text("- id: list.table\n", encoding="utf-8")
+    with pytest.raises(LookupError):
+        Session(repo).table("list.table")
 
 
 def test_table_in_a_broken_file_raises_lookup_error_without_a_path(repo):

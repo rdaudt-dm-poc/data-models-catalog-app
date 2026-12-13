@@ -7,7 +7,9 @@ threads; poll() is meant for one background thread.
 """
 
 import hashlib
+import datetime
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -279,7 +281,7 @@ class Session:
                 continue
             if isinstance(data, dict) and data.get("id") == ident:
                 return {"id": ident, "path": path, "kind": "view" if data.get("kind") == "view" else "table",
-                        "data": data, "text": text}
+                        "data": _plain(data), "text": text}
         raise missing
 
     # -- editing ------------------------------------------------------------
@@ -402,6 +404,23 @@ class Session:
             stored[model] = clean
             path = self._layout_path()
             self._write(path, json.dumps(stored, sort_keys=True).encode("utf-8"))
+
+
+def _plain(value):
+    """A JSON-safe copy of parsed YAML: str keys, ISO dates, decoded bytes, lists, finite numbers."""
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, (datetime.date, datetime.datetime)):  # datetime is a date
+        return value.isoformat()
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).decode("utf-8", "replace")
+    if isinstance(value, dict):
+        return {k if isinstance(k, str) else str(_plain(k)): _plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_plain(v) for v in value]
+    return str(value)
 
 
 def _point(value) -> bool:

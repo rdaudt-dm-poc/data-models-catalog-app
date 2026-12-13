@@ -525,3 +525,20 @@ def test_get_table_escapes_hostile_text(live):
     resp, body = client.call("GET", f"/api/table?id={BUILD_ID}")
     assert resp.status == 200 and b"</script>" not in body and b"<" not in body
     assert json.loads(body)["table"]["data"]["description"] == "</script><b>&"
+
+
+def test_get_table_with_nonconforming_yaml_is_200_valid_json(live):
+    client, repo = live
+    (repo / "models/sqlserver/AdventureWorks2019/dbo.Odd.yaml").write_text(
+        "id: odd.table\nd: 2020-01-01\nb: !!binary aGk=\nn: .nan\n2021-02-03: x\n", encoding="utf-8")
+    resp, body = client.call("GET", "/api/table?id=odd.table")
+    assert resp.status == 200
+    data = json.loads(body, parse_constant=lambda c: pytest.fail(c))["table"]["data"]
+    assert data["d"] == "2020-01-01" and data["n"] is None and data["2021-02-03"] == "x"
+
+
+def test_get_table_bare_id_is_400_and_list_file_is_404(live):
+    client, repo = live
+    assert client.json("GET", "/api/table?id") == (400, {"error": "an id is required"})
+    (repo / "models/sqlserver/AdventureWorks2019/dbo.List.yaml").write_text("- id: x\n", encoding="utf-8")
+    assert client.json("GET", "/api/table?id=x") == (404, {"error": "no such table"})
