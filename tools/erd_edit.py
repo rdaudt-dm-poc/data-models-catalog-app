@@ -8,6 +8,7 @@ refused when the model folder it changes has a problem it did not have before.
 """
 
 import copy
+import hashlib
 import re
 
 import yaml
@@ -107,6 +108,7 @@ class _Folder:
         self.data = {p: copy.deepcopy(d) for p, d in self.old.items() if isinstance(d, dict)}
         self.manifest_path = f"{folder}/{MANIFEST}"
         self.overrides: dict[str, str] = {}
+        self.moved: dict[str, str] = {}  # new path -> old path
         self.platforms = None
 
     def tables(self) -> dict[str, dict]:
@@ -169,11 +171,32 @@ class _Folder:
         return next(iter(self.before.values()), None)
 
 
+_ERRORS: dict[str, frozenset[str]] = {}  # folder content hash -> its model_errors, most recent last
+_ERRORS_KEPT = 4
+
+
+def _errors(folder_files: dict[str, str], platforms) -> frozenset[str]:
+    """model_errors of a folder, remembered by content so that an edit's result is not checked twice."""
+    digest = hashlib.sha1()
+    for path, text in sorted(folder_files.items()):
+        digest.update(f"{len(path)}:{path}{len(text)}:{text}".encode())
+    key = digest.hexdigest()
+    if key in _ERRORS:
+        _ERRORS[key] = _ERRORS.pop(key)
+    else:
+        _ERRORS[key] = frozenset(model_errors(folder_files, platforms))
+        while len(_ERRORS) > _ERRORS_KEPT:
+            del _ERRORS[next(iter(_ERRORS))]
+    return _ERRORS[key]
+
+
 def _locate(files: dict[str, str], ident: str, kind: str) -> str:
     """The model folder that declares the table, column or relationship `ident`."""
+    if not isinstance(ident, str):
+        raise EditError(f"{kind} id must be text")
     for path, text in sorted(table_files(files).items()):
         folder = model_dir(path)
-        data = _load(text) if folder else None
+        data = _load(text) if folder and ident in text else None
         if not isinstance(data, dict):
             continue
         if kind == "table" and data.get("id") == ident:
@@ -203,6 +226,12 @@ def _column_data(column: dict, ident: str) -> dict:
     return out
 
 
+def _mapping(rel: dict) -> dict:
+    if not isinstance(rel.get("columns"), dict):
+        raise EditError(f"relationship {rel.get('id')} has no column mapping to work with")
+    return rel["columns"]
+
+
 def _keys(table: dict) -> dict:
     if "keys" not in table:
         table["keys"] = {"primary": [], "unique": []}
@@ -226,7 +255,7 @@ def _rename_in_table(table: dict, old: str, new: str) -> None:
     for index in table.get("indexes") or []:
         index["columns"] = [new if n == old else n for n in index["columns"]]
     for rel in table.get("relationships") or []:
-        rel["columns"] = {(new if k == old else k): v for k, v in rel["columns"].items()}
+        rel["columns"] = {(new if k == old else k): v for k, v in _mapping(rel).items()}
 
 
 def _add_column(m: _Folder, edit: dict) -> None:
@@ -264,7 +293,7 @@ def _update_column(m: _Folder, edit: dict) -> None:
             for rel in other.get("relationships") or []:
                 if rel.get("to") == table["id"]:
                     rel["columns"] = {k: (fields["name"] if v == old_name else v)
-                                      for k, v in rel["columns"].items()}
+                                      for k, v in _mapping(rel).items()}
     if "pk" in fields:
         _set_primary(table, physical["name"], bool(fields["pk"]))
 
@@ -275,10 +304,10 @@ def _delete_column(m: _Folder, edit: dict) -> None:
     name = (attribute.get("physical") or {}).get("name")
     for other_path, other in m.tables().items():
         for rel in other.get("relationships") or []:
-            if other is table and name in rel["columns"]:
+            if other is table and name in _mapping(rel):
                 raise EditError(f"{name} is used by relationship {rel['id']} in {other_path}; "
                                 "delete or change the relationship first")
-            if rel.get("to") == table["id"] and name in rel["columns"].values():
+            if rel.get("to") == table["id"] and name in _mapping(rel).values():
                 raise EditError(f"{name} is used by relationship {rel['id']} in {other_path} "
                                 f"({other['id']}); delete or change the relationship first")
     table["attributes"] = [a for a in table["attributes"] if a is not attribute]
@@ -302,6 +331,8 @@ def _add_table(m: _Folder, edit: dict) -> None:
     siblings = [d for d in m.tables().values() if isinstance(d.get("physical"), dict)]
     if not siblings:
         raise EditError(f"{m.folder} has no table to take service and database from")
+    if not all(isinstance(siblings[0]["physical"].get(key), str) for key in ("service", "database")):
+        raise EditError(f"{siblings[0]['id']} has no service or database to copy")
     physical = {"service": siblings[0]["physical"]["service"],
                 "database": siblings[0]["physical"]["database"], "schema": schema, "name": name}
     ident = m.unique_id(f"{m.platform}.{m.prefix()}.{_snake(schema)}.{_snake(name)}")
@@ -367,6 +398,7 @@ def _set_table(m: _Folder, edit: dict) -> None:
             if new in m.before:
                 raise EditError(f"{new} already exists")
             m.data[new] = m.data.pop(path)
+            m.moved[new] = m.moved.pop(path, path)
 
 
 def _check_columns(m: _Folder, edit: dict, source: dict, target: dict, columns) -> None:
@@ -452,7 +484,8 @@ def _changes(m: _Folder) -> dict[str, str | None]:
     for path, data in m.data.items():
         if path in m.old and m.old[path] == data:
             continue
-        out[path] = m.overrides.get(path) or dump(data, m.before.get(path, like))
+        own = m.before.get(m.moved.get(path, path), like)
+        out[path] = m.overrides.get(path) or dump(data, own)
     for path, old in m.old.items():
         if isinstance(old, dict) and path not in m.data:
             out[path] = None
@@ -513,8 +546,10 @@ def apply_edit(files: dict[str, str], edit: dict) -> dict[str, str | None]:
     after.update({p: t for p, t in result.items() if t is not None})
     m.platform_def()
     platforms = m.platforms
-    known = set(model_errors(m.before, platforms))
-    new = [e for e in model_errors(after, platforms) if e not in known]
+    known = _errors(m.before, platforms)
+    for new_path, old_path in m.moved.items():
+        known = {e.replace(old_path, new_path) for e in known}
+    new = [e for e in _errors(after, platforms) if e not in known]
     if new:
         more = f" (and {len(new) - 5} more)" if len(new) > 5 else ""
         raise EditError("the edit would break the model: " + "; ".join(new[:5]) + more)

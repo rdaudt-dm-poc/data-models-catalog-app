@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+import tools.erd_edit as erd_edit
 from tools.erd_edit import EditError, apply_edit, dump
 from tools.preview import working_files
 from tools.validate import model_errors
@@ -32,7 +33,7 @@ def column(name="Notes", **extra):
 
 def test_dump_round_trips_every_fixture_file():
     for path, text in files().items():
-        assert text == dump(yaml.safe_load(text), None), path
+        assert text.replace("\r\n", "\n") == dump(yaml.safe_load(text), None), path
 
 
 def test_dump_keeps_crlf():
@@ -228,3 +229,76 @@ def test_hostile_table_name_cannot_escape_the_folder():
         apply_edit(files(), {"op": "add_table", "model": MODEL, "schema": "dbo", "name": "../../x",
                              "kind": "table", "description": "", "owner": "x", "columns": [column()],
                              "primary": []})
+
+
+def crlf(base: dict[str, str], *paths: str) -> dict[str, str]:
+    return {p: (t.replace("\n", "\r\n") if p in paths else t) for p, t in base.items()}
+
+
+def test_edited_crlf_file_keeps_crlf():
+    base = crlf(files(), BUILD)
+    result = apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column()})
+    assert "\r\n" in result[BUILD] and "\n" not in result[BUILD].replace("\r\n", "")
+
+
+def test_moved_file_keeps_the_line_ending_of_its_own_source_in_a_mixed_folder():
+    # the first file of the folder is LF; the renamed one is CRLF
+    base = crlf(files(), BUILD)
+    result = apply_edit(base, {"op": "set_table", "id": BUILD_ID, "fields": {"name": "BuildVersion"}})
+    moved = result[f"{MODEL}/dbo.BuildVersion.yaml"]
+    assert result[BUILD] is None
+    assert "\r\n" in moved and "\n" not in moved.replace("\r\n", "")
+    base = crlf(files(), f"{MODEL}/dbo.ErrorLog.yaml")
+    result = apply_edit(base, {"op": "set_table", "id": BUILD_ID, "fields": {"name": "BuildVersion"}})
+    assert "\r" not in result[f"{MODEL}/dbo.BuildVersion.yaml"]
+
+
+def test_existing_error_in_a_renamed_file_does_not_block_the_rename():
+    base = files()
+    broken = base[BUILD].replace("classification: unclassified", "classification: nonsense", 1)
+    base[BUILD] = broken
+    assert any("AWBuildVersion" in e for e in model_errors({p: t for p, t in base.items() if p.startswith(MODEL)}))
+    result = apply_edit(base, {"op": "set_table", "id": BUILD_ID, "fields": {"name": "BuildVersion"}})
+    assert result[BUILD] is None and f"{MODEL}/dbo.BuildVersion.yaml" in result
+
+
+def test_second_edit_on_the_result_runs_model_errors_once(monkeypatch):
+    calls = []
+    real = erd_edit.model_errors
+    monkeypatch.setattr(erd_edit, "model_errors", lambda f, p=None: calls.append(1) or real(f, p))
+    erd_edit._ERRORS.clear()
+    base = files()
+    first = apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("One")})
+    assert len(calls) == 2
+    second = apply_edit(merged(base, first), {"op": "add_column", "table": BUILD_ID, "column": column("Two")})
+    assert len(calls) == 3
+    names = [a["physical"]["name"] for a in yaml.safe_load(second[BUILD])["attributes"]]
+    assert names[-2:] == ["One", "Two"]
+
+
+def test_a_file_changed_between_calls_is_not_served_from_the_cache():
+    erd_edit._ERRORS.clear()
+    base = files()
+    apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("One")})
+    other = f"{MODEL}/dbo.ErrorLog.yaml"
+    base[other] = base[other].replace("classification: unclassified", "classification: nonsense", 1)
+    result = apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("One")})
+    assert list(result) == [BUILD]
+    with pytest.raises(EditError):
+        apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column(classification="bad")})
+
+
+def test_malformed_relationship_columns_or_physical_raise_edit_error():
+    base = files()
+    path = f"{MODEL}/HumanResources.Employee.yaml"
+    base[path] = base[path].replace("    BusinessEntityID: BusinessEntityID", "    - BusinessEntityID", 1)
+    with pytest.raises(EditError):
+        apply_edit(base, {"op": "update_column", "id": f"{EMPLOYEE}.business_entity_id",
+                          "fields": {"name": "Renamed"}})
+    base = files()
+    for p in [p for p in base if p.startswith(MODEL) and not p.endswith("model.yaml")]:
+        base[p] = base[p].replace("  service: local-sqlserver\n", "", 1)
+    with pytest.raises(EditError):
+        apply_edit(base, {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget",
+                          "kind": "table", "description": "", "owner": "x", "columns": [column()],
+                          "primary": []})
