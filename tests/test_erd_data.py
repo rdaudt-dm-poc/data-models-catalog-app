@@ -355,3 +355,44 @@ def test_default_terminates_on_two_table_cycle_and_self_loop_with_a_changed_obje
 
     assert model["changed"] == ["aw.a"]
     assert set(model["default"]) == {"aw.a", "aw.b"}
+
+
+class FakeLineage:
+    def __init__(self, edges=(), consumers=()):
+        self._edges, self._consumers = list(edges), list(consumers)
+
+    def downstream(self, ident):
+        return [e for e in self._edges if e["from"] == ident]
+
+    def consumers(self, ident):
+        return [c for c in self._consumers if c["reads"] == ident]
+
+
+def test_impact_hits_attach_to_the_changed_node():
+    view = table("vOrder", columns=(), kind="view", depends_on=["aw.order"])
+    view["sql"] = "SELECT Note FROM S.[Order]"
+    base = files(table("Order", columns=("ID", "Note")), view)
+    head = files(table("Order", columns=("ID",)), view)
+    graph = FakeLineage(
+        [{"from": "aw.order", "to": "aw.vorder", "synthetic": False},
+         {"from": "aw.order", "to": "aw.vorder", "synthetic": False}],
+        [{"name": "Report", "reads": "aw.order", "select_star": True, "tolerance": "strict", "synthetic": True}])
+
+    d = build_diagram(base, head, lineage=graph, scope=WHOLE)
+
+    n = node(d, KEY, "aw.order")
+    assert n["impact"] == [{"name": "aw.vorder", "kind": "view", "uses": True},
+                           {"name": "Report", "kind": "consumer", "uses": True}]
+    assert node(d, KEY, "aw.vorder")["impact"] == []
+    assert any(m["breaking"] for m in n["marks"])
+    assert d["notes"] == []
+
+
+def test_missing_lineage_adds_a_note_and_no_impact():
+    base = files(table("Order", columns=("ID", "Note")))
+    head = files(table("Order", columns=("ID",)))
+
+    d = build_diagram(base, head, lineage=None)
+
+    assert node(d, KEY, "aw.order")["impact"] == []
+    assert d["notes"] == ["Impact omitted: lineage is not available."]

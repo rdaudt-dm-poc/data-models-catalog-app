@@ -6,6 +6,7 @@ fills what the head lacks, so removed items stay as ghosts (status "removed").
 """
 
 from tools.diff_classify import BREAKING, classify
+from tools.impact import assess
 from tools.erd_scope import Scope, ScopeEmpty, check_depth, check_size, describe, matches_model, resolve
 from tools.layout import load_manifests, load_models, model_dir
 
@@ -163,6 +164,29 @@ def _prune(model: dict, loaded: set[str], scope: Scope) -> dict:
             "scope": {"description": describe(scope), "loaded": len(loaded), "total": len(model["index"])}}
 
 
+def _attach_impact(models: list[dict], base_texts: dict[str, str], head_texts: dict[str, str], lineage) -> None:
+    """One assess call for every change; hits that are used land on the changed node, once per name."""
+    base = load_models(base_texts)
+    impacts = assess(classify(base, load_models(head_texts)), base, lineage)
+    hits: dict[str, dict[str, dict]] = {}
+    breaking: dict[str, set] = {}
+    for imp in impacts:
+        found = hits.setdefault(imp.change.object_id, {})
+        for h in imp.hits:
+            if h.uses and h.name not in found:
+                found[h.name] = {"name": h.name, "kind": h.kind, "uses": True}
+        if imp.rating == "breaking":
+            breaking.setdefault(imp.change.object_id, set()).add((imp.change.kind, imp.change.element, imp.change.detail))
+    for model in models:
+        for n in model["nodes"]:
+            if n["kind"] == "stub":
+                continue
+            n["impact"] = list(hits.get(n["id"], {}).values())
+            for m in n["marks"]:
+                if (m["kind"], m["element"], m["detail"]) in breaking.get(n["id"], ()):
+                    m["breaking"] = True
+
+
 def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
                   lineage=None, title: str = "", scope: Scope | None = None) -> dict:
     """With no scope, the PR's own change (changed + 1 hop) is loaded; only the hard cap applies."""
@@ -176,6 +200,11 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
         raise ScopeEmpty(f"no model matches {scope.model}")
     models = [_build_model(k, base.get(k, {}), head.get(k, {}),
                            head_manifests.get(k) or base_manifests.get(k) or {}) for k in keys]
+    notes = []
+    if lineage is None:
+        notes.append("Impact omitted: lineage is not available.")
+    else:  # before pruning, so only nodes that stay loaded keep their hits
+        _attach_impact(models, base_texts, head_texts, lineage)
     picked = [resolve(m, scope) for m in models]
     # A pattern or area may match in only some of the models; it is an error only if it matches in none.
     missed = set.intersection(*(m for _, m in picked)) if picked else set()
@@ -183,4 +212,4 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
         raise ScopeEmpty("nothing matches " + ", ".join(sorted(missed)))
     check_size(sum(len(ids) for ids, _ in picked), scope, ask=not pr_mode)
     kept = [_prune(m, ids, scope) for m, (ids, _) in zip(models, picked) if ids]
-    return {"version": VERSION, "title": title, "notes": [], "models": kept}
+    return {"version": VERSION, "title": title, "notes": notes, "models": kept}
