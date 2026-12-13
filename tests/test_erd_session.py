@@ -453,3 +453,15 @@ def test_table_sees_an_outside_edit(repo):
     old = s.table(BUILD_ID)["data"]["description"]
     path.write_bytes(text.replace(old, "Changed outside.", 1).encode("utf-8"))
     assert s.table(BUILD_ID)["data"]["description"] == "Changed outside."
+
+
+def test_table_with_self_referencing_or_very_deep_yaml_is_json_safe(repo):
+    deep = "[" * 150 + "]" * 150
+    (repo / f"{MODEL}/dbo.Cyc.yaml").write_text(
+        f"id: cyc.table\na: &a {{b: *a, c: 1}}\nl: &l [*l, 2]\ndeep: {deep}\n", encoding="utf-8")
+    got = Session(repo).table("cyc.table")
+    json.dumps(got, allow_nan=False)
+    assert got["data"]["a"] == {"b": None, "c": 1} and got["data"]["l"] == [None, 2]
+    too_deep = "[" * 300 + "]" * 300
+    (repo / f"{MODEL}/dbo.Cyc.yaml").write_text(f"id: cyc.table\ndeep: {too_deep}\n", encoding="utf-8")
+    json.dumps(Session(repo).table("cyc.table"), allow_nan=False)

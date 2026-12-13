@@ -406,8 +406,20 @@ class Session:
             self._write(path, json.dumps(stored, sort_keys=True).encode("utf-8"))
 
 
-def _plain(value):
-    """A JSON-safe copy of parsed YAML: str keys, ISO dates, decoded bytes, lists, finite numbers."""
+MAX_DEPTH = 200
+
+
+def _plain(value, _stack=(), _depth=0):
+    """A JSON-safe copy of parsed YAML: str keys, ISO dates, decoded bytes, lists, finite numbers.
+
+    A container that contains itself (a YAML anchor cycle) and anything nested deeper
+    than MAX_DEPTH becomes None.
+    """
+    if isinstance(value, (dict, list, tuple, set, frozenset)):
+        if id(value) in _stack or _depth >= MAX_DEPTH:
+            return None
+        _stack = (*_stack, id(value))
+        _depth += 1
     if value is None or isinstance(value, (bool, int, str)):
         return value
     if isinstance(value, float):
@@ -417,9 +429,10 @@ def _plain(value):
     if isinstance(value, (bytes, bytearray)):
         return bytes(value).decode("utf-8", "replace")
     if isinstance(value, dict):
-        return {k if isinstance(k, str) else str(_plain(k)): _plain(v) for k, v in value.items()}
+        return {k if isinstance(k, str) else str(_plain(k, _stack, _depth)): _plain(v, _stack, _depth)
+                for k, v in value.items()}
     if isinstance(value, (list, tuple, set, frozenset)):
-        return [_plain(v) for v in value]
+        return [_plain(v, _stack, _depth) for v in value]
     return str(value)
 
 

@@ -542,3 +542,13 @@ def test_get_table_bare_id_is_400_and_list_file_is_404(live):
     assert client.json("GET", "/api/table?id") == (400, {"error": "an id is required"})
     (repo / "models/sqlserver/AdventureWorks2019/dbo.List.yaml").write_text("- id: x\n", encoding="utf-8")
     assert client.json("GET", "/api/table?id=x") == (404, {"error": "no such table"})
+
+
+def test_get_table_with_self_referencing_yaml_is_200_valid_json(live):
+    client, repo = live
+    (repo / "models/sqlserver/AdventureWorks2019/dbo.Cyc.yaml").write_text(
+        "id: cyc.table\na: &a {b: *a}\nl: &l [*l]\n", encoding="utf-8")
+    resp, body = client.call("GET", "/api/table?id=cyc.table")
+    assert resp.status == 200
+    data = json.loads(body, parse_constant=lambda c: pytest.fail(c))["table"]["data"]
+    assert data["a"] == {"b": None} and data["l"] == [None]
