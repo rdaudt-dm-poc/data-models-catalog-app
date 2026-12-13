@@ -42,6 +42,11 @@
     return e;
   }
   function svgEl(tag, attrs, text) { return make(tag, attrs, text, true); }
+  // The "Show" choice a new diagram starts with: the data's default, unless the page set one.
+  var startScopeChoice = null;
+  function startScope(m) {
+    return startScopeChoice && L.scopeOptions(m)[startScopeChoice] ? startScopeChoice : L.defaultScope(m);
+  }
   function div(cls, text) { return make("div", { "class": cls }, text); }
   function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
   function model() { return diagram.models[state.mi]; }
@@ -315,7 +320,8 @@
   }
   function goTo(id) {
     ui.results.setAttribute("class", "results");
-    if (state.ids.indexOf(id) < 0) { state.scope = "all"; ui.scope.sel.value = "all"; relayout(); }
+    // Widening the filter shows more tables; places the user gave them stay.
+    if (state.ids.indexOf(id) < 0) { state.scope = "all"; ui.scope.sel.value = "all"; updateScopeOptions(); relayout(true); }
     state.selected = id;
     var p = state.pos[id], r = ui.svg.getBoundingClientRect();
     state.view.x = r.width / 2 - (p.x + p.w / 2) * state.view.k;
@@ -327,7 +333,7 @@
     state.mi = Number(i);
     ui.query.value = "";
     renderSearch();
-    reset(L.defaultScope(model()));
+    reset(startScope(model()));
   }
 
   function modelPairs() { return diagram.models.map(function (m, i) { return [String(i), m.key]; }); }
@@ -351,7 +357,8 @@
       ui.models = picker("Model", modelPairs(), String(state.mi), switchModel);
       bar.appendChild(ui.models.wrap);
     }
-    ui.scope = picker("Show", SCOPES, state.scope, function (v) { reset(v); });
+    // A filter hides tables, it does not move them: user places (also of hidden tables) stay.
+    ui.scope = picker("Show", SCOPES, state.scope, function (v) { reset(v, true); });
     ui.layout = picker("Layout", LAYOUTS, state.layout, function (v) { state.layout = v; reset(state.scope); });
     bar.appendChild(ui.scope.wrap);
     bar.appendChild(ui.layout.wrap);
@@ -468,7 +475,7 @@
       ui.banner.textContent = "No models to show.";
       return;
     }
-    reset(L.defaultScope(model()), first);
+    reset(startScope(model()), first);
   }
 
   // A later diagram: the toolbar and svg stay (focus, caret, open pickers, scroll survive);
@@ -486,7 +493,7 @@
     if (ui.models) ui.models.sel.value = String(state.mi);
     renderSearch();
     updateScopeOptions();
-    if (!L.scopeOptions(model())[state.scope]) { state.scope = L.defaultScope(model()); ui.scope.sel.value = state.scope; }
+    if (!L.scopeOptions(model())[state.scope]) { state.scope = startScope(model()); ui.scope.sel.value = state.scope; }
     relayout(true);
     if (state.selected && !state.byId[state.selected]) state.selected = null;
     redraw();
@@ -503,5 +510,7 @@
     ui.banner.textContent = "Waiting for a diagram.";
   }
   window.ErdViewer = { setDiagram: setDiagram, getPositions: getPositions, setPositions: setPositions,
-                       onMove: function (cb) { moveCb = typeof cb === "function" ? cb : null; } };
+                       onMove: function (cb) { moveCb = typeof cb === "function" ? cb : null; },
+                       // The "Show" choice every new diagram starts with (changed | neighbours | all).
+                       setDefaultScope: function (s) { startScopeChoice = s === "changed" || s === "neighbours" || s === "all" ? s : null; } };
 })();

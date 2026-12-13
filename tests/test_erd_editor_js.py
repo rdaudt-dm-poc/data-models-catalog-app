@@ -514,7 +514,8 @@ def test_hostile_names_reach_the_page_as_text_only():
     assert set(out["tags"]) <= {"div", "span", "button", "input", "select", "option", "label", "textarea", "ul",
                                 "li", "details", "summary", "h2", "h3", "p", "form", "fieldset", "legend"}
     assert set(out["attrNames"]) <= {"class", "type", "aria-label", "aria-invalid", "aria-live", "role", "rows",
-                                     "name", "placeholder", "readonly", "spellcheck", "aria-expanded"}
+                                     "name", "placeholder", "readonly", "spellcheck", "aria-expanded",
+                                     "aria-required"}
     assert all(re.fullmatch(r"[a-z0-9 -]+", c) for c in out["classes"]), out["classes"]
     assert not any("<" in v or "__proto__" in v or "constructor" in v for v in out["attrValues"])
     assert out["clean"]
@@ -698,7 +699,8 @@ def test_minor_fixes_closed_stream_stale_diagram_noop_pair_and_yaml_messages():
     """)
     assert out["noop"] == 0
     assert out["stale"] == {"set": 0, "t3": True}
-    assert "invalid: the YAML does not parse" in out["yaml"] and "conflict: changed on disk" in out["yaml"]
+    assert "invalid: This text is not valid YAML." in out["yaml"] and "conflict: changed on disk" in out["yaml"]
+    assert "the YAML does not parse" in out["yaml"]  # the server's text, in the details
     assert "connection closed, reload the page" in out["closed"]
 
 
@@ -789,6 +791,124 @@ def test_scope_load_failures_show_a_message_and_re_enable_load():
     assert "the editor server is not reachable" in out["first"]["text"] and out["first"]["disabled"] is False
     assert "the scope could not be loaded (500)" in out["text"] and out["disabled"] is False
     assert out["set"] == 0
+
+
+def test_the_show_filter_keeps_the_saved_layout_and_every_load_starts_with_all_tables():
+    out = run("""
+    scoped();
+    const changedPayload = () => { const p = payload(); p.diagram.models[0].changed = ['t1'];
+                                   p.diagram.models[0].default = ['t1']; return p; };
+    respond('GET /api/diagram', () => [200, changedPayload()]);
+    respond('GET /api/layout', () => [200, { layout: { [K]: { t1: [5, 6], t2: [7, 8], z: [9, 9] } } }]);
+    const puts = [];
+    respond('PUT /api/layout', c => { puts.push(c.body.positions); return [200, { ok: true }]; });
+    const { root, clock } = await boot();
+    const show = find(root, e => e.tag === 'select')[0];
+    const first = show.value;
+    show.value = 'changed'; show.fire('change'); clock.advance(600); await flush();
+    const hidden = { drawn: find(root, e => e.attrs.class === 'nodes')[0].children.length, pos: window.ErdViewer.getPositions() };
+    show.value = 'all'; show.fire('change'); clock.advance(600); await flush();
+    const back = find(root, e => e.attrs.class === 'nodes')[0].children.map(g => g.attrs.transform);
+    console.log(JSON.stringify({ first, hidden, back, puts }));
+    """)
+    assert out["first"] == "all"  # not "With neighbours", although the model has changes
+    assert out["hidden"]["drawn"] == 1 and out["hidden"]["pos"] == {"t1": [5, 6], "t2": [7, 8]}
+    assert out["back"] == ["translate(5 6)", "translate(7 8)"]
+    assert all(p.get("t2") == [7, 8] and p.get("z") == [9, 9] for p in out["puts"])
+
+
+def test_change_scope_opens_with_the_current_scope_filled_in():
+    out = run("""
+    respond('GET /api/diagram', () => [200, { diagram: null, needs_scope: true }]);
+    respond('GET /api/models', () => [200, MODELS]);
+    respond('GET /api/layout', () => [200, { layout: {} }]);
+    respond('POST /api/scope', () => [200, payload()]);
+    const { panel } = await boot();
+    byLabel(panel, 'Table name patterns')[0].value = 'HR.T*\\nPerson.*';
+    const depth = byLabel(panel, 'Depth')[0]; depth.value = '2'; depth.fire('change');
+    button(panel, 'Load').fire('click'); await flush();
+    button(panel, 'Change scope').fire('click'); await flush();
+    const tablesView = { text: byLabel(panel, 'Table name patterns')[0].value, depth: byLabel(panel, 'Depth')[0].value,
+      model: byLabel(panel, 'Model')[0].value };
+    const r = find(panel, e => e.tag === 'input' && e.attrs.type === 'radio' && e.value === 'area')[0];
+    r.checked = true; r.fire('change');
+    const area = byLabel(panel, 'Subject area')[0]; area.value = 'Sales'; area.fire('change');
+    button(panel, 'Load').fire('click'); await flush();
+    button(panel, 'Change scope').fire('click'); await flush();
+    const radio = find(panel, e => e.tag === 'input' && e.attrs.type === 'radio' && e.checked).map(e => e.value);
+    console.log(JSON.stringify({ tablesView, area: byLabel(panel, 'Subject area')[0].value, radio,
+      body: calls.filter(c => c.path === '/api/scope')[1].body }));
+    """)
+    assert out["tablesView"] == {"text": "HR.T*\nPerson.*", "depth": "2", "model": "models/sqlserver/AW"}
+    assert out["area"] == "Sales" and out["radio"] == ["area"]
+    assert out["body"]["areas"] == ["Sales"] and out["body"]["depth"] == 2
+
+
+def test_add_table_requires_an_owner_resets_and_says_where_the_new_table_is():
+    out = run("""
+    scoped();
+    const withNew = payload();
+    withNew.diagram.models[0].index.push({ id: 't9', name: 'HR.New', area: '' });   // outside the loaded scope
+    const replies = [[422, { error: "$.owner: '' should be non-empty; model.yaml: subject area HR lists x" }],
+                     [200, withNew]];
+    respond('POST /api/edit', () => replies.shift());
+    const { panel } = await boot();
+    button(panel, 'Add table').fire('click');
+    const set = (l, v) => { byLabel(panel, l)[0].value = v; };
+    set('New table schema', 'HR'); set('New table name', 'New'); set('First column name', 'id'); set('First column type', 'int');
+    button(panel, 'Create table').fire('click'); await flush();
+    const noOwner = { posts: edits().length, text: panel.textContent };
+    set('New table owner', ' ');
+    button(panel, 'Create table').fire('click'); await flush();
+    const blank = edits().length;
+    set('New table owner', 'hr-team');
+    button(panel, 'Create table').fire('click'); await flush();
+    const refused = panel.textContent;
+    const det = find(panel, e => e.tag === 'details' && /Show details/.test(e.textContent))[0];
+    button(panel, 'Create table').fire('click'); await flush();
+    console.log(JSON.stringify({ noOwner, blank, refused, details: det ? det.textContent : null,
+      text: panel.textContent, name: byLabel(panel, 'New table name')[0].value,
+      owner: byLabel(panel, 'New table owner')[0].value, body: edits()[0].body }));
+    """)
+    assert out["noOwner"]["posts"] == 0 and "Owner is required" in out["noOwner"]["text"]
+    assert "Owner (required)" in out["noOwner"]["text"] and out["blank"] == 0
+    assert "not saved: $.owner: '' should be non-empty" in out["refused"]
+    assert "subject area HR lists x" in out["details"]  # the whole server text, one click away
+    assert out["body"]["owner"] == "hr-team"
+    assert "Table HR.New added. It is outside the tables loaded; change the scope to see it." in out["text"]
+    assert out["name"] == "" and out["owner"] == ""
+
+
+def test_opening_another_table_clears_the_banner_and_a_restart_returns_to_the_start_screen():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [500, { error: 'the file could not be written' }]);
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const n = byLabel(panel, 'Nullable')[0]; n.checked = true; n.fire('change'); await flush();
+    const failed = panel.textContent;
+    listItem(panel, 'HR.T2').fire('click'); await flush();
+    button(panel, 'Discard').fire('click'); await flush();   // the field holds the unsaved value
+    const opened = panel.textContent;
+    respond('GET /api/diagram', () => [200, { diagram: null, needs_scope: true }]);
+    sources[0].emit('error'); sources[0].emit('open'); await flush();
+    console.log(JSON.stringify({ failed, opened, text: panel.textContent,
+      startShown: !!button(panel, 'Load'), back: !!button(panel, 'Back to the editor') }));
+    """)
+    assert "the file could not be written" in out["failed"]
+    assert "the file could not be written" not in out["opened"]
+    assert "The editor was restarted: choose what to load again." in out["text"]
+    assert out["startShown"] and not out["back"]
+
+
+def test_the_primary_key_toggle_explains_itself():
+    out = run("""
+    scoped();
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    console.log(JSON.stringify({ text: panel.textContent }));
+    """)
+    assert out["text"].count("part of the key (combined with other key columns)") == 2  # row and new column
 
 
 def test_the_first_diagram_failing_shows_a_message():

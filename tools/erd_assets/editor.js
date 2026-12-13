@@ -13,6 +13,7 @@
   var CARDINALITIES = ["one-to-one", "one-to-many", "many-to-one", "many-to-many"];
   var INSTRUCTION = "Open a draft pull request for my model changes in the working tree, using the models workflow.";
   var DEBOUNCE = 400;
+  var PK_HINT = "part of the key (combined with other key columns)";
   var PREFIX = { added: "+", changed: "~", renamed: "~", removed: "−" };
 
   // ---- pure helpers (node-tested) ---------------------------------------------------------
@@ -240,6 +241,9 @@
     ui.stubs.appendChild(ui.stubList);
     tables.appendChild(ui.stubs);
     tables.appendChild(button("Add table", function () { toggleNewTable(true); }));
+    ui.notice = el("p", "notice");
+    ui.notice.setAttribute("role", "status");
+    tables.appendChild(ui.notice);
     ui.newTable = el("div", "new-table");
     show(ui.newTable, false);
     tables.appendChild(ui.newTable);
@@ -260,7 +264,7 @@
   function showError(text) { ui.error.textContent = text || ""; show(ui.error, !!text); }
 
   // ---- start screen -----------------------------------------------------------------------
-  function showStart() {
+  function showStart(note) {
     show(ui.start, true);
     show(ui.main, false);
     show(ui.hint, true);
@@ -268,8 +272,22 @@
     ui.start.appendChild(el("p", "loading", "Loading the models…"));
     call("GET", "/api/models").then(function (r) {
       S.models = r.status === 200 && isObj(r.body) ? arr(r.body.models).filter(isObj) : [];
-      renderStart(r.status === 200 ? "" : errText(r.body) || "the models could not be listed");
-    }, function () { S.models = []; renderStart("the editor server is not reachable"); }).catch(report);
+      var failure = r.status === 200 ? "" : errText(r.body) || "the models could not be listed";
+      renderStart([note, failure].filter(Boolean).join(" "));
+    }, function () { S.models = []; renderStart([note, "the editor server is not reachable"].filter(Boolean).join(" ")); })
+      .catch(report);
+  }
+  // The server answered "choose a scope" to a page that had one: it was restarted.
+  function restarted() {
+    closeForm("Choose a table to edit it.");
+    S.payload = null;
+    S.model = null;
+    S.nodes = dict();
+    S.nodeSig = "";
+    S.layoutFor = null;
+    S.layoutReady = null;
+    showError("");
+    showStart("The editor was restarted: choose what to load again.");
   }
 
   function renderStart(failure) {
@@ -285,7 +303,10 @@
       ui.start.appendChild(ul);
     }
     var modelSel = select("Model");
-    var preferred = S.scopeKey || str((models.filter(function (m) { return !m.problem; })[0] || models[0]).key);
+    // "Change scope" opens with the scope loaded last (the choice the person made here).
+    var last = S.lastSpec;
+    if (last) S.startKind = last.whole_model ? "whole" : last.areas.length ? "area" : "tables";
+    var preferred = (last && last.model) || S.scopeKey || str((models.filter(function (m) { return !m.problem; })[0] || models[0]).key);
     setOptions(modelSel, models.map(function (m) {
       return [str(m.key), str(m.key) + " (" + str(m.platform) + ", " + str(m.tables) + " tables)" + (m.problem ? " — has a problem" : "")];
     }), preferred);
@@ -319,7 +340,9 @@
     areaSel.addEventListener("change", function () { S.startKind = "area"; radios.area.checked = true; });
     ui.start.appendChild(labelled("Subject area", areaSel));
     var depthSel = select("Depth");
-    setOptions(depthSel, [["0", "0 (only these tables)"], ["1", "1"], ["2", "2"], ["3", "3"]], "1");
+    setOptions(depthSel, [["0", "0 (only these tables)"], ["1", "1"], ["2", "2"], ["3", "3"]],
+               last ? String(last.depth) : "1");
+    if (last) patterns.value = last.tables.join("\n");
     ui.start.appendChild(labelled("Depth (hops of neighbours)", depthSel));
 
     function current() {
@@ -333,6 +356,7 @@
       setOptions(areaSel, areas.map(function (a) { return [a, a]; }), areas.indexOf(areaSel.value) >= 0 ? areaSel.value : (areas[0] || ""));
     }
     modelSel.addEventListener("change", update);
+    if (last && last.areas.length) setOptions(areaSel, [], last.areas[0]);
     update();
 
     var actions = el("div", "actions");
@@ -358,6 +382,8 @@
         if (r.status === 200 && isObj(r.body) && isObj(r.body.diagram)) {
           message.textContent = "";
           S.scopeKey = body.model;
+          S.lastSpec = { model: body.model, tables: body.tables, areas: body.areas, whole_model: body.whole_model,
+                         depth: body.depth };
           // Safe without leaveForm: the start screen is reached only at boot (no form) or
           // through "Change scope", which runs leaveForm and closes the form first.
           closeForm("Choose a table to edit it.");
@@ -519,7 +545,9 @@
     if (!S.payload) return;  // nothing loaded yet: the start screen is up
     var seq = ++S.diagramSeq;
     call("GET", "/api/diagram").then(function (r) {
-      if (seq !== S.diagramSeq || r.status !== 200 || !isObj(r.body) || !r.body.diagram) return;
+      if (seq !== S.diagramSeq || r.status !== 200 || !isObj(r.body)) return;
+      if (r.body.needs_scope) { restarted(); return; }
+      if (!r.body.diagram) return;
       applyPayload(r.body);
       refreshOpen();
     }, function () {}).catch(report);
@@ -541,8 +569,10 @@
         showError("");
         job.ok();
         S.diagramSeq++;  // newer than any diagram GET still on its way
+        if (isObj(r.body) && r.body.needs_scope) { restarted(); return; }
         applyPayload(r.body);
         refreshOpen();
+        if (job.applied) job.applied();
       } else {
         var message = errText(r.body) || "the edit failed (" + r.status + ")";
         job.fail(message);
@@ -558,15 +588,32 @@
   }
 
   var actionCount = 0;
-  function action(kind, ids, value, msg, ok) {
+  // ok runs when the server accepted the edit; applied once its diagram is shown.
+  function action(kind, ids, value, msg, ok, applied) {
     var edit;
     try { edit = editFromField(kind, ids, value); } catch (e) { msg.textContent = "this cannot be saved"; return; }
     msg.textContent = "Saving…";
     submit("action " + (++actionCount), {
       edit: edit,
       ok: function () { msg.textContent = ""; if (ok) ok(); },
-      fail: function (m) { msg.textContent = "not saved: " + m; },
+      applied: applied,
+      fail: function (m) { explain(msg, "not saved: ", m); },
     });
+  }
+  // The server's message, first clause in view; when it has several ("a; b"), the whole text
+  // stays one click away. The text is never shortened away.
+  function explain(box, lead, message) {
+    clear(box);
+    var text = str(message), cut = text.indexOf("; ");
+    box.appendChild(el("span", "msg-line", lead + (cut > 0 ? text.slice(0, cut) : text)));
+    if (cut > 0) box.appendChild(details("Show details", text));
+  }
+  function details(title, text) {
+    var d = el("details", "details");
+    d.appendChild(el("summary", null, title));
+    d.erdText = el("div", "details-text", text);
+    d.appendChild(d.erdText);
+    return d;
   }
 
   // ---- fields -----------------------------------------------------------------------------
@@ -651,9 +698,15 @@
     var bad = !!f.invalid, conflict = !!f.conflict, said = [];
     if (f.wrap) f.wrap.setAttribute("class", f.cls + (bad ? " invalid" : "") + (conflict ? " conflict" : ""));
     f.els.forEach(function (e) { if (bad || conflict) e.setAttribute("aria-invalid", "true"); else e.removeAttribute("aria-invalid"); });
-    if (bad) said.push("invalid: " + f.invalid);
+    // A YAML parse failure gets one plain line; the parser's own text stays in the details.
+    var notYaml = bad && f.mode === "yaml" && /^the YAML does not parse/.test(str(f.invalid));
+    if (bad) said.push("invalid: " + (notYaml ? "This text is not valid YAML." : f.invalid));
     if (conflict) said.push("conflict: changed on disk; your unsaved value is kept");
     f.msg.textContent = said.join(" · ");
+    if (f.detail) {
+      f.detail.erdText.textContent = notYaml ? str(f.invalid) : "";
+      show(f.detail, notYaml);
+    }
   }
   // Values the file will not get: debounced fields are sent now first, so what is left is
   // what the checks refused.
@@ -777,6 +830,7 @@
     leaveForm(function () { showTable(id); });
   }
   function showTable(id) {
+    showError("");  // a message about the table left behind no longer applies
     closeForm("Loading…");
     S.open = { id: id, known: indexIds() };
     renderList();
@@ -856,7 +910,10 @@
       cls: "yaml-wrap", read: function () { return yamlBox.value; },
       write: function (v) { yamlBox.value = str(v); } });
     yamlMsgs.appendChild(yaml.msg);
-    yamlWrap.appendChild(el("p", "hint-text", "The whole file. Leaving the box saves it."));
+    yaml.detail = details("Details", "");
+    show(yaml.detail, false);
+    yamlMsgs.appendChild(yaml.detail);
+    yamlWrap.appendChild(el("p", "hint-text", "The whole file. Leaving the box saves it. Keep the id lines as they are."));
     yamlWrap.appendChild(yamlBox);
     yamlWrap.appendChild(yamlMsgs);
     show(yamlWrap, false);
@@ -923,6 +980,7 @@
     grid.appendChild(labelled("Type", type));
     grid.appendChild(labelled("Nullable", nullable, "field check"));
     grid.appendChild(labelled("Primary key", pk, "field check"));
+    grid.appendChild(el("span", "hint-text", PK_HINT));
     box.appendChild(grid);
     var msg = el("span", "msg");
     msg.setAttribute("aria-live", "polite");
@@ -1009,6 +1067,7 @@
       var f = fieldOf(colKey(id, name), "column." + name, ids, mode, control, label, msgs, cls);
       row.fields.push(f);
       grid.appendChild(f.wrap);
+      if (name === "pk") grid.appendChild(el("span", "hint-text", PK_HINT));
     }
     add("name", "Name", "Column name", "text");
     add("type", "Type", "Column type", "text");
@@ -1208,6 +1267,7 @@
 
   // ---- new table --------------------------------------------------------------------------
   function toggleNewTable(on) {
+    if (on) ui.notice.textContent = "";
     show(ui.newTable, on);
     if (on && !ui.newTable.erdBuilt) buildNewTable();
     if (on && ui.newTable.erdRefresh) ui.newTable.erdRefresh();
@@ -1224,8 +1284,15 @@
     var pk = input("checkbox", "First column is the primary key"), area = select("New table subject area");
     pk.checked = true;
     setOptions(kind, [["table", "table"], ["view", "view"]], "table");
-    [["Schema", schema], ["Name", name], ["Kind", kind], ["Description", description], ["Owner", owner],
-     ["First column name", col], ["First column type", type]].forEach(function (x) { grid.appendChild(labelled(x[0], x[1])); });
+    owner.setAttribute("aria-required", "true");
+    var ownerMsg = el("span", "msg");
+    ownerMsg.setAttribute("aria-live", "polite");
+    [["Schema", schema], ["Name", name], ["Kind", kind], ["Description", description], ["Owner (required)", owner],
+     ["First column name", col], ["First column type", type]].forEach(function (x) {
+      var l = labelled(x[0], x[1]);
+      if (x[1] === owner) l.appendChild(ownerMsg);
+      grid.appendChild(l);
+    });
     grid.appendChild(labelled("First column nullable", nullable, "field check"));
     grid.appendChild(labelled("First column is the primary key", pk, "field check"));
     grid.appendChild(labelled("Subject area (optional)", area));
@@ -1236,24 +1303,39 @@
     };
     var msg = el("span", "msg");
     msg.setAttribute("aria-live", "polite");
+    function reset() {
+      [schema, name, description, owner, col, type].forEach(function (i) { i.value = ""; });
+      nullable.checked = false;
+      pk.checked = true;
+      kind.value = "table";
+      area.value = "";
+      ownerMsg.textContent = "";
+      msg.textContent = "";
+    }
     var actions = el("div", "actions");
     actions.appendChild(button("Create table", function () {
-      var before = dict();
+      // The owner is required by the model schema; say so here instead of a 422 about it.
+      if (!owner.value.trim()) { ownerMsg.textContent = "Owner is required"; return; }
+      ownerMsg.textContent = "";
+      var before = dict(), label = (schema.value ? schema.value + "." : "") + name.value;
       indexPairs().forEach(function (p) { before[p[0]] = true; });
       action("table.add", { model: S.model ? S.model.key : "" },
              { schema: schema.value, name: name.value, kind: kind.value, description: description.value,
                owner: owner.value, column: { name: col.value, type: type.value, nullable: nullable.checked },
                pk: pk.checked, area: area.value }, msg, function () {
-        [schema, name, description, owner, col, type].forEach(function (i) { i.value = ""; });
+        reset();
         toggleNewTable(false);
-        // Open the new table once the diagram that holds it has arrived.
-        setTimeout(function () {
-          var added = indexPairs().filter(function (p) { return !own(before, p[0]); });
-          if (added.length === 1) openTable(added[0][0]);
-        }, 0);
+      }, function () {
+        // The diagram holding the new table has arrived: open it, or say why it is not shown.
+        var added = indexPairs().filter(function (p) { return !own(before, p[0]); });
+        var id = added.length === 1 ? added[0][0] : null;
+        var loaded = id && own(S.nodes, id) && S.nodes[id].kind !== "stub";
+        ui.notice.textContent = "Table " + label + " added." +
+          (id && !loaded ? " It is outside the tables loaded; change the scope to see it." : "");
+        if (loaded) openTable(id);
       });
     }));
-    actions.appendChild(button("Cancel", function () { toggleNewTable(false); msg.textContent = ""; }));
+    actions.appendChild(button("Cancel", function () { reset(); toggleNewTable(false); }));
     actions.appendChild(msg);
     box.appendChild(actions);
   }
@@ -1305,6 +1387,8 @@
   buildPanel();
   connect();
   viewer().onMove(saveLayout);
+  // Every load starts with all loaded tables shown (the editor's scope is already the choice).
+  viewer().setDefaultScope("all");
   call("GET", "/api/diagram").then(function (r) {
     if (r.status === 200 && isObj(r.body) && isObj(r.body.diagram)) enterEditor(r.body);
     else showStart();

@@ -116,6 +116,39 @@ def test_a_diagram_during_a_drag_waits_for_it_to_end():
     assert out["during"] == 2 and out["after"] == 4 and out["pos"] == ["a"]
 
 
+def test_the_show_filter_keeps_user_places_also_of_hidden_tables():
+    out = run("""
+    const calls = [];
+    V.onMove(p => calls.push(Object.keys(p).sort()));
+    V.setDiagram(diagram(['a', 'b', 'z'], { changed: ['a'], default: ['a'] }), { keepView: true });
+    V.setPositions({ a: [1, 2], b: [3, 4], z: [5, 6] });
+    clock.advance(600); calls.length = 0;
+    selects()[0].value = 'changed'; selects()[0].fire('change'); clock.advance(600);
+    const hidden = { pos: V.getPositions(), drawn: drawn().length, calls: calls.slice() };
+    selects()[0].value = 'all'; selects()[0].fire('change'); clock.advance(600);
+    const back = drawn().map(g => g.attrs.transform);
+    console.log(JSON.stringify({ hidden, back, pos: V.getPositions(), calls }));
+    """)
+    assert out["hidden"]["drawn"] == 1 and out["hidden"]["calls"] == []
+    assert out["hidden"]["pos"] == {"a": [1, 2], "b": [3, 4], "z": [5, 6]}
+    assert out["back"] == ["translate(1 2)", "translate(3 4)", "translate(5 6)"]
+    assert out["calls"] == []
+
+
+def test_set_default_scope_chooses_the_show_filter_of_a_new_diagram():
+    out = run("""
+    const d = () => diagram(['a', 'b'], { changed: ['a'], default: ['a'] });
+    V.setDiagram(d(), { keepView: true });
+    const plain = selects()[0].value;
+    V.setDefaultScope('all');
+    V.setDiagram(Object.assign(d(), { models: [model(['a', 'b'], { key: 'other', changed: ['a'], default: ['a'] })] }),
+                 { keepView: true });
+    console.log(JSON.stringify({ plain, chosen: selects()[0].value, drawn: drawn().length }));
+    """)
+    assert out["plain"] == "neighbours"
+    assert out["chosen"] == "all" and out["drawn"] == 2
+
+
 def test_clearing_user_positions_reaches_on_move_on_every_path():
     out = run("""
     const calls = [];
@@ -136,4 +169,6 @@ def test_clearing_user_positions_reaches_on_move_on_every_path():
     place(); selects()[0].value = '1'; selects()[0].fire('change'); clock.advance(600); seen.model = calls.slice();
     console.log(JSON.stringify(seen));
     """)
-    assert out == {"scope": [0], "layout": [0], "goto": [0], "model": [0]}
+    # The "Show" filter and a search that widens it keep user places (nothing to report);
+    # a new layout and a model switch clear them and say so.
+    assert out == {"scope": [], "layout": [0], "goto": [], "model": [0]}
