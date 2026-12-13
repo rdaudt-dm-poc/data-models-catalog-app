@@ -13,14 +13,18 @@
   var SCOPES = [["changed", "Changed only"], ["neighbours", "With neighbours"], ["all", "All loaded"]];
   var BLOCKED_ATTR = /^(href|src|style|on.*)$/i;
 
-  var diagram = JSON.parse(document.getElementById("erd-data").textContent);
+  var MOVE_DELAY = 500;
+  // The diagram arrives from the page data (viewer) or from ErdViewer.setDiagram (editor).
+  var diagram = { title: "", models: [], notes: [] }, hasDiagram = false;
   var root = document.getElementById("erd");
   var ui = {};
   // The limit comes from tools/erd_scope.py through the page data; without it, always show columns.
-  var DETAIL_BELOW = diagram.limits && diagram.limits.detail_below >= 0 ? diagram.limits.detail_below : Infinity;
+  var DETAIL_BELOW = Infinity;
   function dict() { return Object.create(null); }
+  // `user` holds the places of nodes the user dragged (or setPositions restored): id -> {x, y}.
   var state = { mi: 0, scope: "all", layout: "LR", pos: dict(), ids: [], view: { x: 20, y: 20, k: 1 },
-                selected: null, detail: true, byId: dict() };
+                selected: null, detail: true, byId: dict(), user: dict() };
+  var moveCb = null, moveTimer = null;
 
   // ---- small helpers -------------------------------------------------------------------
   function statusOf(s) { return STATUS_CLASS.hasOwnProperty(s) ? s : "unchanged"; }
@@ -62,18 +66,23 @@
   }
 
   // ---- layout and drawing --------------------------------------------------------------
-  function relayout() {
+  // keepUser: nodes the user placed keep their places; everything else takes the layout.
+  function relayout(keepUser) {
     var m = model();
     state.byId = dict();
     m.nodes.forEach(function (n) { state.byId[n.id] = n; });
+    if (!keepUser) state.user = dict();
+    Object.keys(state.user).forEach(function (id) { if (!state.byId[id]) delete state.user[id]; });
     state.ids = L.visible(m, state.scope);
     var shown = dict();
     state.ids.forEach(function (id) { shown[id] = true; });
     var nodes = state.ids.map(function (id) { var s = fullSize(nodeById(id)); return { id: id, w: s.w, h: s.h }; });
     var edges = m.edges.filter(function (e) { return shown[e.from] && shown[e.to]; });
-    if (state.layout === "grid") state.pos = L.grid(nodes);
-    else if (state.layout === "area") state.pos = L.byArea(nodes, m.areas);
-    else state.pos = L.layered(nodes, edges, state.layout);
+    var laid;
+    if (state.layout === "grid") laid = L.grid(nodes);
+    else if (state.layout === "area") laid = L.byArea(nodes, m.areas);
+    else laid = L.layered(nodes, edges, state.layout);
+    state.pos = L.mergePositions(state.user, nodes, laid);
     state.edges = edges;
   }
 
@@ -197,6 +206,7 @@
       ui.svg.removeEventListener("pointermove", move);
       ui.svg.removeEventListener("pointerup", up);
       if (!moved) select(id);
+      else { state.user[id] = { x: p.x, y: p.y }; scheduleMove(); }
     }
     ui.svg.addEventListener("pointermove", move);
     ui.svg.addEventListener("pointerup", up);
@@ -261,12 +271,12 @@
     wrap.appendChild(sel);
     return { wrap: wrap, sel: sel };
   }
-  function reset(scope) {
+  function reset(scope, keepUser) {
     state.selected = null;
     state.scope = scope;
     ui.scope.sel.value = scope;
     updateScopeOptions();
-    relayout();
+    relayout(keepUser);
     renderSide();
     fit(true);
   }
@@ -310,7 +320,7 @@
     bar.appendChild(div("bar-title", diagram.title));
     if (diagram.models.length > 1) {
       var pairs = diagram.models.map(function (m, i) { return [String(i), m.key]; });
-      ui.models = picker("Model", pairs, "0", switchModel);
+      ui.models = picker("Model", pairs, String(state.mi), switchModel);
       bar.appendChild(ui.models.wrap);
     }
     ui.scope = picker("Show", SCOPES, state.scope, function (v) { reset(v); });
@@ -368,10 +378,74 @@
     return box;
   }
 
-  build();
-  if (!diagram.models.length) {
-    ui.banner.textContent = "No models to show.";
-  } else {
-    reset(L.defaultScope(model()));
+  // ---- outside API ---------------------------------------------------------------------
+  function finite(v) { return typeof v === "number" && Number.isFinite(v); }
+
+  function scheduleMove() {
+    if (moveTimer) clearTimeout(moveTimer);
+    moveTimer = setTimeout(function () {
+      moveTimer = null;
+      if (moveCb) moveCb(getPositions());
+    }, MOVE_DELAY);
   }
+  function getPositions() {
+    var out = dict();
+    Object.keys(state.user).forEach(function (id) { out[id] = [state.user[id].x, state.user[id].y]; });
+    return out;
+  }
+  function setPositions(map) {
+    if (!map || typeof map !== "object") return;
+    Object.keys(map).forEach(function (id) {
+      var v = map[id];
+      if (!Array.isArray(v) || !finite(v[0]) || !finite(v[1])) return;
+      if (hasDiagram && diagram.models.length && !state.byId[id]) return;  // unknown id
+      state.user[id] = { x: v[0], y: v[1] };
+    });
+    if (hasDiagram && diagram.models.length) { relayout(true); redraw(); }
+  }
+
+  // Show a diagram. With keepView, a diagram shown before keeps its user-placed nodes, pan and
+  // zoom, layout and scope choice, search text and selection; the first diagram gets the normal fit.
+  function setDiagram(next, opts) {
+    if (!next || !Array.isArray(next.models)) return;
+    var keep = !!(opts && opts.keepView) && hasDiagram && diagram.models.length > 0;
+    var prevKey = keep ? diagram.models[state.mi].key : null, query = ui.query ? ui.query.value : "";
+    var first = !hasDiagram;
+    diagram = next;
+    hasDiagram = true;
+    DETAIL_BELOW = diagram.limits && diagram.limits.detail_below >= 0 ? diagram.limits.detail_below : Infinity;
+    var idx = -1;
+    if (keep) diagram.models.forEach(function (m, i) { if (idx < 0 && m.key === prevKey) idx = i; });
+    keep = idx >= 0;
+    state.mi = keep ? idx : 0;
+    clear(root);
+    ui = {};
+    build();
+    if (!diagram.models.length) {
+      ui.banner.textContent = "No models to show.";
+      return;
+    }
+    if (!keep) {
+      reset(L.defaultScope(model()), first);
+      return;
+    }
+    ui.query.value = query;
+    renderSearch();
+    updateScopeOptions();
+    if (!L.scopeOptions(model())[state.scope]) { state.scope = L.defaultScope(model()); ui.scope.sel.value = state.scope; }
+    relayout(true);
+    if (state.selected && !state.byId[state.selected]) state.selected = null;
+    redraw();
+    renderSide();
+  }
+
+  var dataElement = document.getElementById("erd-data");
+  if (dataElement) {
+    setDiagram(JSON.parse(document.getElementById("erd-data").textContent));
+  } else {
+    build();
+    ui.banner.textContent = "Waiting for a diagram.";
+  }
+  window.ErdViewer = { setDiagram: setDiagram, getPositions: getPositions, setPositions: setPositions,
+                       onMove: function (cb) { moveCb = typeof cb === "function" ? cb : null; } };
 })();

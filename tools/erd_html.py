@@ -53,9 +53,14 @@ _REF = re.compile(r"[0-9A-Za-z][0-9A-Za-z_./^~-]{0,199}")
 
 
 def render_editor_page() -> str:
-    """Placeholder until the editor page is built."""
-    return ("<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>ERD editor</title></head>"
-            "<body><p>The editor page is not built yet.</p></body></html>\n")
+    """The editor page: a form panel and the diagram, with no embedded data (the page fetches it)."""
+    values = {
+        "TITLE": "ERD editor",
+        "CSS": _asset("erd.css") + "\n" + _asset("editor.css"),
+        "JS": _asset("layout.js") + "\n" + _asset("erd.js") + "\n" + _asset("editor.js"),
+    }
+    # One pass, like render_page.
+    return re.sub(r"\{\{(TITLE|CSS|JS)\}\}", lambda m: values[m.group(1)], _asset("editor.html"))
 
 
 def _plain(text: str) -> str:

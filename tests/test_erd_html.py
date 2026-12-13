@@ -537,5 +537,45 @@ def test_page_size_limit_is_20_mb():
     assert erd_scope.MAX_PAGE_BYTES == 20 * 1024 * 1024
 
 
-def test_editor_page_placeholder_is_html():
-    assert erd_html.render_editor_page().startswith("<!DOCTYPE html>")
+EDITOR_CSP = {"default-src": ["'none'"], "script-src": ["'unsafe-inline'"], "style-src": ["'unsafe-inline'"],
+              "connect-src": ["'self'"], "form-action": ["'none'"], "base-uri": ["'none'"]}
+
+
+def test_editor_page_csp_allows_connect_src_self_and_nothing_else_new():
+    page = erd_html.render_editor_page()
+
+    meta = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', page).group(1)
+    assert meta == ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                    "connect-src 'self'; form-action 'none'; base-uri 'none'")
+    directives = {d.split()[0]: d.split()[1:] for d in meta.split(";") if d.strip()}
+    assert directives == EDITOR_CSP
+
+
+def test_editor_page_embeds_the_three_scripts_and_two_styles():
+    page = erd_html.render_editor_page()
+
+    assert "root.ErdLayout" in page  # layout.js
+    assert "window.ErdViewer" in page  # erd.js
+    assert "ERD editor script" in page  # editor.js
+    assert "#panel" in page  # editor.css
+    assert ".bar-title" in page  # erd.css
+    assert page.index("root.ErdLayout") < page.index("window.ErdViewer") < page.index("ERD editor script")
+    assert '<div id="editor"><aside id="panel"></aside><main id="erd"></main></div>' in page
+
+
+def test_editor_page_has_no_data_slot_and_no_unreplaced_placeholders():
+    page = erd_html.render_editor_page()
+
+    assert 'id="erd-data"' not in page
+    assert not re.search(r"\{\{[A-Z]+\}\}", page)
+    assert page.startswith("<!DOCTYPE html>")
+
+
+def test_viewer_page_unchanged():
+    page = render_page(diagram())
+
+    assert page.count('<script type="application/json" id="erd-data">') == 1
+    meta = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', page).group(1)
+    assert meta == ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                    "form-action 'none'; base-uri 'none';")
+    assert "connect-src" not in page
