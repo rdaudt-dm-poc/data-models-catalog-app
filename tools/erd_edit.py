@@ -277,6 +277,15 @@ def _refuse_duplicate(table: dict, name, ignore: dict | None = None) -> None:
         raise EditError(f"table {_table_label(table)} already has a column named {name}")
 
 
+def _refuse_duplicates_in(table: dict) -> None:
+    seen = set()
+    for a in table.get("attributes") or []:
+        name = (a.get("physical") or {}).get("name") if isinstance(a, dict) else None
+        if name is not None and name in seen:
+            raise EditError(f"table {_table_label(table)} already has a column named {name}")
+        seen.add(name)
+
+
 def _add_column(m: _Folder, edit: dict) -> None:
     table_id, column = _need(edit, "table", "column")
     _, table = m.table(table_id)
@@ -492,6 +501,8 @@ def _set_table_yaml(m: _Folder, edit: dict) -> None:
         raise EditError("the YAML must be a mapping")
     if data.get("id") != ident:
         raise EditError(f"the id must stay {ident}")
+    if isinstance(data.get("physical"), dict):
+        _refuse_duplicates_in(data)
     m.data[path] = data
     like = m.before[path]
     text = text.replace("\r\n", "\n")

@@ -814,7 +814,7 @@ def test_the_show_filter_keeps_the_saved_layout_and_every_load_starts_with_all_t
     assert out["first"] == "all"  # not "With neighbours", although the model has changes
     assert out["hidden"]["drawn"] == 1 and out["hidden"]["pos"] == {"t1": [5, 6], "t2": [7, 8]}
     assert out["back"] == ["translate(5 6)", "translate(7 8)"]
-    assert all(p.get("t2") == [7, 8] and p.get("z") == [9, 9] for p in out["puts"])
+    assert out["puts"] == []
 
 
 def test_change_scope_opens_with_the_current_scope_filled_in():

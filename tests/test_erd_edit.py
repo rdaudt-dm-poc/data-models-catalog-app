@@ -327,10 +327,23 @@ def test_concurrent_edits_on_distinct_contents_do_not_break_the_cache():
 DEPARTMENT_FILE = f"{MODEL}/HumanResources.Department.yaml"
 
 
-def test_update_column_rename_to_an_existing_name_is_refused():
+def test_update_column_rename_to_an_existing_name_is_refused_and_keys_stay():
+    base = files()
     with pytest.raises(EditError, match="table HumanResources.Department already has a column named Name"):
-        apply_edit(files(), {"op": "update_column", "id": f"{DEPARTMENT}.group_name",
-                             "fields": {"name": "Name"}})
+        apply_edit(base, {"op": "update_column", "id": f"{DEPARTMENT}.group_name",
+                          "fields": {"name": "Name"}})
+    assert base == files()  # nothing was applied
+    assert yaml.safe_load(base[DEPARTMENT_FILE])["keys"]["primary"] == ["DepartmentID"]
+
+
+def test_set_table_yaml_with_a_duplicate_column_name_is_refused():
+    base = files()
+    data = yaml.safe_load(base[DEPARTMENT_FILE])
+    twin = yaml.safe_load(yaml.safe_dump(data["attributes"][0]))
+    twin["id"] = f"{DEPARTMENT}.twin"
+    data["attributes"].append(twin)
+    with pytest.raises(EditError, match="table HumanResources.Department already has a column named"):
+        apply_edit(base, {"op": "set_table_yaml", "id": DEPARTMENT, "text": dump(data, None)})
 
 
 def test_add_column_with_an_existing_name_is_refused_with_the_table_name():

@@ -7,6 +7,7 @@ threads; poll() is meant for one background thread.
 """
 
 import hashlib
+from dataclasses import replace
 import datetime
 import fnmatch
 import json
@@ -161,7 +162,7 @@ class Session:
         try:
             return self._read(), ""
         except OSError as error:
-            return None, f"the model files could not be read"
+            return None, "the model files could not be read"
 
     def _remember(self, digest: str, found: list[str]) -> list[str]:
         with self._lock:
@@ -235,6 +236,7 @@ class Session:
                 self._last_good = diagram
         with self._lock:
             self._scope = scope
+            self._deleted.clear()
 
     def _build(self, files: dict[str, str], scope: Scope | None) -> dict:
         return build_diagram(self._base, files, lineage=self._lineage,
@@ -252,9 +254,10 @@ class Session:
             try:
                 diagram = self._build(files, scope)
             except ScopeEmpty as error:
-                if self._emptied_by_deletion(error):
-                    return self._emptied(scope, digest)
                 problems = [str(error)[:300]]
+                kept = self._without_deleted(error, scope)
+                if kept is not None:
+                    return self._emptied(scope, files, kept)
             except ScopeError as error:
                 problems = [str(error)[:300]]
             except Exception as error:  # diagram() must not raise for what is on disk
@@ -267,22 +270,43 @@ class Session:
         with self._lock:
             self._built = (digest, scope, diagram)
             self._last_good = diagram
+            if self._deleted:  # a name seen again is not deleted any more
+                self._deleted -= {n["name"].lower() for m in diagram["models"] for n in m["nodes"]}
         return dict(diagram)
 
-    def _emptied_by_deletion(self, error: ScopeEmpty) -> bool:
-        """True when every selector that matched nothing names only tables this session deleted."""
+    def _without_deleted(self, error: ScopeEmpty, scope: Scope | None) -> Scope | None:
+        """The scope without the table patterns that name only tables this session deleted.
+
+        None when some selector that matched nothing is not such a deleted name.
+        """
         missed = getattr(error, "missed", None)
         with self._lock:
             gone = set(self._deleted)
-        return bool(missed and gone) and all(
-            any(fnmatch.fnmatchcase(name, pattern.lower()) for name in gone) for pattern in missed)
+        if not (missed and gone and scope) or not all(
+                m in scope.tables and any(fnmatch.fnmatchcase(n, m.lower()) for n in gone) for m in missed):
+            return None
+        return replace(scope, tables=tuple(t for t in scope.tables if t not in missed))
 
-    def _emptied(self, scope: Scope | None, digest: str) -> dict:
-        empty = {"version": 1, "title": (scope.model if scope else "") or "", "notes": list(self.notes),
-                 "models": []}
+    def _emptied(self, scope: Scope, files: dict[str, str], kept: Scope) -> dict:
+        """The diagram of the scope minus the deleted tables; empty, with a plain problem, when none is left."""
+        if kept.tables or kept.areas or kept.changed:
+            try:
+                diagram = self._build(files, kept)
+            except ScopeError as error:
+                return self._keep_last(scope, str(error)[:300])
+            with self._lock:
+                self._last_good = diagram
+            return dict(diagram)
+        empty = {"version": 1, "title": scope.model or "", "notes": list(self.notes), "models": []}
         with self._lock:
             self._last_good = empty
         return {**empty, "problem": SCOPE_EMPTIED}
+
+    def _keep_last(self, scope: Scope, problem: str) -> dict:
+        with self._lock:
+            good = self._last_good or {"version": 1, "title": scope.model or "", "notes": list(self.notes),
+                                       "models": []}
+        return {**good, "problem": problem}
 
     def table(self, ident: str) -> dict:
         """The table or view whose id is `ident`, for the editing form. LookupError when there is none."""
@@ -314,19 +338,15 @@ class Session:
             try:
                 files = _read_files(self.root)
             except OSError as error:
-                raise EditError(f"the model files could not be read") from error
+                raise EditError("the model files could not be read") from error
             before = _digest(files)
             bad = _not_utf8(files)
             if bad:
                 raise EditError(f"{bad[0]}; fix it before editing")
             result = apply_edit(files, edit)
-            for path, text in result.items():
-                if text is None:
-                    self._note_deleted(files.get(path))
-                elif path in files:
-                    continue
-                else:  # a table created again by the person is no longer deleted
-                    self._note_created(text)
+            gone = [files.get(path) for path, text in result.items()
+                    if text is None and edit.get("op") == "delete_table"]  # a rename also removes a path
+            made = [text for path, text in result.items() if text is not None and path not in files]
             crlf_removed = any("\r\n" in self._raw(p) for p, t in result.items() if t is None)
             changed = []
             # Writes first, then deletes. A multi-file edit is not atomic across files:
@@ -345,6 +365,10 @@ class Session:
                     files[path] = data
                 changed.append(path)
             self._seen = files
+            for text in made:  # a table created again is no longer deleted
+                self._note_created(text)
+            for text in gone:  # only after every write and delete succeeded
+                self._note_deleted(text)
             if self._problems.get(before) == []:  # apply_edit refuses a folder that gains problems
                 self._remember(_digest(files), [])
             return {"changed": sorted(changed)}

@@ -492,3 +492,26 @@ def test_a_scope_emptied_by_an_outside_change_keeps_the_last_diagram_in_plain_wo
     bad = s.diagram()
     assert bad["models"] == good["models"] and "problem" in bad
     assert "ScopeEmpty" not in bad["problem"] and "nothing matches" in bad["problem"]
+
+
+def test_deleting_one_of_several_scoped_tables_keeps_the_others(repo):
+    s = Session(repo)
+    s.edit(WIDGET_ADD)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget", "HumanResources.Shift",
+                                            "HumanResources.Department"], "depth": 0})
+    ident = next(n["id"] for m in s.diagram()["models"] for n in m["nodes"] if n["name"] == "HumanResources.Widget")
+    s.edit({"op": "delete_table", "id": ident})
+    after = s.diagram()
+    assert "problem" not in after
+    assert sorted(n["name"] for m in after["models"] for n in m["nodes"] if n["kind"] != "stub") == [
+        "HumanResources.Department", "HumanResources.Shift"]
+
+
+def test_renaming_a_scoped_table_is_not_a_deletion(repo):
+    s = Session(repo)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Shift", "HumanResources.Department"], "depth": 0})
+    s.diagram()
+    s.edit({"op": "set_table", "id": SHIFT_ID, "fields": {"name": "ShiftX"}})
+    after = s.diagram()
+    assert "the table you deleted" not in after.get("problem", "")
+    assert any(n["name"] == "HumanResources.Department" for m in after["models"] for n in m["nodes"])
