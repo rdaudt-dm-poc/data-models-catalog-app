@@ -918,3 +918,54 @@ def test_the_first_diagram_failing_shows_a_message():
     console.log(JSON.stringify({ text: panel.textContent, set: setCalls.length }));
     """)
     assert "The editor server is not reachable" in out["text"] and out["set"] == 0
+
+
+def test_a_layout_save_that_cannot_reach_the_server_says_so_until_the_next_success():
+    out = run("""
+    scoped();
+    const replies = [() => Promise.reject(new Error('down')), () => [200, { ok: true }]];
+    respond('PUT /api/layout', () => replies.shift()());
+    const { panel, root, clock } = await boot();
+    const svg = find(root, e => e.tag === 'svg')[0];
+    const drag = async (dx) => {
+      const g = find(root, e => e.attrs.class === 'nodes')[0].children[1];
+      g.fire('pointerdown', { clientX: 100, clientY: 100, pointerId: 1 });
+      svg.fire('pointermove', { clientX: 100 + dx, clientY: 100 }); svg.fire('pointerup', {});
+      clock.advance(500); await flush();
+    };
+    await drag(60);
+    const failed = panel.textContent;
+    await drag(30);
+    console.log(JSON.stringify({ failed, after: panel.textContent, puts: count('PUT', '/api/layout') }));
+    """)
+    assert out["puts"] == 2
+    assert "The layout could not be saved." in out["failed"]
+    assert "The layout could not be saved." not in out["after"]
+
+
+def test_a_restart_seen_in_an_edit_reply_says_the_edit_was_saved():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [200, { diagram: null, needs_scope: true }]);
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const n = byLabel(panel, 'Nullable')[0]; n.checked = true; n.fire('change'); await flush();
+    console.log(JSON.stringify({ text: panel.textContent, startShown: !!button(panel, 'Load') }));
+    """)
+    assert "The editor was restarted: your last edit was saved. Choose what to load again." in out["text"]
+    assert out["startShown"]
+
+
+def test_a_new_payload_keeps_the_focused_table_list_button():
+    out = run("""
+    scoped();
+    const { panel } = await boot();
+    const before = listItem(panel, 'HR.T2');
+    before.focus();
+    sources[0].emit('changed'); await flush();
+    const after = listItem(panel, 'HR.T2');
+    console.log(JSON.stringify({ same: before === after, focused: document.activeElement === before,
+      attached: !!before.parentNode && !!before.parentNode.parentNode, diagrams: count('GET', '/api/diagram') }));
+    """)
+    assert out["diagrams"] == 2
+    assert out["same"] and out["focused"] and out["attached"]

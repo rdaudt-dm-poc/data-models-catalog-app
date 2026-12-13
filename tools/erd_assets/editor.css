@@ -14,6 +14,7 @@
 .conn { padding: 0.3rem 0.5rem; margin-bottom: 0.5rem; background: #fff8e1; border: 1px solid #ecdca0; }
 .error-banner, .problem { padding: 0.3rem 0.5rem; margin: 0.4rem 0; background: #fdecea; border: 1px solid #f2b8b5; overflow-wrap: anywhere; }
 .problem { background: #fff8e1; border-color: #ecdca0; }
+.layout-note { margin: 0.2rem 0; font-size: 0.85em; color: #8a5a00; }
 
 .field { display: flex; flex-direction: column; gap: 0.1rem; }
 .field.check { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 0.35rem; }

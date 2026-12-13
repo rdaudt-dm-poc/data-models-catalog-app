@@ -221,6 +221,10 @@
     ui.problem.setAttribute("role", "status");
     show(ui.problem, false);
     ui.main.appendChild(ui.problem);
+    ui.layoutNote = el("p", "layout-note");
+    ui.layoutNote.setAttribute("role", "status");
+    show(ui.layoutNote, false);
+    ui.main.appendChild(ui.layoutNote);
     ui.handoff = el("div", "handoff");
     show(ui.handoff, false);
     ui.main.appendChild(ui.handoff);
@@ -277,8 +281,9 @@
     }, function () { S.models = []; renderStart([note, "the editor server is not reachable"].filter(Boolean).join(" ")); })
       .catch(report);
   }
-  // The server answered "choose a scope" to a page that had one: it was restarted.
-  function restarted() {
+  // The server answered "choose a scope" to a page that had one: it was restarted. afterEdit:
+  // the answer came with an accepted edit, which the new server saved.
+  function restarted(afterEdit) {
     closeForm("Choose a table to edit it.");
     S.payload = null;
     S.model = null;
@@ -287,7 +292,9 @@
     S.layoutFor = null;
     S.layoutReady = null;
     showError("");
-    showStart("The editor was restarted: choose what to load again.");
+    layoutNote("");
+    showStart(afterEdit ? "The editor was restarted: your last edit was saved. Choose what to load again."
+                        : "The editor was restarted: choose what to load again.");
   }
 
   function renderStart(failure) {
@@ -451,12 +458,13 @@
 
   function breaking(n) { return arr(n.marks).some(function (m) { return isObj(m) && m.breaking; }) ? "⚠ " : ""; }
 
+  // The list keeps one row per table id across payloads (keyed like syncRows), so the button
+  // that has keyboard focus stays the same element; only its text and class are updated.
   function renderList() {
-    clear(ui.list);
     clear(ui.stubList);
-    var m = S.model, q = ui.filter.value.trim().toLowerCase(), stubs = 0;
-    if (!m) return;
-    arr(m.nodes).forEach(function (n) {
+    var m = S.model, q = ui.filter.value.trim().toLowerCase(), stubs = 0, items = [], seen = dict();
+    if (!ui.listRows) ui.listRows = dict();
+    arr(m ? m.nodes : []).forEach(function (n) {
       if (!isObj(n)) return;
       var name = str(n.name);
       if (n.kind === "stub") {
@@ -465,17 +473,24 @@
         return;
       }
       if (q && name.toLowerCase().indexOf(q) < 0) return;
-      var li = el("li");
-      var label = breaking(n) + prefix(n.status) + name + (n.kind === "view" ? " (view)" : "");
-      if (n.status === "removed") {
-        li.appendChild(el("span", "table-item removed", label + " (removed)"));
-      } else {
-        var id = n.id;
-        var b = button(label, function () { openTable(id); });
-        b.setAttribute("class", S.open && S.open.id === id ? "table-item open" : "table-item");
-        li.appendChild(b);
-      }
-      ui.list.appendChild(li);
+      var removed = n.status === "removed", key = (removed ? "removed\n" : "table\n") + str(n.id);
+      if (own(seen, key)) return;
+      seen[key] = true;
+      items.push({ id: key, node: n, removed: removed,
+                   label: breaking(n) + prefix(n.status) + name + (n.kind === "view" ? " (view)" : "") });
+    });
+    syncRows(ui.list, ui.listRows, items, function (key) {
+      var li = el("li"), id = key.slice(key.indexOf("\n") + 1), item = null;
+      if (key.indexOf("removed\n") === 0) item = el("span", "table-item removed");
+      else item = button("", function () { openTable(id); });
+      li.appendChild(item);
+      return { card: li, item: item, fields: [] };
+    });
+    items.forEach(function (x) {
+      var row = ui.listRows[x.id];
+      var text = x.removed ? x.label + " (removed)" : x.label;
+      if (row.item.textContent !== text) row.item.textContent = text;
+      if (!x.removed) row.item.setAttribute("class", S.open && S.open.id === x.node.id ? "table-item open" : "table-item");
     });
     ui.stubsTitle.textContent = "Outside the loaded scope (read only): " + stubs;
     show(ui.stubs, stubs > 0);
@@ -519,9 +534,12 @@
     Object.keys(positions || {}).forEach(function (id) { merged[id] = positions[id]; });
     S.saved[key] = merged;
     call("PUT", "/api/layout", { model: key, positions: merged }).then(function (r) {
+      layoutNote("");
       if (r.status !== 200) showError(errText(r.body) || "the layout could not be saved");
-    }, function () {}).catch(report);
+    }, function () { layoutNote("The layout could not be saved."); }).catch(report);
   }
+  // A small notice, not the error banner: the next save that reaches the server clears it.
+  function layoutNote(text) { ui.layoutNote.textContent = text; show(ui.layoutNote, !!text); }
   function report(e) { showError("The page hit an error: " + (e && e.message ? e.message : String(e))); }
 
   // ---- live updates -----------------------------------------------------------------------
@@ -569,7 +587,7 @@
         showError("");
         job.ok();
         S.diagramSeq++;  // newer than any diagram GET still on its way
-        if (isObj(r.body) && r.body.needs_scope) { restarted(); return; }
+        if (isObj(r.body) && r.body.needs_scope) { restarted(true); return; }
         applyPayload(r.body);
         refreshOpen();
         if (job.applied) job.applied();
