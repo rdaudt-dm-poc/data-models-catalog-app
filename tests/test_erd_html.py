@@ -63,9 +63,43 @@ def test_title_is_escaped():
     assert "<img" not in page
 
 
-def test_renderer_never_uses_inner_html():
-    for name in ("erd.js", "page.html", "erd.css"):
-        text = (erd_html.ASSETS / name).read_text(encoding="utf-8")
-        assert "innerHTML" not in text and "outerHTML" not in text
-        assert "insertAdjacentHTML" not in text and "document.write" not in text
-    assert "JSON.parse" in (erd_html.ASSETS / "erd.js").read_text(encoding="utf-8")
+def asset(name):
+    return (erd_html.ASSETS / name).read_text(encoding="utf-8")
+
+
+def test_data_block_contains_no_markup_or_line_separators():
+    raw = data_block(render_page(diagram()))
+
+    for ch in ("<", ">", "&", "\u2028", "\u2029"):
+        assert ch not in raw, repr(ch)
+
+
+def test_inlined_assets_cannot_close_or_open_elements():
+    for name in ("erd.js", "layout.js", "erd.css"):
+        text = asset(name).lower()
+        for needle in ("<script", "</script", "<!--", "</style"):
+            assert needle not in text, (name, needle)
+
+
+SINKS = [r"innerHTML", r"outerHTML", r"insertAdjacentHTML", r"document\s*\.\s*write", r"\beval\s*\(",
+         r"new\s+Function", r"\bFunction\s*\(", r"set(Timeout|Interval)\s*\(\s*[\"'`]",
+         r"setAttribute(NS)?\s*\(\s*[\"']\s*(href|src|style|on\w*)\s*[\"']",
+         r"\.(href|src|srcdoc|onclick|onerror|onload)\s*="]
+
+
+def test_renderer_uses_no_dangerous_sinks():
+    for name in ("erd.js", "layout.js", "page.html", "erd.css"):
+        text = asset(name)
+        for sink in SINKS:
+            assert not re.search(sink, text), (name, sink)
+    assert "JSON.parse" in asset("erd.js")
+
+
+def test_page_inlines_layout_and_renderer_in_one_script_and_sets_csp():
+    page = render_page(diagram())
+
+    assert "ErdLayout" in page and page.index("root.ErdLayout") < page.index('JSON.parse(document.getElementById')
+    assert page.count("<script") == 2
+    assert ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; "
+            "script-src 'unsafe-inline'; style-src 'unsafe-inline';\">") in page
+    assert "img-src" not in page

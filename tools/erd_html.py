@@ -23,7 +23,7 @@ def render_page(diagram: dict) -> str:
     values = {
         "TITLE": html.escape(str(diagram.get("title", "")), quote=True),
         "CSS": _asset("erd.css"),
-        "JS": _asset("erd.js"),
+        "JS": _asset("layout.js") + "\n" + _asset("erd.js"),
         "DATA": embed_json(diagram),
     }
     # One pass, so text inserted for one slot is never scanned for another slot.
