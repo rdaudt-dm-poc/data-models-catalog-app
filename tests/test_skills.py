@@ -79,12 +79,14 @@ def test_erd_editor_skill_runs_the_command_and_waits_for_the_url_line():
     for needed in ["python -m tools.erd_editor", "ERD editor:", "open-model-pr", "model/<short-topic>",
                    "background", "process id", "--no-browser", "--allow-large", "python -m tools.preview",
                    ".venv/Scripts/python", ".venv/bin/python", "outside the repository", "stdout", "stderr",
-                   "Start-Process -PassThru", "-RedirectStandardOutput", "$!", "taskkill /PID <pid> /T",
+                   "Start-Process -PassThru", "-RedirectStandardOutput", "$!", "taskkill /PID <pid> /T /F",
                    "kill <pid>", "Never stop a process by name", "Never stop a process you did not start",
                    "Do not retry", "remote request exists", "--depth 0", "positions"]:
         assert needed in text, needed
     assert text.index("model/<short-topic>") < text.index("python -m tools.erd_editor")
     assert "add `--depth" not in text
+    # without /F, taskkill only asks the editor to close, and it "can only be terminated forcefully"
+    assert all("/F" in line for line in text.splitlines() if "taskkill /PID" in line)
 
 
 def test_model_change_offers_the_editor():

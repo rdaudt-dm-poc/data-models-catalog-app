@@ -103,8 +103,9 @@ such a request. Continue with the existing flow:
 When the person is done, or asks, stop the editor you started. Use the process id
 you captured, not the background task id of your tool. On Windows the virtual
 environment's interpreter starts the real one as a child, so first check that the
-process id is still the one you started, then run `taskkill /PID <pid> /T`. On
-macOS and Linux run `kill <pid>`.
+process id is still the one you started, then run `taskkill /PID <pid> /T /F`
+(without `/F` Windows answers that the process "can only be terminated forcefully"
+and the editor keeps running). On macOS and Linux run `kill <pid>`.
 
 Never stop a process by name (`/IM python.exe`, `pkill python` or similar).
 Never stop a process you did not start.
