@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from conftest import git
+
 import tools.erd_scope as erd_scope
 from tools.erd_edit import EditError
 from tools.erd_scope import ScopeNeedsConfirmation
@@ -18,23 +20,6 @@ BUILD_ID = "sqlserver.aw2019.dbo.aw_build_version"
 SHIFT = f"{MODEL}/HumanResources.Shift.yaml"
 SHIFT_ID = "sqlserver.aw2019.human_resources.shift"
 WHOLE = {"model": MODEL, "whole_model": True, "depth": 1}
-
-
-def git(root, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
-                           "-c", "core.autocrlf=false", *args],
-                          cwd=root, check=True, capture_output=True, text=True).stdout.strip()
-
-
-@pytest.fixture
-def repo(tmp_path):
-    root = tmp_path / "repo"
-    root.mkdir()
-    shutil.copytree("tests/fixtures/models", root / "models")
-    git(root, "init", "-q", "-b", "main")
-    git(root, "add", "-A")
-    git(root, "commit", "-q", "-m", "models")
-    return root
 
 
 def column(name):
