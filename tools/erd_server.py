@@ -203,9 +203,14 @@ class _Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin is not None and origin != f"http://{host}":
             return self._refuse(403, "forbidden origin")
-        if (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site":
-            return self._refuse(403, "forbidden origin")
         path = urlsplit(self.path).path
+        if (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site":
+            # Only a top-level navigation to the page itself (a clicked link) may come from another site.
+            navigation = (method == "GET" and path == "/"
+                          and (self.headers.get("Sec-Fetch-Mode") or "").lower() == "navigate"
+                          and (self.headers.get("Sec-Fetch-Dest") or "").lower() == "document")
+            if not navigation:
+                return self._refuse(403, "forbidden origin")
         routes = self._routes()
         if path not in routes:
             return self._refuse(404, "not found")
@@ -233,7 +238,7 @@ class _Handler(BaseHTTPRequestHandler):
         if self.headers.get("Transfer-Encoding"):
             return self._refuse(400, "chunked bodies are not accepted")
         length = self.headers.get("Content-Length")
-        if length is None or not length.isdigit():
+        if length is None or not (length.isascii() and length.isdigit()):
             return self._refuse(411, "content length required")
         if len(length) > 7 or int(length) > MAX_BODY:
             return self._refuse(413, "request body too large")
@@ -343,10 +348,10 @@ class _Handler(BaseHTTPRequestHandler):
     def _events(self, _):
         server = self.server
         self.close_connection = True
+        seen = server.count()  # before the headers, so no announcement is missed
         self._headers(200, "text/event-stream", None, {"Connection": "close"})
         self.wfile.write(b":\n\n")
         self.wfile.flush()
-        seen = server.count()
         idle = 0.0
         while not server.stop.is_set():
             now = server.wait_change(seen, TICK)

@@ -435,6 +435,41 @@ def test_nan_and_infinity_in_a_body_are_400(shared):
         assert shared.call("PUT", "/api/layout", raw=raw)[0].status == 400
 
 
+NAV = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"}
+
+
+def test_cross_site_top_level_navigation_to_the_page_is_allowed(shared):
+    resp, body = shared.call("GET", "/", headers=NAV)
+    assert resp.status == 200 and body.decode() == PAGE
+    assert resp.getheader("X-Frame-Options") == "DENY"
+
+
+def test_other_cross_site_requests_are_403(shared):
+    assert shared.call("GET", "/", headers={**NAV, "Sec-Fetch-Dest": "iframe"})[0].status == 403
+    for dest in ("frame", "embed", "object", "image", "script", "empty"):
+        assert shared.call("GET", "/", headers={**NAV, "Sec-Fetch-Dest": dest})[0].status == 403, dest
+    for mode in ("cors", "no-cors", "same-origin", "websocket"):
+        assert shared.call("GET", "/", headers={**NAV, "Sec-Fetch-Mode": mode})[0].status == 403, mode
+    for path in ("/api/diagram", "/api/events", "/api/table", "/api/models", "/other"):
+        assert shared.call("GET", path, headers=NAV)[0].status == 403, path
+    assert shared.call("POST", "/api/edit", {}, headers={"Sec-Fetch-Site": "cross-site"})[0].status == 403
+    assert shared.call("POST", "/", {}, headers=NAV)[0].status == 403
+    resp, _ = shared.call("GET", "/", headers={**NAV, "Origin": "http://evil.example.com"})
+    assert resp.status == 403
+
+
+def test_same_site_and_missing_fetch_headers_behave_as_before(shared):
+    for value in ("same-origin", "same-site", "none"):
+        assert shared.call("GET", "/", headers={"Sec-Fetch-Site": value})[0].status == 200
+    assert shared.call("GET", "/")[0].status == 200
+
+
+def test_non_ascii_digit_content_length_is_411(shared):
+    data = _raw(shared, f"POST /api/edit HTTP/1.1\r\nHost: 127.0.0.1:{shared.port}\r\n"
+                        "Content-Type: application/json\r\nContent-Length: ²\r\n\r\n".encode("latin-1"))
+    assert data.startswith(b"HTTP/1.1 411")
+
+
 def test_serve_announces_url_then_serves_scoped_and_closes(repo, monkeypatch):
     from tools.erd_server import serve
     session = Session(repo)
