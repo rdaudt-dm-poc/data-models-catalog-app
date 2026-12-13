@@ -14,6 +14,7 @@ import threading
 
 import yaml
 
+from tools import yamlio
 from tools.layout import MANIFEST, file_stem, is_manifest, model_dir, platform_of, table_files
 from tools.platforms import load_platforms
 from tools.validate import model_errors
@@ -49,7 +50,7 @@ def _snake(text: str) -> str:
 
 def _load(text: str):
     try:
-        return yaml.safe_load(text)
+        return yamlio.load(text)
     except yaml.YAMLError:
         return None
 
@@ -471,7 +472,7 @@ def _set_table_yaml(m: _Folder, edit: dict) -> None:
     if not isinstance(text, str):
         raise EditError("set_table_yaml: text must be a string")
     try:
-        data = yaml.safe_load(text)
+        data = yamlio.load(text)
     except yaml.YAMLError as error:
         raise EditError(f"the YAML does not parse: {str(error)[:300]}") from None
     if not isinstance(data, dict):
