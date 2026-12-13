@@ -11,6 +11,9 @@ document. The `erd-preview` workflow, the PR comment as posted, Pages publishing
 cleanup on close and the fork rule are the planned design: the workflow is not merged
 in the models repository yet, so none of that has run.
 
+To change tables and relationships on the diagram instead of only looking, see
+`docs/erd-editor.md`.
+
 The viewer is read-only. It reads the model YAML, each `model.yaml` and
 `lineage/lineage.json`, and nothing else. It never blocks a pull request.
 
