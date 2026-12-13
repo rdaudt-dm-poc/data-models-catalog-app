@@ -579,3 +579,9 @@ def test_viewer_page_unchanged():
     assert meta == ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
                     "form-action 'none'; base-uri 'none';")
     assert "connect-src" not in page
+
+
+def test_embed_json_refuses_nan_and_infinity_rather_than_writing_invalid_json():
+    for value in (float("inf"), float("-inf"), float("nan")):
+        with pytest.raises(ValueError):
+            erd_html.embed_json({"x": [value, 0]})

@@ -143,6 +143,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         for name, value in (extra or {}).items():
             self.send_header(name, value)
         self.end_headers()
@@ -182,6 +183,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _handle(self, method: str) -> None:
         self.sent = False
+        self.drained = False  # True once the request body was read
         try:
             self._dispatch(method)
         except (ConnectionError, TimeoutError, socket.timeout, _Quiet):
@@ -225,10 +227,30 @@ class _Handler(BaseHTTPRequestHandler):
         allowed[method](body)
 
     def _refuse(self, status: int, message: str, extra: dict | None = None) -> None:
+        """Answer and close. A body of at most MAX_BODY is read first: closing a socket with
+        unread data makes Windows send a reset, which can discard the answer at the client."""
         self.close_connection = True
+        self._drain()
         body = embed_json({"error": message}).encode("ascii")
         self._headers(status, "application/json; charset=utf-8", len(body), {**(extra or {}), "Connection": "close"})
         self.wfile.write(body)
+        self.wfile.flush()
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+
+    def _drain(self) -> None:
+        if self.drained or self.headers.get("Transfer-Encoding"):
+            return
+        self.drained = True
+        length = self.headers.get("Content-Length")
+        if not length or not (length.isascii() and length.isdigit()) or len(length) > 7 or int(length) > MAX_BODY:
+            return  # nothing to read, or too much: the 413 answer is sent without reading it
+        try:
+            self.rfile.read(int(length))
+        except (OSError, ValueError):
+            pass
 
     def _read_json(self):
         """The parsed JSON object of a POST/PUT body, or None after an error response was sent."""
@@ -242,6 +264,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._refuse(411, "content length required")
         if len(length) > 7 or int(length) > MAX_BODY:
             return self._refuse(413, "request body too large")
+        self.drained = True
         try:
             data = self.rfile.read(int(length))
         except (socket.timeout, TimeoutError):
@@ -324,6 +347,8 @@ class _Handler(BaseHTTPRequestHandler):
             self.server.session.edit(edit)
         except EditError as error:
             return self._fail(422, str(error))
+        except ValueError as error:  # e.g. a character the file system refuses; nothing was left written
+            return self._fail(422, f"the edit could not be applied: {str(error)[:200]}")
         except OSError:
             self.server.announce()  # a multi-file edit may have written something before failing
             return self._fail(500, WRITE_FAILED)

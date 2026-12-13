@@ -178,6 +178,44 @@ def test_layout_round_trip_drops_unknown_ids_and_survives_corrupt_file(repo):
     assert s.layout_get() == {MODEL: {BUILD_ID: [3, 4]}}
 
 
+def test_layout_ignores_infinite_and_huge_points_and_stays_valid_json(repo):
+    s = Session(repo)
+    s.layout_put(MODEL, {BUILD_ID: [float("inf"), 0], SHIFT_ID: [float("nan"), 1], "x": [10 ** 400, 2]})
+    json.loads(layout_path(repo).read_text(encoding="utf-8"), parse_constant=lambda c: 1 / 0)
+    layout_path(repo).write_text(json.dumps({MODEL: {BUILD_ID: [float("inf"), 0], SHIFT_ID: [1, 2]}}),
+                                 encoding="utf-8")
+    assert s.layout_get() == {MODEL: {SHIFT_ID: [1, 2]}}
+
+
+def test_a_deeply_nested_layout_file_is_unreadable_not_an_error(repo):
+    s = Session(repo)
+    layout_path(repo).write_text("[" * 100000 + "]" * 100000, encoding="utf-8")
+    assert s.layout_get() == {}
+    s.set_scope(WHOLE)
+    assert any("positions could not be read" in n for n in s.diagram()["notes"])
+    s.layout_put(MODEL, {BUILD_ID: [1, 2]})
+    assert s.layout_get() == {MODEL: {BUILD_ID: [1, 2]}}
+
+
+def test_layout_put_for_an_unknown_model_is_refused(repo):
+    with pytest.raises(ValueError):
+        Session(repo).layout_put("models/nope/nope", {})
+    assert not layout_path(repo).exists()
+
+
+def test_layout_outside_a_git_clone_stays_in_memory_and_creates_no_git_folder(tmp_path):
+    root = tmp_path / "plain"
+    root.mkdir()
+    shutil.copytree("tests/fixtures/models", root / "models")
+    s = Session(root)
+    s.layout_put(MODEL, {BUILD_ID: [10, 20]})
+    assert s.layout_get() == {MODEL: {BUILD_ID: [10, 20]}}
+    assert not (root / ".git").exists()
+    assert Session(root).layout_get() == {}
+    s.set_scope(WHOLE)
+    assert any("kept only while the editor is open" in n for n in s.diagram()["notes"])
+
+
 def test_layout_file_is_inside_git_dir(repo):
     s = Session(repo)
     s.layout_put(MODEL, {BUILD_ID: [10, 20]})
@@ -505,6 +543,58 @@ def test_deleting_one_of_several_scoped_tables_keeps_the_others(repo):
     assert "problem" not in after
     assert sorted(n["name"] for m in after["models"] for n in m["nodes"] if n["kind"] != "stub") == [
         "HumanResources.Department", "HumanResources.Shift"]
+
+
+def test_add_with_a_name_that_cannot_be_a_file_name_leaves_the_tree_untouched(repo):
+    before = snapshot(repo)
+    for name in ("a:b", "a*b", "a|b", "a\x00b"):
+        with pytest.raises(EditError):
+            Session(repo).edit({**WIDGET_ADD, "name": name, "area": "HumanResources"})
+    assert snapshot(repo) == before and git(repo, "status", "--porcelain") == ""
+
+
+def test_a_failed_delete_during_a_rename_restores_every_file(repo, monkeypatch):
+    before = snapshot(repo)
+    real = Path.unlink
+
+    def broken(self, *args, **kwargs):
+        if self == repo / SHIFT:
+            raise PermissionError("file is open in another program")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", broken)
+    with pytest.raises(OSError):
+        Session(repo).edit({"op": "set_table", "id": SHIFT_ID, "fields": {"name": "ShiftX"}})
+    monkeypatch.undo()
+    assert snapshot(repo) == before and git(repo, "status", "--porcelain") == ""
+
+
+def test_a_failed_second_write_restores_the_first(repo, monkeypatch):
+    import os
+    before = snapshot(repo)
+    real, calls = os.replace, []
+
+    def second_fails(*args):
+        calls.append(args)
+        if len(calls) == 2:
+            raise ValueError("embedded null byte")
+        return real(*args)
+
+    monkeypatch.setattr(os, "replace", second_fails)
+    with pytest.raises(ValueError):
+        Session(repo).edit({**WIDGET_ADD, "area": "HumanResources"})
+    monkeypatch.undo()
+    assert snapshot(repo) == before and git(repo, "status", "--porcelain") == ""
+
+
+def test_session_never_deletes_the_file_it_just_wrote_under_another_letter_case(repo, monkeypatch):
+    import tools.erd_session as module
+    old = repo / SHIFT
+    lower = f"{MODEL}/HumanResources.shift.yaml"
+    text = old.read_text(encoding="utf-8")
+    monkeypatch.setattr(module, "apply_edit", lambda files, edit: {lower: text, SHIFT: None})
+    Session(repo).edit({"op": "set_table", "id": SHIFT_ID, "fields": {}})
+    assert (repo / lower).exists()
 
 
 def test_renaming_a_scoped_table_is_not_a_deletion(repo):

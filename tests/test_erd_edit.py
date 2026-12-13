@@ -369,3 +369,48 @@ def test_add_table_with_empty_owner_reports_only_the_owner_problem():
     with pytest.raises(EditError) as raised:
         apply_edit(files(), edit)
     assert "owner" in str(raised.value) and "subject area" not in str(raised.value)
+
+
+def _add_named(name, schema="HumanResources", **extra):
+    return {"op": "add_table", "model": MODEL, "schema": schema, "name": name, "kind": "table",
+            "description": "A widget.", "owner": "hr", "columns": [column("WidgetID", type="int", pk=True)],
+            "primary": ["WidgetID"], **extra}
+
+
+def test_add_table_whose_file_differs_only_in_letter_case_is_refused():
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), _add_named("department"))
+    assert "different letter case" in str(raised.value)
+
+
+def test_case_only_rename_is_refused_with_two_steps_advice():
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), {"op": "set_table", "id": SHIFT, "fields": {"name": "shift"}})
+    assert "two steps" in str(raised.value)
+
+
+def test_rename_onto_another_tables_file_name_in_a_different_case_is_refused():
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), {"op": "set_table", "id": SHIFT, "fields": {"name": "department"}})
+    assert "different letter case" in str(raised.value)
+
+
+@pytest.mark.parametrize("name", ["a:b", "a*b", "a|b", "a?b", 'a"b', "a<b", "a>b", "a\x00b", "a\tb",
+                                  "Widget.", "Widget ", "x" * 200])
+def test_names_that_cannot_be_file_names_are_refused(name):
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), _add_named(name, area="HumanResources"))
+    assert "cannot be used in a file name" in str(raised.value)
+
+
+@pytest.mark.parametrize("schema", ["CON", "nul", "Com1", "lpt9", "aux", "PRN"])
+def test_windows_device_names_are_refused_as_file_names(schema):
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), _add_named("Widget", schema=schema))
+    assert "cannot be used in a file name" in str(raised.value)
+
+
+def test_a_rename_to_a_name_that_cannot_be_a_file_name_is_refused():
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), {"op": "set_table", "id": SHIFT, "fields": {"name": "Shift:2"}})
+    assert "cannot be used in a file name" in str(raised.value)

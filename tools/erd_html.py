@@ -33,7 +33,7 @@ def _asset(name: str) -> str:
 
 def embed_json(diagram: dict) -> str:
     """JSON safe inside a script element: no raw <, > or & and no line separators."""
-    text = json.dumps(diagram, ensure_ascii=True)
+    text = json.dumps(diagram, ensure_ascii=True, allow_nan=False)  # NaN and Infinity are not JSON
     return re.sub("[<>&\u2028\u2029]", lambda m: _ESCAPES[m.group()], text)
 
 

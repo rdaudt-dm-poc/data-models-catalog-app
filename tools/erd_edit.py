@@ -92,10 +92,31 @@ def _set_logical(data: dict, after: str, name) -> None:
         data.pop("logical", None)
 
 
+MAX_STEM = 150  # longest file name (without .yaml) an edit may create
+_NOT_IN_FILE_NAMES = set('/\\<>:"|?*')
+_DEVICE_NAMES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
 def _safe_stem(stem: str) -> str:
-    if any(c in stem for c in "/\\") or stem.startswith(".") or not stem.strip():
+    """The stem, when every common file system (Windows included) accepts it as a file name."""
+    if (not stem.strip() or stem.startswith(".") or stem.endswith((".", " ")) or len(stem) > MAX_STEM
+            or any(c in _NOT_IN_FILE_NAMES or ord(c) < 32 or ord(c) == 127 for c in stem)
+            or stem.split(".")[0].strip().upper() in _DEVICE_NAMES):
         raise EditError(f"{stem!r} cannot be used in a file name")
     return stem
+
+
+def _refuse_case_clash(m: "_Folder", new: str, own: str | None = None) -> None:
+    """Refuse a new file path that only the letter case tells apart from another file of the folder.
+
+    On Windows and macOS the two are the same file: writing one would overwrite the other.
+    """
+    if own is not None and new.casefold() == own.casefold():
+        raise EditError(f"{own} and {new} differ only in letter case: change the letter case in two steps "
+                        "(rename the table to another name first, then to the new letter case)")
+    for path in m.before:
+        if path != own and path.casefold() == new.casefold():
+            raise EditError(f"a table file with the same name in a different letter case already exists: {path}")
 
 
 class _Folder:
@@ -385,6 +406,7 @@ def _add_table(m: _Folder, edit: dict) -> None:
     path = f"{m.folder}/{_safe_stem(file_stem(m.platform_def(), table))}.yaml"
     if path in m.before:
         raise EditError(f"{path} already exists")
+    _refuse_case_clash(m, path)
     m.data[path] = table
     m.added = ident
     area = edit.get("area")
@@ -426,6 +448,7 @@ def _set_table(m: _Folder, edit: dict) -> None:
         if new != path:
             if new in m.before:
                 raise EditError(f"{new} already exists")
+            _refuse_case_clash(m, new, own=path)
             m.data[new] = m.data.pop(path)
             m.moved[new] = m.moved.pop(path, path)
 

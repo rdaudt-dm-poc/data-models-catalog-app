@@ -403,6 +403,50 @@ def test_clickjacking_headers_on_every_response(shared):
         resp, _ = shared.call("GET", path)
         assert resp.getheader("X-Frame-Options") == "DENY"
         assert resp.getheader("Content-Security-Policy") == "frame-ancestors 'none'"
+        assert resp.getheader("Cross-Origin-Opener-Policy") == "same-origin"
+
+
+def test_add_table_with_a_nul_in_the_name_is_a_plain_422_and_writes_nothing(live):
+    client, repo = live
+    before = git(repo, "status", "--porcelain")
+    edit = {"op": "add_table", "model": MODEL, "schema": "HumanResources", "name": "a\x00b", "kind": "table",
+            "description": "d", "owner": "o", "columns": [column("ID")], "primary": [], "area": "HumanResources"}
+    status, payload = client.json("POST", "/api/edit", edit)
+    assert status == 422 and "cannot be used in a file name" in payload["error"]
+    assert git(repo, "status", "--porcelain") == before == ""
+
+
+class Invalid(Session):
+    def edit(self, edit):
+        raise ValueError("embedded null byte")
+
+
+def test_a_value_error_from_an_edit_is_422_not_500(repo):
+    server, thread = start(Session(repo))
+    server.session = Invalid(repo)
+    try:
+        status, payload = Client(server).json("POST", "/api/edit", add(BUILD_ID, "X"))
+        assert status == 422 and payload["error"] == "the edit could not be applied: embedded null byte"
+    finally:
+        stop(server, thread)
+
+
+def test_refused_requests_with_a_body_always_get_their_answer(shared):
+    body = b"{" + b" " * 2048 + b"}"
+    for _ in range(50):
+        resp, _ = shared.call("POST", "/api/table?id=x", raw=body)
+        assert resp.status == 405
+
+
+def test_layout_put_for_an_unknown_model_or_infinite_point_is_refused(live):
+    client, _ = live
+    status, payload = client.json("PUT", "/api/layout", {"model": "models/nope/nope", "positions": {}})
+    assert status == 422
+    resp, payload = client.call("PUT", "/api/layout", raw=b'{"model": "' + MODEL.encode()
+                                + b'", "positions": {"' + BUILD_ID.encode() + b'": [1e999, 0]}}')
+    assert resp.status == 200
+    status, payload = client.json("GET", "/api/layout")
+    assert status == 200 and payload == {"layout": {}}
 
 
 def test_cross_site_fetch_is_403_but_same_origin_is_fine(shared):

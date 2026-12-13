@@ -2,7 +2,8 @@
 
 A Session holds the base side of the diagram (the fork point from main, read once),
 reads the working files on demand, applies edits to disk, and keeps the layout the
-user drew in a file inside the git directory. Methods are safe to call from several
+user drew in a file inside the git directory (only in memory when the root is not a
+git clone). An edit that fails part-way puts back every file it touched. Methods are safe to call from several
 threads; poll() is meant for one background thread.
 """
 
@@ -35,6 +36,8 @@ TEMP_PREFIX = ".erd-"
 SCOPE_EMPTIED = ("No tables match the chosen scope any more (the table you deleted was the only one). "
                  "Change the scope to see other tables.")
 UNREADABLE = "\0unreadable\0"  # stands in for the text of a file that could not be read
+IN_MEMORY = "Table positions are kept only while the editor is open: the models folder is not a git clone."
+LAYOUT_UNREADABLE = "The saved table positions could not be read (the file is nested too deeply): they start afresh."
 
 
 def _git(root: Path, *args: str) -> str | None:
@@ -138,6 +141,9 @@ class Session:
         self._models: tuple[str, list[dict]] | None = None
         self._deleted: set[str] = set()  # lower-case schema.name of tables this session deleted
         self._known: dict[str, dict] = {}  # model key -> last entry read cleanly
+        self._memory_layout: dict | None = None  # the layout, when there is no git directory to keep it in
+        if _git(self.root, "rev-parse", "--git-dir") is None:
+            self._layout_path()  # says so in the notes from the start
 
     # -- base ---------------------------------------------------------------
 
@@ -243,6 +249,13 @@ class Session:
                              title=(scope.model if scope else "") or "", scope=scope)
 
     def diagram(self) -> dict:
+        """The diagram of the scope, with the session's own notes (base, layout) after the diagram's."""
+        diagram = self._diagram()
+        with self._lock:
+            extra = [n for n in self.notes if n not in (diagram.get("notes") or [])]
+        return {**diagram, "notes": [*(diagram.get("notes") or []), *extra]} if extra else diagram
+
+    def _diagram(self) -> dict:
         files, failure = self._try_read()
         digest = _digest(files) if files is not None else ""
         with self._lock:
@@ -349,21 +362,28 @@ class Session:
             made = [text for path, text in result.items() if text is not None and path not in files]
             crlf_removed = any("\r\n" in self._raw(p) for p, t in result.items() if t is None)
             changed = []
-            # Writes first, then deletes. A multi-file edit is not atomic across files:
-            # a failure part-way leaves the files already written in place.
-            for path, text in sorted(result.items(), key=lambda item: item[1] is None):
-                target = self.root / path
-                if text is None:
-                    if target.exists():
-                        target.unlink()
-                    files.pop(path, None)
-                else:
-                    raw = self._raw(path)
-                    crlf = "\r\n" in raw if raw else crlf_removed
-                    data = _lf(text)
-                    self._write(target, (data.replace("\n", "\r\n") if crlf else data).encode("utf-8"))
-                    files[path] = data
-                changed.append(path)
+            saved = self._snapshot(result)  # before anything is written
+            written: list[Path] = []
+            # Writes first, then deletes. When any of them fails, every path of the edit is put
+            # back as it was, so the tree never holds half an edit.
+            try:
+                for path, text in sorted(result.items(), key=lambda item: item[1] is None):
+                    target = self.root / path
+                    if text is None:
+                        if target.exists() and not self._just_written(target, written):
+                            target.unlink()
+                        files.pop(path, None)
+                    else:
+                        raw = self._raw(path)
+                        crlf = "\r\n" in raw if raw else crlf_removed
+                        data = _lf(text)
+                        self._write(target, (data.replace("\n", "\r\n") if crlf else data).encode("utf-8"))
+                        written.append(target)
+                        files[path] = data
+                    changed.append(path)
+            except BaseException:
+                self._restore(saved)
+                raise
             self._seen = files
             for text in made:  # a table created again is no longer deleted
                 self._note_created(text)
@@ -372,6 +392,42 @@ class Session:
             if self._problems.get(before) == []:  # apply_edit refuses a folder that gains problems
                 self._remember(_digest(files), [])
             return {"changed": sorted(changed)}
+
+    def _snapshot(self, result: dict) -> dict[Path, bytes | None]:
+        """The bytes of every path the edit touches (None: absent). Raises before anything is written."""
+        saved: dict[Path, bytes | None] = {}
+        for path in result:
+            target = self.root / path
+            try:
+                saved[target] = target.read_bytes()
+            except FileNotFoundError:
+                saved[target] = None
+        return saved
+
+    def _restore(self, saved: dict[Path, bytes | None]) -> None:
+        """Put every path back as the snapshot has it; best effort, it never raises."""
+        for target, data in saved.items():
+            try:
+                if data is None:
+                    if target.exists():
+                        os.unlink(target)
+                else:
+                    self._write(target, data)
+            except Exception:
+                pass
+
+    @staticmethod
+    def _just_written(target: Path, written: list[Path]) -> bool:
+        """True when target is a file this edit just wrote, maybe under another letter case."""
+        for done in written:
+            if str(done).casefold() == str(target).casefold():
+                return True
+            try:
+                if os.path.samefile(done, target):
+                    return True
+            except (OSError, ValueError):
+                pass
+        return False
 
     @staticmethod
     def _table_name(text: str | None) -> str | None:
@@ -439,15 +495,34 @@ class Session:
 
     # -- layout -------------------------------------------------------------
 
-    def _layout_path(self) -> Path:
-        named = _git(self.root, "rev-parse", "--git-path", LAYOUT_FILE) or f".git/{LAYOUT_FILE}"
+    def _note(self, text: str) -> None:
+        with self._lock:
+            if text not in self.notes:
+                self.notes.append(text)
+
+    def _layout_path(self) -> Path | None:
+        """The layout file inside the git directory; None when the root is not a git clone."""
+        named = None if self._memory_layout is not None else _git(self.root, "rev-parse", "--git-path", LAYOUT_FILE)
+        if not named:
+            with self._lock:
+                if self._memory_layout is None:
+                    self._memory_layout = {}
+            self._note(IN_MEMORY)
+            return None
         path = Path(named)
         return path if path.is_absolute() else self.root / path
 
     def _layout_raw(self) -> dict:
+        path = self._layout_path()
+        if path is None:
+            with self._lock:
+                return dict(self._memory_layout or {})
         try:
-            data = json.loads(self._layout_path().read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
+            return {}
+        except RecursionError:
+            self._note(LAYOUT_UNREADABLE)
             return {}
         return data if isinstance(data, dict) else {}
 
@@ -469,15 +544,22 @@ class Session:
     def layout_put(self, model: str, positions: dict) -> None:
         if not isinstance(positions, dict):
             raise ValueError("positions must be a mapping of table id to [x, y]")
+        files, _ = self._try_read()
+        if files is not None and model not in {model_dir(p) for p in files}:
+            raise ValueError(f"no model {str(model)[:200]}")
         clean = {str(i): list(p) for i, p in positions.items() if _point(p)}
         with self._lock:
             stored = self._layout_raw()
             stored[model] = clean
             path = self._layout_path()
-            self._write(path, json.dumps(stored, sort_keys=True).encode("utf-8"))
+            if path is None:
+                self._memory_layout = stored
+                return
+            self._write(path, json.dumps(stored, sort_keys=True, allow_nan=False).encode("utf-8"))
 
 
 MAX_DEPTH = 200
+MAX_COORD = 1e9  # a stored position is finite and within this many pixels of the origin
 
 
 def _plain(value, _stack=(), _depth=0):
@@ -509,7 +591,8 @@ def _plain(value, _stack=(), _depth=0):
 
 def _point(value) -> bool:
     return (isinstance(value, (list, tuple)) and len(value) == 2
-            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value))
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                    and (isinstance(v, int) or math.isfinite(v)) and -MAX_COORD <= v <= MAX_COORD for v in value))
 
 
 def load_models_safe(files: dict[str, str]) -> dict[str, dict]:
