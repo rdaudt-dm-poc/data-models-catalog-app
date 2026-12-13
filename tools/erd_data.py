@@ -87,6 +87,17 @@ def _marks(changes: list) -> list[dict]:
             for c in changes]
 
 
+def expand(seed: set[str], edges: list[dict], depth: int) -> set[str]:
+    """The seed plus `depth` hops of neighbours, following edges in both directions."""
+    reached = set(seed)
+    for _ in range(depth):
+        step = {o for e in edges for a, b in ((e["from"], e["to"]), (e["to"], e["from"])) if a in reached for o in (b,)}
+        if step <= reached:
+            break
+        reached |= step
+    return reached
+
+
 def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> dict:
     by_object: dict[str, list] = {}
     # classify wants {path: model}; only the ids matter here, so the keys are placeholders.
@@ -112,11 +123,19 @@ def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> 
     for e in edges:
         if e["status"] != "unchanged":
             changed += [i for i in (e["from"], e["to"]) if i not in changed]
+    known = {n["id"] for n in nodes}
+    index = [{"id": n["id"], "name": n["name"], "area": area_of.get(n["id"], "")} for n in nodes]
+    for e in edges:  # a target in another model, or nowhere, is drawn as a stub
+        if e["to"] not in known:
+            known.add(e["to"])
+            nodes.append({"id": e["to"], "name": e["to"], "schema": "", "kind": "stub", "status": "unchanged",
+                          "columns": [], "marks": [], "impact": []})
+    default = expand(set(changed), edges, 1)
     return {"key": key, "areas": areas, "nodes": nodes, "edges": edges,
             "changed": changed,
-            "default": [],
-            "index": [{"id": n["id"], "name": n["name"], "area": area_of.get(n["id"], "")} for n in nodes],
-            "scope": {"description": "", "loaded": len(nodes), "total": len(nodes)}}
+            "default": [n["id"] for n in nodes if n["id"] in default],
+            "index": index,
+            "scope": {"description": "", "loaded": len(index), "total": len(index)}}
 
 
 def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
@@ -127,3 +146,4 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
     models = [_build_model(k, base.get(k, {}), head.get(k, {}),
                            head_manifests.get(k) or base_manifests.get(k) or {}) for k in keys]
     return {"version": VERSION, "title": title, "notes": [], "models": models}
+

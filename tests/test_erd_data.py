@@ -1,6 +1,6 @@
 import yaml
 
-from tools.erd_data import build_diagram
+from tools.erd_data import build_diagram, expand
 
 
 def column(name, ident):
@@ -234,3 +234,86 @@ def test_edge_status_changed_when_target_or_cardinality_differs():
         head = files(table("Order", relationships=[_rel(**change)]), table("Customer"), table("Other"))
         (edge,) = build_diagram(base, head)["models"][0]["edges"]
         assert edge["status"] == "changed"
+
+
+def _chain(*names):
+    rels = {n: [{"id": f"r.{n}", "to": f"aw.{m.lower()}", "columns": {"ID": "ID"}, "cardinality": "many-to-one"}]
+            for n, m in zip(names, names[1:])}
+    return [table(n, relationships=rels.get(n, [])) for n in names]
+
+
+def test_default_is_changed_plus_one_hop():
+    base = files(*_chain("A", "B", "C", "D"))
+    head = files(*_chain("A", "B", "C", "D"))
+    head["models/sqlserver/AW/S.B.yaml"] = yaml.safe_dump(with_column(
+        table("B", relationships=[{"id": "r.B", "to": "aw.c", "columns": {"ID": "ID"}, "cardinality": "many-to-one"}]),
+        "aw.b.id", type="bigint"))
+
+    model = build_diagram(base, head)["models"][0]
+
+    assert set(model["default"]) == {"aw.a", "aw.b", "aw.c"}
+
+
+def test_view_is_a_neighbour_through_depends_on():
+    base = files(table("Order"), table("vOrder", kind="view", depends_on=["aw.order"]))
+    head = files(with_column(table("Order"), "aw.order.id", type="bigint"),
+                 table("vOrder", kind="view", depends_on=["aw.order"]))
+
+    assert set(build_diagram(base, head)["models"][0]["default"]) == {"aw.order", "aw.vorder"}
+
+
+def test_large_model_default_stays_small():
+    tables = [table(f"T{i}") for i in range(300)]
+    tables[1] = table("T1", relationships=[_rel(id="r.a", to="aw.t0"), _rel(id="r.b", to="aw.t2")])
+    base = files(*tables)
+    tables[1] = with_column(tables[1], "aw.t1.id", type="bigint")
+    model = build_diagram(base, files(*tables))["models"][0]
+
+    assert len(model["default"]) <= 3 and len(model["nodes"]) == 300
+
+
+def test_cross_model_reference_adds_stub_in_referencing_model():
+    rel = _rel(to="dw.customer")
+    head = {**files(table("Order", relationships=[rel]), model="AW"),
+            **files({**table("Customer"), "id": "dw.customer"}, model="DW")}
+
+    d = build_diagram(head, head)
+    aw = next(m for m in d["models"] if m["key"] == "models/sqlserver/AW")
+    stub = next(n for n in aw["nodes"] if n["id"] == "dw.customer")
+
+    assert (stub["kind"], stub["columns"], stub["name"]) == ("stub", [], "dw.customer")
+    assert [e["to"] for e in aw["edges"]] == ["dw.customer"]
+    assert [n["id"] for n in next(m for m in d["models"] if m["key"] == "models/sqlserver/DW")["nodes"]] == ["dw.customer"]
+
+
+def test_missing_target_becomes_stub_not_error():
+    head = files(table("Order", relationships=[_rel(to="nowhere.x")]))
+
+    model = build_diagram(head, head)["models"][0]
+
+    assert {n["id"]: n["kind"] for n in model["nodes"]} == {"aw.order": "table", "nowhere.x": "stub"}
+
+
+def test_self_reference_and_two_table_cycle_are_kept():
+    head = files(table("Emp", relationships=[_rel(id="r.self", to="aw.emp")]),
+                 table("A", relationships=[_rel(id="r.ab", to="aw.b")]),
+                 table("B", relationships=[_rel(id="r.ba", to="aw.a")]))
+
+    model = build_diagram(head, head)["models"][0]
+
+    assert {(e["from"], e["to"]) for e in model["edges"]} == {("aw.emp", "aw.emp"), ("aw.a", "aw.b"), ("aw.b", "aw.a")}
+    assert all(n["kind"] != "stub" for n in model["nodes"])
+
+
+def test_expand_depth_zero_returns_the_seed_and_depth_two_reaches_two_hops():
+    edges = [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}, {"from": "c", "to": "d"}]
+
+    assert expand({"a"}, edges, 0) == {"a"}
+    assert expand({"a"}, edges, 2) == {"a", "b", "c"}
+    assert expand({"d", "ghost"}, edges, 1) == {"d", "c", "ghost"}
+
+
+def test_no_changes_means_empty_default():
+    head = files(*_chain("A", "B"))
+
+    assert build_diagram(head, head)["models"][0]["default"] == []
