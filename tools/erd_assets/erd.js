@@ -38,7 +38,6 @@
   function svgEl(tag, attrs, text) { return make(tag, attrs, text, true); }
   function div(cls, text) { return make("div", { "class": cls }, text); }
   function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
-  function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function model() { return diagram.models[state.mi]; }
   function nodeById(id) { return state.byId[id]; }
 

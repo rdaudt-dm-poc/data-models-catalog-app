@@ -7,7 +7,7 @@ fills what the head lacks, so removed items stay as ghosts (status "removed").
 
 from tools.diff_classify import BREAKING, classify
 from tools.impact import assess
-from tools.erd_scope import Scope, ScopeEmpty, check_depth, check_size, describe, matches_model, resolve
+from tools.erd_scope import Scope, ScopeEmpty, check_depth, check_size, describe, expand, matches_model, resolve
 from tools.layout import load_manifests, load_models, model_dir
 
 VERSION = 1
@@ -87,22 +87,6 @@ def _edges(base_objs: dict, head_objs: dict) -> list[dict]:
 def _marks(changes: list) -> list[dict]:
     return [{"kind": c.kind, "element": c.element, "detail": c.detail, "breaking": c.kind in BREAKING}
             for c in changes]
-
-
-def expand(seed: set[str], edges: list[dict], depth: int) -> set[str]:
-    """The seed plus `depth` hops of neighbours, following edges in both directions."""
-    reached = set(seed)
-    for _ in range(depth):
-        step = set()
-        for e in edges:
-            if e["from"] in reached:
-                step.add(e["to"])
-            if e["to"] in reached:
-                step.add(e["from"])
-        if step <= reached:
-            break
-        reached |= step
-    return reached
 
 
 def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> dict:

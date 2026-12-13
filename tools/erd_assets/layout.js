@@ -154,19 +154,12 @@
   }
 
   // Ids of the nodes to draw, in the model's order. scope: changed | neighbours | all.
+  // "neighbours" is the model's own default set (changed + 1 hop, computed once in the data).
   function visible(model, scope) {
     var nodes = model.nodes || [];
     if (scope === "all") return nodes.map(function (n) { return n.id; });
     var keep = dict();
-    (model.changed || []).forEach(function (id) { keep[id] = true; });
-    if (scope !== "changed") {
-      var hop = dict();
-      (model.edges || []).forEach(function (e) {
-        if (keep[e.from]) hop[e.to] = true;
-        if (keep[e.to]) hop[e.from] = true;
-      });
-      Object.keys(hop).forEach(function (id) { keep[id] = true; });
-    }
+    (scope === "changed" || !model.default ? model.changed || [] : model.default).forEach(function (id) { keep[id] = true; });
     return nodes.filter(function (n) { return keep[n.id]; }).map(function (n) { return n.id; });
   }
 
@@ -189,7 +182,7 @@
     return { changed: any, neighbours: any, all: true };
   }
 
-  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function fmt(n) { return Number.isFinite(n) ? n.toLocaleString("en-US") : "?"; }
 
   // Banner: loaded tables exclude stubs; stubs are drawn as outlines for tables outside the scope.
   function bannerText(model, ids) {

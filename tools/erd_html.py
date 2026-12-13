@@ -11,7 +11,7 @@ import yaml
 from tools import erd_scope
 from tools.check_parse import load_change, parse_errors
 from tools.erd_data import build_diagram
-from tools.erd_scope import Scope, ScopeError, ScopeTooLarge
+from tools.erd_scope import PageTooLarge, Scope, ScopeError, ScopeTooLarge
 from tools.impact import LINEAGE, _safe
 from tools.lineage import FileLineage
 from tools.paths import models_root
@@ -86,7 +86,8 @@ def preview_comment(url: str | None, problem: str | None) -> str:
 
 
 def _write_page(diagram: dict, out: str) -> None:
-    page = render_page(diagram)  # first: a failed render leaves no folder behind
+    page = render_page(diagram)  # first: a failed render or an oversize page leaves no folder behind
+    erd_scope.check_page(page)
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text(page, encoding="utf-8", newline="\n")
@@ -121,12 +122,14 @@ def _pr_mode(args) -> tuple[str | None, str | None]:
             scope = Scope(changed=True, depth=args.depth, allow_large=True)
         diagram = build_diagram(base, head, lineage=_lineage(), title="ERD preview", scope=scope)
         if not diagram["models"]:
-            return None, "the change loads no tables."
+            return None, "No table, column or relationship changed, so there is nothing to draw."
         _write_page(diagram, args.out)
         return args.url, None
     except ScopeTooLarge as error:
         return None, (f"{_safe(str(error)[:300])} Preview it with python -m tools.erd_html --model "
                       "models/PLATFORM/MODEL --table PATTERN --out DIR")
+    except PageTooLarge as error:
+        return None, f"{error}. Use python -m tools.erd_html --model models/PLATFORM/MODEL --table PATTERN --out DIR"
     except Exception as error:  # untrusted input: report it, never fail the PR
         return None, f"the preview could not be built: {_safe(f'{type(error).__name__}: {str(error)[:300]}')}"
 

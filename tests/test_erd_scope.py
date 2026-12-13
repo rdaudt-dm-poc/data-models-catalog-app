@@ -252,3 +252,43 @@ def test_expand_terminates_on_cycle_and_self_loop_with_a_changed_object():
 
     assert {n["id"] for n in model["nodes"]} == {"aw.emp", "aw.a", "aw.b"}
     assert model["scope"]["loaded"] == 3
+
+
+def test_exactly_1500_loaded_tables_load_with_allow_large():
+    head = many(HARD_CAP)
+
+    d = build_diagram(head, head, scope=Scope(model="AW", whole_model=True, allow_large=True))
+
+    assert d["models"][0]["scope"]["loaded"] == HARD_CAP
+
+
+def test_exactly_1500_loaded_tables_ask_without_allow_large():
+    head = many(HARD_CAP)
+
+    with pytest.raises(ScopeNeedsConfirmation):
+        build_diagram(head, head, scope=Scope(model="AW", whole_model=True))
+
+
+def test_area_in_only_one_of_two_models_loads_that_model_without_error():
+    head = {**files(table("Order"), model="AW", manifest={"platform": "sqlserver", "subject_areas": {"Sales": ["aw.order"]}}),
+            **files(table("Fact"), model="DW")}
+
+    d = build_diagram(head, head, scope=Scope(areas=("Sales",), depth=0))
+
+    assert [m["key"] for m in d["models"]] == ["models/sqlserver/AW"]
+
+
+def test_scope_without_a_model_checks_the_total_over_all_models():
+    half = HARD_CAP // 2 + 1
+    head = {**files(*[table(f"T{i}") for i in range(half)], model="AW"),
+            **files(*[table(f"T{i}") for i in range(half)], model="DW")}
+
+    with pytest.raises(ScopeTooLarge):
+        build_diagram(head, head, scope=Scope(whole_model=True, allow_large=True))
+
+
+def test_expand_lives_in_the_scope_module():
+    from tools import erd_data, erd_scope
+
+    assert erd_data.expand is erd_scope.expand
+    assert erd_scope.expand({"a"}, [{"from": "a", "to": "b"}], 1) == {"a", "b"}

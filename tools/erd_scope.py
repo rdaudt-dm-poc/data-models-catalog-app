@@ -12,6 +12,7 @@ WARN_AT = 150      # above this, refuse unless allow_large
 HARD_CAP = 1500    # above this, always refuse
 DETAIL_BELOW = 100  # loaded tables above this draw name-only boxes (used by the renderer)
 MAX_DEPTH = 3
+MAX_PAGE_BYTES = 20 * 1024 * 1024  # a built page above this is never written
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,10 @@ class ScopeEmpty(ScopeError):
     pass
 
 
+class PageTooLarge(ScopeError):
+    pass
+
+
 def check_depth(scope: Scope) -> None:
     if not 0 <= scope.depth <= MAX_DEPTH:
         raise ScopeError(f"depth must be between 0 and {MAX_DEPTH}, not {scope.depth}")
@@ -54,6 +59,30 @@ def check_size(count: int, scope: Scope, *, ask: bool = True) -> None:
     if ask and count > WARN_AT and not scope.allow_large:
         raise ScopeNeedsConfirmation(f"{count} tables would load, above {WARN_AT}; add --allow-large, "
                                      "or choose a subject area or a table pattern")
+
+
+def check_page(page: str) -> None:
+    """Refuse a built page above MAX_PAGE_BYTES: the table count alone does not bound its size."""
+    size = len(page.encode("utf-8"))
+    if size > MAX_PAGE_BYTES:
+        raise PageTooLarge(f"the page would be {size / 1048576:.1f} MB (limit {MAX_PAGE_BYTES // 1048576} MB); "
+                           "choose a narrower scope (subject area, table pattern or lower depth)")
+
+
+def expand(seed: set[str], edges: list[dict], depth: int) -> set[str]:
+    """The seed plus `depth` hops of neighbours, following edges in both directions."""
+    reached = set(seed)
+    for _ in range(depth):
+        step = set()
+        for e in edges:
+            if e["from"] in reached:
+                step.add(e["to"])
+            if e["to"] in reached:
+                step.add(e["from"])
+        if step <= reached:
+            break
+        reached |= step
+    return reached
 
 
 def is_whole(scope: Scope) -> bool:
@@ -84,8 +113,6 @@ def describe(scope: Scope) -> str:
 
 def resolve(model: dict, scope: Scope) -> tuple[set[str], set[str]]:
     """The ids to load for one model, and the selectors (patterns, areas) that matched nothing."""
-    from tools.erd_data import expand  # erd_data imports this module
-
     check_depth(scope)
     real = {n["id"]: n for n in model["nodes"] if n["kind"] != "stub"}
     if is_whole(scope):

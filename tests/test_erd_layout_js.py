@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -7,7 +8,14 @@ import pytest
 
 LAYOUT = (Path(__file__).parent.parent / "tools" / "erd_assets" / "layout.js").as_posix()
 
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+# Locally a missing node skips these tests; in CI a missing node must fail, not hide as a skip.
+pytestmark = pytest.mark.skipif(shutil.which("node") is None and not os.environ.get("CI"),
+                                reason="node is not installed")
+
+
+def test_node_is_available_in_ci():
+    if os.environ.get("CI"):
+        assert shutil.which("node"), "node is required to run the layout tests in CI but was not found on PATH"
 
 
 def run(script: str, timeout: int = 30):
@@ -105,7 +113,7 @@ def test_byarea_puts_unlisted_nodes_somewhere():
 
 def test_visible_scopes():
     out = run("""
-    const m = {nodes: ['a','b','c','d'].map(id => ({id, kind: 'table'})), changed: ['a'],
+    const m = {nodes: ['a','b','c','d'].map(id => ({id, kind: 'table'})), changed: ['a'], default: ['a', 'b'],
       edges: [{from:'b',to:'a'},{from:'c',to:'d'}]};
     console.log(JSON.stringify({changed: L.visible(m, 'changed'), hop: L.visible(m, 'neighbours'),
       all: L.visible(m, 'all'), def: L.defaultScope(m), none: L.defaultScope({changed: []})}));
@@ -114,6 +122,17 @@ def test_visible_scopes():
     assert out["hop"] == ["a", "b"]
     assert out["all"] == ["a", "b", "c", "d"]
     assert out["def"] == "neighbours" and out["none"] == "all"
+
+
+def test_neighbours_scope_reads_model_default_not_the_edges():
+    out = run("""
+    const m = {nodes: ['a','b','c'].map(id => ({id, kind: 'table'})), changed: ['a'], default: ['a', 'c'],
+      edges: [{from:'b',to:'a'}]};
+    const bare = {nodes: m.nodes, changed: ['a'], edges: m.edges};
+    console.log(JSON.stringify({n: L.visible(m, 'neighbours'), bare: L.visible(bare, 'neighbours')}));
+    """)
+    assert out["n"] == ["a", "c"]  # the page's own default set, in node order
+    assert out["bare"] == ["a"]  # no default in the data: only what changed
 
 
 def test_search_lists_not_loaded_entries():
@@ -139,6 +158,7 @@ def test_prototype_key_ids_do_not_break_layout_filters_or_search():
     names.forEach((a, i) => { edges.push({from: a, to: names[(i + 1) %% names.length]}); edges.push({from: 'x', to: a}); });
     nodes.push({id: 'x', w: 100, h: 50});
     const model = {nodes: nodes.map(n => ({id: n.id, name: n.id, kind: 'table'})), edges, changed: ['__proto__'],
+                   default: ['__proto__', 'constructor', 'valueOf', 'x'],
                    index: names.map(id => ({id, name: id, area: ''}))};
     const areas = {'__proto__': ['__proto__', 'toString'], constructor: ['constructor']};
     const res = {LR: L.layered(nodes, edges, 'LR'), TB: L.layered(nodes, edges, 'TB'), grid: L.grid(nodes),
@@ -199,3 +219,18 @@ def test_impact_text_is_human():
     """)
     assert out[0] == "v (view): uses this column"
     assert out[1] == out[2] == "v (view): downstream, not known to use it"
+
+
+def test_banner_text_never_prints_nan():
+    out = run("""
+    const nodes = [{id: 'a', kind: 'table'}];
+    const t = (scope) => L.bannerText({scope, nodes}, ['a']);
+    console.log(JSON.stringify({str: t({description: 'd', loaded: 'x', total: 5}), nul: t({description: 'd', loaded: null, total: 5}),
+      inf: t({description: 'd', loaded: 1, total: Infinity}), nan: t({description: 'd', loaded: NaN, total: 2}),
+      ok: t({description: 'd', loaded: 1, total: 1234})}));
+    """)
+    assert out["str"] == "d \u00b7 ? of 5 tables loaded \u00b7 showing 1"
+    assert out["nul"] == "d \u00b7 ? of 5 tables loaded \u00b7 showing 1"
+    assert out["inf"] == "d \u00b7 1 of ? tables loaded \u00b7 showing 1"
+    assert out["nan"] == "d \u00b7 ? of 2 tables loaded \u00b7 showing 1"
+    assert out["ok"] == "d \u00b7 1 of 1,234 tables loaded \u00b7 showing 1"

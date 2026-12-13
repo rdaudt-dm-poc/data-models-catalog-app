@@ -129,6 +129,13 @@ Counted on loaded tables; stubs are not counted. They are constants in
 | Above 150, up to 1,500 | Refused unless you add `--allow-large` |
 | Above 1,500 | Always refused |
 | Above 100 | Loads, and the boxes show names only (columns appear when you select a table or zoom in) |
+| Built page above 20 MB | No page is written (`MAX_PAGE_BYTES` in `tools/erd_scope.py`) |
+
+The table count does not bound the page: every column of a loaded table is embedded,
+so a few very wide tables can make a large page. The page size is checked after it is
+built. In PR mode no page is written and the comment gives the size and points to browse
+mode; in browse mode the tool prints the size on stderr and exits 2. Narrow the scope
+(`--area`, `--table`, a lower `--depth`).
 
 In PR mode the change is the scope, so 150 does not ask for confirmation; 1,500 still
 applies. A pattern or area that matches nothing is an error, not an empty page.
@@ -175,17 +182,19 @@ pull request comment is the planned workflow. It is one of:
 | `No model files changed.` | The model files are the same at base and head |
 | `the model files do not parse: ...` | Unparseable YAML on either side |
 | `the model-schema check fails: ...` | The head does not validate. No page is built from partial data |
-| `the change loads no tables.` | The change touches no table or view that can be drawn. See the note below |
+| `No table, column or relationship changed, so there is nothing to draw.` | The change loads no table or view: only descriptions, owners or other text changed, or only the manifest (for example a subject-area move). See the note below |
+| `the page would be N MB (limit 20 MB); ...` | The built page is above 20 MB. The text points to browse mode with a narrower scope |
 | `... tables would load, above the limit of 1500; ...` | The change is above the hard cap. The text points to browse mode with `--table` |
 | `BASE and HEAD must each be a commit id or a branch name` | A ref with other characters |
 | `the preview could not be built: ...` | Any other failure, with the error type |
 
-A pull request that changes only descriptions, owners or other text, with no
-structural change, produces no page, and the comment says "the change loads no
-tables." (checked: a description-only edit to a sample table gave exactly that). This
-is deliberate for now: the page draws structure and marks structural changes. So the
-goal "every pull request that changes model files gets a link" is narrower in
-practice: it holds for pull requests that change structure.
+A pull request that changes only descriptions, owners or other text, or only the
+manifest (for example moving a table to another subject area), with no change to a
+table, column or relationship, produces no page, and the comment says "No table, column
+or relationship changed, so there is nothing to draw." This is deliberate for now: the
+page draws structure and marks structural changes. So the goal "every pull request that
+changes model files gets a link" is narrower in practice: it holds for pull requests
+that change structure.
 
 Up to 10 reasons are listed, each cut to 300 characters, and the text is made plain
 (no links, mentions or images from the PR).
@@ -211,6 +220,13 @@ GitHub Pages is not enabled on the models repository (checked 2026-12-12). A
 repository admin enables it once: Settings, Pages, Source "Deploy from a branch",
 branch `gh-pages`, folder `/ (root)`. The repository is public, so the site exposes nothing new; if it becomes private, previews
 need another home.
+
+## Test coverage
+
+`tools/erd_assets/layout.js` (layout, scope filters, search, banner text) is tested under
+node. `tools/erd_assets/erd.js`, the DOM renderer, has no automated test: it is checked
+only by the denylist tests (no dangerous sinks, no markup in the assets) and by hand in a
+browser. In CI a missing `node` fails the layout tests; locally they are skipped.
 
 ## Security
 

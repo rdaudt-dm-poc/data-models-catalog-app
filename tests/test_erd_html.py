@@ -495,3 +495,43 @@ def test_browse_does_not_hide_a_programming_error(browse_repo, monkeypatch):
 
     with pytest.raises(ZeroDivisionError):
         browse(browse_repo, "--model", AW)
+
+
+def test_text_only_change_says_there_is_nothing_to_draw(pr_repo):
+    path = pr_repo / AW / "Person.AddressType.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["description"] = "A new description"
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")  # file order matters to the diff
+    base, head = commit_head(pr_repo)
+
+    code, out, comment = run_pr(pr_repo, base, head)
+
+    assert code == 0 and not out.exists()
+    assert "No ERD preview: No table, column or relationship changed, so there is nothing to draw." in comment
+    assert "loads no tables" not in comment
+
+
+def test_pr_page_over_the_size_limit_builds_no_page_and_says_so(pr_repo, monkeypatch):
+    monkeypatch.setattr(erd_scope, "MAX_PAGE_BYTES", 1000)
+    edit_column_type(pr_repo)
+    base, head = commit_head(pr_repo)
+
+    code, out, comment = run_pr(pr_repo, base, head)
+
+    assert code == 0 and not out.exists()
+    assert "No ERD preview" in comment and "would be" in comment and "MB" in comment
+    assert "limit" in comment and "--model" in comment
+    assert "<" not in comment.split("\n", 1)[1]
+
+
+def test_browse_page_over_the_size_limit_exits_2_without_a_page(browse_repo, monkeypatch, capsys):
+    monkeypatch.setattr(erd_scope, "MAX_PAGE_BYTES", 1000)
+
+    assert browse(browse_repo, "--model", AW) == 2
+    assert not (browse_repo / "out").exists()
+    err = capsys.readouterr().err
+    assert "would be" in err and "MB" in err and "limit" in err
+
+
+def test_page_size_limit_is_20_mb():
+    assert erd_scope.MAX_PAGE_BYTES == 20 * 1024 * 1024
