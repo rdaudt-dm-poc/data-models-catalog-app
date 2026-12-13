@@ -89,6 +89,7 @@ def _marks(changes: list) -> list[dict]:
 
 def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> dict:
     by_object: dict[str, list] = {}
+    # classify wants {path: model}; only the ids matter here, so the keys are placeholders.
     for c in classify({f"b/{i}": o for i, o in base_objs.items()}, {f"h/{i}": o for i, o in head_objs.items()}):
         by_object.setdefault(c.object_id, []).append(c)
     nodes = []
@@ -106,8 +107,13 @@ def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> 
                       "marks": _marks(mine), "impact": []})
     areas = {area: list(ids or []) for area, ids in (manifest.get("subject_areas") or {}).items()}
     area_of = {i: a for a, ids in areas.items() for i in ids}
-    return {"key": key, "areas": areas, "nodes": nodes, "edges": _edges(base_objs, head_objs),
-            "changed": [n["id"] for n in nodes if n["status"] != "unchanged" or n["marks"]],
+    edges = _edges(base_objs, head_objs)  # depends_on edges carry empty columns and cardinality
+    changed = [n["id"] for n in nodes if n["status"] != "unchanged" or n["marks"]]
+    for e in edges:
+        if e["status"] != "unchanged":
+            changed += [i for i in (e["from"], e["to"]) if i not in changed]
+    return {"key": key, "areas": areas, "nodes": nodes, "edges": edges,
+            "changed": changed,
             "default": [],
             "index": [{"id": n["id"], "name": n["name"], "area": area_of.get(n["id"], "")} for n in nodes],
             "scope": {"description": "", "loaded": len(nodes), "total": len(nodes)}}

@@ -202,3 +202,35 @@ def test_removed_column_keeps_base_primary_key_flag():
     cols = {c["name"]: c["pk"] for c in node(build_diagram(base, head), KEY, "aw.order")["columns"]}
 
     assert cols == {"ID": True, "Gone": True}
+
+
+def _rel(**kw):
+    return {"id": "r1", "to": "aw.customer", "columns": {"A": "ID"}, "cardinality": "many-to-one", **kw}
+
+
+def test_relationship_only_change_puts_both_ends_in_changed():
+    base = files(table("Order", columns=("A", "B"), relationships=[_rel()]), table("Customer"))
+    head = files(table("Order", columns=("A", "B"), relationships=[_rel(columns={"B": "ID"})]), table("Customer"))
+
+    model = build_diagram(base, head)["models"][0]
+
+    assert model["changed"] == ["aw.order", "aw.customer"]
+    assert {n["status"] for n in model["nodes"]} == {"unchanged"}
+
+
+def test_added_and_removed_relationship_and_depends_on_count_as_changed():
+    plain = files(table("Order"), table("Customer"))
+    with_rel = files(table("Order", relationships=[_rel(columns={"ID": "ID"})]), table("Customer"))
+    assert build_diagram(plain, with_rel)["models"][0]["changed"] == ["aw.order", "aw.customer"]
+    assert build_diagram(with_rel, plain)["models"][0]["changed"] == ["aw.order", "aw.customer"]
+    view = files(table("Order"), table("vOrder", kind="view", depends_on=["aw.order"]))
+    view0 = files(table("Order"), table("vOrder", kind="view", depends_on=[]))
+    assert set(build_diagram(view0, view)["models"][0]["changed"]) == {"aw.vorder", "aw.order"}
+
+
+def test_edge_status_changed_when_target_or_cardinality_differs():
+    base = files(table("Order", relationships=[_rel()]), table("Customer"), table("Other"))
+    for change in ({"to": "aw.other"}, {"cardinality": "one-to-one"}):
+        head = files(table("Order", relationships=[_rel(**change)]), table("Customer"), table("Other"))
+        (edge,) = build_diagram(base, head)["models"][0]["edges"]
+        assert edge["status"] == "changed"
