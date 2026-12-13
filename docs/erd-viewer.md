@@ -5,6 +5,12 @@ It has two uses: a preview of a pull request in the models repository (the chang
 drawn on the diagram), and browsing the models as they are. Both come from
 `python -m tools.erd_html`.
 
+What is described here comes in two kinds. The command line, the scope limits and
+the page itself are code that exists in this repository and was run for this
+document. The `erd-preview` workflow, the PR comment as posted, Pages publishing,
+cleanup on close and the fork rule are the planned design: the workflow is not merged
+in the models repository yet, so none of that has run.
+
 The viewer is read-only. It reads the model YAML, each `model.yaml` and
 `lineage/lineage.json`, and nothing else. It never blocks a pull request.
 
@@ -74,22 +80,26 @@ open the address it prints:
 
 - Tables and views as boxes with their columns, primary keys marked, relationships
   as crow's-foot lines and view dependencies (`depends_on`) as edges. A target that
-  cannot be found is drawn as a dashed, labelled stub.
+  cannot be found is drawn as a dashed box labelled "outside scope".
 - The change, in PR mode: added (`+`), changed (`~`) and removed (`-`) tables,
   columns and relationships, and a breaking mark from `diff_classify`. Every mark is
   a symbol and a word as well as a colour. Removed items are drawn as dashed ghosts.
   A renamed item is drawn once, at its new name.
-- A toolbar: a model switcher (when a PR touches several models), Show
+- A toolbar: a model switcher (when more than one model is shown), Show
   (Changed only, With neighbours, All loaded), Layout (Left to right, Top down, Grid,
-  By subject area), Fit, and a search box. Search also finds tables that exist in the
-  model but are not loaded, and says to widen the scope.
+  By subject area), Fit, and a search box. In browse mode nothing is changed, so
+  "Changed only" and "With neighbours" are disabled and the page shows all loaded
+  tables. Search also finds tables that exist in the model but are not loaded, and
+  says to widen the scope.
 - A banner that states the scope and the counts, for example
-  `tables HumanResources.Employee* + 1 hop`, with how many of the model's objects are
-  loaded.
+  `changed + 1 hop · 3 of 91 tables loaded · showing 7 (4 shown only as outlines)`.
+  Outline-only boxes are tables outside the loaded scope that a loaded table points
+  to; they are drawn dashed with the label "outside scope" and carry no columns.
 - Pan by dragging the background, zoom with the wheel, drag a table to move it.
   Positions last for the visit and are not saved.
 - Clicking a table opens a side list of its changes and its impact hits (from
-  `lineage/lineage.json`). If the lineage cannot be read, the page omits impact and
+  `lineage/lineage.json`), each reading "uses this column" or "downstream, not known
+  to use it". If the lineage cannot be read, the page omits impact and
   says so.
 
 ## Scope
@@ -132,7 +142,9 @@ applies. A pattern or area that matches nothing is an error, not an empty page.
 3. Widen with `--depth` only when a relationship you need is drawn as a stub. Each hop
    can multiply the count: a hub table such as a person or customer table pulls in
    a large part of the model in two hops.
-4. Avoid the whole model for a model with hundreds of tables. Above 1,500 it is refused.
+4. At fit zoom a diagram of 50 or more tables is dense and its text is unreadable
+   until you zoom in. For reading, use a narrower scope or an area.
+5. Avoid the whole model for a model with hundreds of tables. Above 1,500 it is refused.
 
 ### Exit codes
 
@@ -141,7 +153,8 @@ Browse mode:
 | Code | Meaning |
 |---|---|
 | 0 | The page was written |
-| 2 | A scope problem (nothing matches, no such model, depth out of range, too many tables, `--allow-large` needed), a file or YAML error, or a command-line error. The reason is on stderr, prefixed `erd_html:` |
+| 2 | A scope problem (nothing matches, no such model, depth out of range, too many tables, `--allow-large` needed), an unreadable file, a value error, invalid YAML, or a bad flag. The reason is on stderr, prefixed `erd_html:` (a bad flag gets the usage text) |
+| 1 | Any other unexpected error: Python shows a traceback |
 
 PR mode always exits 0, because the preview is advisory and a failure to build it must
 not fail the workflow. Whether a page was written is in the comment text (below).
@@ -150,7 +163,8 @@ not fail the workflow. Whether a page was written is in the comment text (below)
 
 The preview has its own comment, marked `<!-- erd-preview -->`. The impact comment and
 `tools/impact.py` are not touched. PR mode prints the comment text, and writes it to
-`--comment-out`. It is one of:
+`--comment-out`; that text is what the tool produces and was run. Posting it as a
+pull request comment is the planned workflow. It is one of:
 
 - `ERD preview: <url>` when the page was built (with `--url`).
 - `ERD preview built.` when the page was built and no `--url` was given.
@@ -161,10 +175,17 @@ The preview has its own comment, marked `<!-- erd-preview -->`. The impact comme
 | `No model files changed.` | The model files are the same at base and head |
 | `the model files do not parse: ...` | Unparseable YAML on either side |
 | `the model-schema check fails: ...` | The head does not validate. No page is built from partial data |
-| `the change loads no tables.` | The change touches no table or view that can be drawn |
+| `the change loads no tables.` | The change touches no table or view that can be drawn. See the note below |
 | `... tables would load, above the limit of 1500; ...` | The change is above the hard cap. The text points to browse mode with `--table` |
 | `BASE and HEAD must each be a commit id or a branch name` | A ref with other characters |
 | `the preview could not be built: ...` | Any other failure, with the error type |
+
+A pull request that changes only descriptions, owners or other text, with no
+structural change, produces no page, and the comment says "the change loads no
+tables." (checked: a description-only edit to a sample table gave exactly that). This
+is deliberate for now: the page draws structure and marks structural changes. So the
+goal "every pull request that changes model files gets a link" is narrower in
+practice: it holds for pull requests that change structure.
 
 Up to 10 reasons are listed, each cut to 300 characters, and the text is made plain
 (no links, mentions or images from the PR).
@@ -174,7 +195,7 @@ Up to 10 reasons are listed, each cut to 300 characters, and the text is made pl
 The page is published by the `erd-preview.yml` workflow in the models repository
 (`rdaudt-dm-poc/data-models-catalog`). It is not in this repository, needs a pull
 request there approved by a data architect, and runs this code only at the commit
-`app.pin` names. This section describes the design; it was not exercised from here.
+`app.pin` names. This section is the planned design; it was not exercised.
 
 - A build job with read-only permission runs this tool and uploads the page. A separate
   publish job, the only one with `contents: write`, runs no PR-supplied code and commits
@@ -188,17 +209,16 @@ request there approved by a data architect, and runs this code only at the commi
 
 GitHub Pages is not enabled on the models repository (checked 2026-12-12). A
 repository admin enables it once: Settings, Pages, Source "Deploy from a branch",
-branch `gh-pages`, folder `/ (root)`. The
-repository is public, so the site exposes nothing new; if it becomes private, previews
+branch `gh-pages`, folder `/ (root)`. The repository is public, so the site exposes nothing new; if it becomes private, previews
 need another home.
 
 ## Security
 
 The pull request is untrusted data, never code.
 
-- The page is built by the pinned app's code. The pull request's files are read as git
-  objects and parsed as data. No PR file is executed or checked out into a path the
-  workflow runs from.
+- The page is built by the pinned app's code (in the planned workflow). The tool reads
+  the pull request's files as git objects and parses them as data; no PR file is executed. That the workflow
+  never checks the PR out into a path it runs from is part of the planned design.
 - Every name, description and type from the PR is escaped for HTML, and the embedded
   JSON escapes `<`, `>`, `&` and the line separators U+2028 and U+2029, so a name such as
   `</script>` stays text. The renderer builds the page with text nodes.

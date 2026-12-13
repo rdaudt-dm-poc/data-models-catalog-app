@@ -38,11 +38,10 @@ Until then the models repository keeps running the old app. After the merge, peo
 working with the assistant run `scripts/bootstrap` again to get the new tools and
 skills; the tools warn when `.app/` is not at the pinned commit.
 
-A pin move also changes what the `erd-preview` workflow runs. That workflow is merged
-separately in the models repository, and it runs this app's `tools.erd_html` at the
-pinned commit, so a change to the ERD viewer reaches the previews only when the pin
-moves. Say so in the release note when a release changes `tools/erd_*`
-(`docs/erd-viewer.md`).
+The `erd-preview` workflow (planned for the models repository, see
+`docs/erd-viewer.md`) will run the app at the pinned commit, so a pin move will also
+change what it runs. Mention that in the release note when a release changes
+`tools/erd_*`.
 
 ## Cutover release (one time: the move to the platform layout)
 
