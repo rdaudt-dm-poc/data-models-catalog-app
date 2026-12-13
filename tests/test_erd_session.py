@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from conftest import git
+from tests.gitutil import git
 
 import tools.erd_scope as erd_scope
 from tools.erd_edit import EditError

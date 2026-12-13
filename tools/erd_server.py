@@ -1,5 +1,8 @@
 """Localhost HTTP server for the ERD editor: wraps one Session, JSON in and out.
 
+A 413 (body over 1 MiB) is sent from the Content-Length header without reading the
+body, so a client that is still uploading may see a connection reset instead.
+
 Binds 127.0.0.1 only. Every request is checked against DNS rebinding (Host) and
 cross-site requests (Origin); writes must be application/json. The page itself comes
 from a factory, so the server does not know the template.
@@ -25,11 +28,16 @@ MAX_BODY = 1024 * 1024
 KEEPALIVE = 15.0  # seconds between ':' comment lines on an event stream
 POLL_INTERVAL = 1.0
 REQUEST_TIMEOUT = 10.0  # seconds a client may stall while sending a request
+WRITE_FAILED = "the file could not be written; is it open in another program?"
 TICK = 0.25  # how often a stream wakes to look for a closed connection or a stop
 
 
 class _Quiet(Exception):
     """Raised inside a handler to end the request without a response (connection is closed)."""
+
+
+def _refuse_constant(name: str):
+    raise ValueError(f"{name} is not allowed")
 
 
 class ErdServer(ThreadingHTTPServer):
@@ -120,6 +128,7 @@ class _Handler(BaseHTTPRequestHandler):
     # -- response helpers ---------------------------------------------------
 
     def _headers(self, status: int, content_type: str, length: int | None, extra: dict | None = None) -> None:
+        self.sent = True
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         if length is not None:
@@ -127,6 +136,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         for name, value in (extra or {}).items():
             self.send_header(name, value)
         self.end_headers()
@@ -165,26 +176,29 @@ class _Handler(BaseHTTPRequestHandler):
         self._handle("OPTIONS")
 
     def _handle(self, method: str) -> None:
+        self.sent = False
         try:
             self._dispatch(method)
-        except (BrokenPipeError, ConnectionError, TimeoutError, socket.timeout, _Quiet):
+        except (ConnectionError, TimeoutError, socket.timeout, _Quiet):
+            self.close_connection = True  # a network problem: nobody to answer
+        except Exception:  # includes a real I/O error from the session
             self.close_connection = True
-        except OSError:
-            self.close_connection = True
-        except Exception:
-            self.close_connection = True
-            try:
-                self._fail(500, "internal error")
-            except Exception:
-                pass
+            if not self.sent:
+                try:
+                    self._fail(500, "internal error")
+                except Exception:
+                    pass
 
     def _dispatch(self, method: str) -> None:
         port = self.server.server_address[1]
-        host = self.headers.get("Host")
+        hosts = self.headers.get_all("Host") or []
+        host = hosts[0] if len(hosts) == 1 else None
         if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
             return self._refuse(403, "forbidden host")
         origin = self.headers.get("Origin")
         if origin is not None and origin != f"http://{host}":
+            return self._refuse(403, "forbidden origin")
+        if (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site":
             return self._refuse(403, "forbidden origin")
         path = urlsplit(self.path).path
         routes = self._routes()
@@ -216,7 +230,7 @@ class _Handler(BaseHTTPRequestHandler):
         length = self.headers.get("Content-Length")
         if length is None or not length.isdigit():
             return self._refuse(411, "content length required")
-        if int(length) > MAX_BODY:
+        if len(length) > 7 or int(length) > MAX_BODY:
             return self._refuse(413, "request body too large")
         try:
             data = self.rfile.read(int(length))
@@ -225,7 +239,7 @@ class _Handler(BaseHTTPRequestHandler):
         if len(data) != int(length):
             raise _Quiet
         try:
-            parsed = json.loads(data.decode("utf-8"))
+            parsed = json.loads(data.decode("utf-8"), parse_constant=_refuse_constant)
         except (ValueError, RecursionError):
             return self._refuse(400, "body is not valid JSON")
         if not isinstance(parsed, dict):
@@ -285,6 +299,9 @@ class _Handler(BaseHTTPRequestHandler):
             self.server.session.edit(edit)
         except EditError as error:
             return self._fail(422, str(error))
+        except OSError:
+            self.server.announce()  # a multi-file edit may have written something before failing
+            return self._fail(500, WRITE_FAILED)
         self.server.announce()
         self._json(200, self._payload())
 
@@ -299,6 +316,8 @@ class _Handler(BaseHTTPRequestHandler):
             self.server.session.layout_put(model, positions)
         except ValueError as error:
             return self._fail(422, str(error))
+        except OSError:
+            return self._fail(500, WRITE_FAILED)
         self._json(200, {"ok": True})
 
     def _events(self, _):

@@ -6,7 +6,7 @@ import threading
 import time
 
 import pytest
-from conftest import git
+from tests.gitutil import git
 
 import tools.erd_scope as erd_scope
 from tools.erd_server import make_server
@@ -53,8 +53,8 @@ class Client:
         return resp.status, json.loads(payload)
 
 
-def start(session, page_factory=lambda: PAGE, **kw):
-    server = make_server(session, page_factory, port=0, poll_interval=0.05, **kw)
+def start(session, page_factory=lambda: PAGE, poll_interval=0.05, **kw):
+    server = make_server(session, page_factory, port=0, poll_interval=poll_interval, **kw)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, thread
@@ -253,18 +253,20 @@ class Stream:
         self.sock = socket.create_connection(("127.0.0.1", client.port), timeout=5)
         self.sock.sendall(f"GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:{client.port}\r\n\r\n".encode())
         self.buf = b""
+        self.eof = False
 
-    def read_until(self, needle, seconds=5):
+    def read_until(self, needle, seconds=5, count=1):
         end = time.time() + seconds
-        while needle not in self.buf and time.time() < end:
+        while self.buf.count(needle) < count and not self.eof and time.time() < end:
             try:
                 chunk = self.sock.recv(4096)
             except socket.timeout:
                 continue
             if not chunk:
+                self.eof = True
                 break
             self.buf += chunk
-        return needle in self.buf
+        return self.buf.count(needle) >= count
 
     def close(self):
         self.sock.close()
@@ -282,8 +284,15 @@ def test_events_stream_announces_an_outside_edit(live):
         stream.close()
 
 
-def test_events_stream_announces_own_edit(live):
-    client, _ = live
+def test_events_stream_announces_own_edit(repo):
+    server, thread = start(Session(repo), poll_interval=60)  # the poller cannot be the source
+    try:
+        _own_edit_announced(Client(server))
+    finally:
+        stop(server, thread)
+
+
+def _own_edit_announced(client):
     client.json("POST", "/api/scope", WHOLE)
     stream = Stream(client)
     try:
@@ -300,7 +309,8 @@ def test_events_stream_sends_keepalive_comment(repo, monkeypatch):
     server, thread = start(Session(repo))
     stream = Stream(Client(server))
     try:
-        assert stream.read_until(b"\n:\n\n")
+        assert stream.read_until(b"\r\n\r\n")
+        assert stream.read_until(b":\n\n", count=2)  # the initial comment and a keep-alive
     finally:
         stream.close()
         stop(server, thread)
@@ -313,21 +323,25 @@ def test_shutdown_ends_open_streams_promptly(repo):
     started = time.time()
     stop(server, thread)
     assert time.time() - started < 3
-    assert stream.read_until(b"never", seconds=3) is False  # connection ended (recv returned b"")
+    stream.read_until(b"never", seconds=3)
+    assert stream.eof  # recv returned b"": the server ended the stream
     stream.close()
 
 
 def test_disconnected_streams_do_not_leak_threads(live):
     client, repo = live
-    before = threading.active_count()
+    before = set(threading.enumerate())
     for _ in range(5):
         stream = Stream(client)
         assert stream.read_until(b"\r\n\r\n")
         stream.close()
     end = time.time() + 5
-    while threading.active_count() > before and time.time() < end:
+    while time.time() < end:
+        started = [t for t in threading.enumerate() if t not in before and t.is_alive()]
+        if not started:
+            break
         time.sleep(0.05)
-    assert threading.active_count() <= before
+    assert not started
     assert client.json("GET", "/api/models")[0] == 200
 
 
@@ -349,3 +363,64 @@ def test_slow_client_is_dropped_by_read_timeout(repo):
         assert Client(server).json("GET", "/api/models")[0] == 200
     finally:
         stop(server, thread)
+
+
+class Broken(Session):
+    def edit(self, edit):
+        raise PermissionError(13, "locked", "C:/secret/path.yaml")
+
+    def layout_put(self, model, positions):
+        raise PermissionError(13, "locked", "C:/secret/layout.json")
+
+
+def test_io_errors_from_the_session_are_500_without_paths_and_server_keeps_serving(repo):
+    server, thread = start(Session(repo))
+    server.session = Broken(repo)
+    try:
+        client = Client(server)
+        for method, path, body in (("POST", "/api/edit", add(BUILD_ID, "X")),
+                                   ("PUT", "/api/layout", {"model": MODEL, "positions": {}})):
+            resp, payload = client.call(method, path, body)
+            assert resp.status == 500
+            assert json.loads(payload) == {"error": "the file could not be written; is it open in another program?"}
+            assert b"secret" not in payload
+        assert client.json("GET", "/api/models")[0] == 200
+    finally:
+        stop(server, thread)
+
+
+def test_clickjacking_headers_on_every_response(shared):
+    for path in ("/", "/api/models", "/api/nothing"):
+        resp, _ = shared.call("GET", path)
+        assert resp.getheader("X-Frame-Options") == "DENY"
+        assert resp.getheader("Content-Security-Policy") == "frame-ancestors 'none'"
+
+
+def test_cross_site_fetch_is_403_but_same_origin_is_fine(shared):
+    assert shared.call("GET", "/api/models", headers={"Sec-Fetch-Site": "cross-site"})[0].status == 403
+    for value in ("same-origin", "same-site", "none"):
+        assert shared.call("GET", "/api/models", headers={"Sec-Fetch-Site": value})[0].status == 200
+
+
+def _raw(client, request):
+    sock = socket.create_connection(("127.0.0.1", client.port), timeout=5)
+    sock.sendall(request)
+    data = sock.recv(4096)
+    sock.close()
+    return data
+
+
+def test_huge_content_length_is_413(shared):
+    data = _raw(shared, f"POST /api/edit HTTP/1.1\r\nHost: 127.0.0.1:{shared.port}\r\n"
+                        f"Content-Type: application/json\r\nContent-Length: {'9' * 400}\r\n\r\n".encode())
+    assert data.startswith(b"HTTP/1.1 413")
+
+
+def test_duplicate_host_headers_are_403(shared):
+    host = f"Host: 127.0.0.1:{shared.port}\r\n"
+    assert _raw(shared, f"GET /api/models HTTP/1.1\r\n{host}{host}\r\n".encode()).startswith(b"HTTP/1.1 403")
+
+
+def test_nan_and_infinity_in_a_body_are_400(shared):
+    for raw in (b'{"model": "m", "positions": {"a": [NaN, 1]}}', b'{"x": Infinity}', b'{"x": -Infinity}'):
+        assert shared.call("PUT", "/api/layout", raw=raw)[0].status == 400
