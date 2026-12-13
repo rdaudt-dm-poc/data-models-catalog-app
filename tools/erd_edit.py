@@ -265,13 +265,24 @@ def _rename_in_table(table: dict, old: str, new: str) -> None:
         rel["columns"] = {(new if k == old else k): v for k, v in _mapping(rel).items()}
 
 
+def _table_label(table: dict) -> str:
+    physical = table.get("physical") or {}
+    schema, name = physical.get("schema"), physical.get("name")
+    return f"{schema}.{name}" if schema and name else str(name or table.get("id"))
+
+
+def _refuse_duplicate(table: dict, name, ignore: dict | None = None) -> None:
+    """Column names are compared exactly: platform.yaml has no case-folding setting."""
+    if any(a is not ignore and (a.get("physical") or {}).get("name") == name for a in table["attributes"]):
+        raise EditError(f"table {_table_label(table)} already has a column named {name}")
+
+
 def _add_column(m: _Folder, edit: dict) -> None:
     table_id, column = _need(edit, "table", "column")
     _, table = m.table(table_id)
     if not isinstance(column, dict) or "name" not in column:
         raise EditError("add_column: the column needs a name")
-    if any((a.get("physical") or {}).get("name") == column["name"] for a in table["attributes"]):
-        raise EditError(f"{table_id} already has a column named {column['name']}")
+    _refuse_duplicate(table, column["name"])
     ident = m.unique_id(f"{table_id}.{_snake(column['name'])}")
     table["attributes"].append(_column_data(column, ident))
     if column.get("pk"):
@@ -294,6 +305,7 @@ def _update_column(m: _Folder, edit: dict) -> None:
     if "logical_name" in fields:
         _set_logical(attribute, "id", fields["logical_name"])
     if "name" in fields and fields["name"] != old_name:
+        _refuse_duplicate(table, fields["name"], ignore=attribute)
         physical["name"] = fields["name"]
         _rename_in_table(table, old_name, fields["name"])
         for other in m.tables().values():
@@ -365,6 +377,7 @@ def _add_table(m: _Folder, edit: dict) -> None:
     if path in m.before:
         raise EditError(f"{path} already exists")
     m.data[path] = table
+    m.added = ident
     area = edit.get("area")
     if area:
         areas = m.manifest().setdefault("subject_areas", {})
@@ -499,6 +512,10 @@ def _changes(m: _Folder) -> dict[str, str | None]:
     return out
 
 
+def _orphan_area(error: str, ident: str) -> bool:
+    return f" lists {ident}, which is not a table or view of this model" in error
+
+
 def apply_edit(files: dict[str, str], edit: dict) -> dict[str, str | None]:
     """The paths the edit changes: text for a written file, None for a deleted one."""
     if not isinstance(edit, dict) or "op" not in edit:
@@ -525,6 +542,7 @@ def apply_edit(files: dict[str, str], edit: dict) -> dict[str, str | None]:
         raise EditError(f"unknown op {op!r}")
 
     m = _Folder(files, folder)
+    m.added = None
     if op == "add_table":
         _add_table(m, edit)
     elif op == "add_column":
@@ -557,6 +575,10 @@ def apply_edit(files: dict[str, str], edit: dict) -> dict[str, str | None]:
     for new_path, old_path in m.moved.items():
         known = {e.replace(old_path, new_path) for e in known}
     new = sorted(e for e in _errors(after, platforms) if e not in known)
+    if m.added and any(not _orphan_area(e, m.added) for e in new):
+        # a table whose file is invalid is not a table of the model, so its subject-area entry
+        # is flagged too; that is a consequence, not a second problem
+        new = [e for e in new if not _orphan_area(e, m.added)]
     if new:
         more = f" (and {len(new) - 5} more)" if len(new) > 5 else ""
         raise EditError("the edit would break the model: " + "; ".join(new[:5]) + more)

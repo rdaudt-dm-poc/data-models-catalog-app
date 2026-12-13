@@ -289,7 +289,7 @@ def test_diagram_past_the_warn_limit_after_outside_change_reports_problem(repo, 
     path = repo / SHIFT
     path.write_bytes(path.read_bytes() + b"# touched\n")
     bad = s.diagram()
-    assert "ScopeNeedsConfirmation" in bad["problem"] and bad["models"] == good["models"]
+    assert "tables would load" in bad["problem"] and "ScopeNeedsConfirmation" not in bad["problem"] and bad["models"] == good["models"]
 
 
 def test_failure_in_os_replace_leaves_no_temp_file(repo, monkeypatch):
@@ -465,3 +465,30 @@ def test_table_with_self_referencing_or_very_deep_yaml_is_json_safe(repo):
     too_deep = "[" * 300 + "]" * 300
     (repo / f"{MODEL}/dbo.Cyc.yaml").write_text(f"id: cyc.table\ndeep: {too_deep}\n", encoding="utf-8")
     json.dumps(Session(repo).table("cyc.table"), allow_nan=False)
+
+
+WIDGET_ADD = {"op": "add_table", "model": MODEL, "schema": "HumanResources", "name": "Widget", "kind": "table",
+              "description": "A widget.", "owner": "hr", "columns": [column("WidgetID")], "primary": []}
+
+
+def test_deleting_a_table_that_exists_only_in_the_working_tree_empties_the_diagram_plainly(repo):
+    s = Session(repo)
+    s.edit(WIDGET_ADD)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget"], "depth": 0})
+    ident = next(n["id"] for m in s.diagram()["models"] for n in m["nodes"] if n["name"] == "HumanResources.Widget")
+    s.edit({"op": "delete_table", "id": ident})
+    gone = s.diagram()
+    assert gone["models"] == []
+    assert gone["problem"] == ("No tables match the chosen scope any more (the table you deleted was the "
+                               "only one). Change the scope to see other tables.")
+
+
+def test_a_scope_emptied_by_an_outside_change_keeps_the_last_diagram_in_plain_words(repo):
+    s = Session(repo)
+    s.edit(WIDGET_ADD)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget"], "depth": 0})
+    good = s.diagram()
+    (repo / MODEL / "HumanResources.Widget.yaml").unlink()  # not this editor's deletion
+    bad = s.diagram()
+    assert bad["models"] == good["models"] and "problem" in bad
+    assert "ScopeEmpty" not in bad["problem"] and "nothing matches" in bad["problem"]

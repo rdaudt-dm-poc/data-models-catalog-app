@@ -322,3 +322,37 @@ def test_concurrent_edits_on_distinct_contents_do_not_break_the_cache():
         assert data["attributes"][-1]["physical"]["name"] == f"Col{n}"
         assert data["description"].startswith(f"Current{n} version")
     assert len(erd_edit._ERRORS) <= erd_edit._ERRORS_KEPT
+
+
+DEPARTMENT_FILE = f"{MODEL}/HumanResources.Department.yaml"
+
+
+def test_update_column_rename_to_an_existing_name_is_refused():
+    with pytest.raises(EditError, match="table HumanResources.Department already has a column named Name"):
+        apply_edit(files(), {"op": "update_column", "id": f"{DEPARTMENT}.group_name",
+                             "fields": {"name": "Name"}})
+
+
+def test_add_column_with_an_existing_name_is_refused_with_the_table_name():
+    with pytest.raises(EditError, match="table HumanResources.Department already has a column named Name"):
+        apply_edit(files(), {"op": "add_column", "table": DEPARTMENT, "column": column("Name")})
+
+
+def test_rename_round_trip_keeps_keys_and_indexes():
+    base = files()
+    first = apply_edit(base, {"op": "update_column", "id": f"{DEPARTMENT}.name", "fields": {"name": "Title"}})
+    second = apply_edit(merged(base, first), {"op": "update_column", "id": f"{DEPARTMENT}.name",
+                                              "fields": {"name": "Name"}})
+    before = yaml.safe_load(base[DEPARTMENT_FILE])
+    after = yaml.safe_load(second[DEPARTMENT_FILE])
+    assert after["keys"] == before["keys"] and after.get("indexes") == before.get("indexes")
+
+
+def test_add_table_with_empty_owner_reports_only_the_owner_problem():
+    area = next(iter(yaml.safe_load(files()[f"{MODEL}/model.yaml"])["subject_areas"]))
+    edit = {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget", "kind": "table",
+            "description": "A widget.", "owner": "", "columns": [column("WidgetID", type="int", pk=True)],
+            "primary": ["WidgetID"], "area": area}
+    with pytest.raises(EditError) as raised:
+        apply_edit(files(), edit)
+    assert "owner" in str(raised.value) and "subject area" not in str(raised.value)

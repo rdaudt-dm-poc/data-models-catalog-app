@@ -8,6 +8,7 @@ threads; poll() is meant for one background thread.
 
 import hashlib
 import datetime
+import fnmatch
 import json
 import math
 import os
@@ -19,7 +20,7 @@ from pathlib import Path
 from tools.check_parse import parse_errors
 from tools.erd_data import build_diagram
 from tools.erd_edit import EditError, apply_edit
-from tools.erd_scope import Scope, ScopeError
+from tools.erd_scope import Scope, ScopeEmpty, ScopeError
 from tools.impact import LINEAGE
 from tools import yamlio
 from tools.layout import load_manifests, load_models, model_dir, platform_of, table_files
@@ -30,6 +31,8 @@ LAYOUT_FILE = "erd-layout.json"
 MAX_PROBLEMS = 5
 KEEP_DIGESTS = 8
 TEMP_PREFIX = ".erd-"
+SCOPE_EMPTIED = ("No tables match the chosen scope any more (the table you deleted was the only one). "
+                 "Change the scope to see other tables.")
 UNREADABLE = "\0unreadable\0"  # stands in for the text of a file that could not be read
 
 
@@ -132,6 +135,7 @@ class Session:
         self._built: tuple | None = None  # (hash, scope, diagram)
         self._last_good: dict | None = None
         self._models: tuple[str, list[dict]] | None = None
+        self._deleted: set[str] = set()  # lower-case schema.name of tables this session deleted
         self._known: dict[str, dict] = {}  # model key -> last entry read cleanly
 
     # -- base ---------------------------------------------------------------
@@ -157,7 +161,7 @@ class Session:
         try:
             return self._read(), ""
         except OSError as error:
-            return None, f"the model files could not be read: {type(error).__name__}"
+            return None, f"the model files could not be read"
 
     def _remember(self, digest: str, found: list[str]) -> list[str]:
         with self._lock:
@@ -247,10 +251,14 @@ class Session:
         if not problems:
             try:
                 diagram = self._build(files, scope)
+            except ScopeEmpty as error:
+                if self._emptied_by_deletion(error):
+                    return self._emptied(scope, digest)
+                problems = [str(error)[:300]]
             except ScopeError as error:
-                problems = [f"{type(error).__name__}: {str(error)[:300]}"]
+                problems = [str(error)[:300]]
             except Exception as error:  # diagram() must not raise for what is on disk
-                problems = [f"the diagram could not be built: {type(error).__name__}: {str(error)[:200]}"]
+                problems = [f"the diagram could not be built: {str(error)[:200] or 'unexpected error'}"]
         if problems:
             with self._lock:
                 good = self._last_good or {"version": 1, "title": (scope.model if scope else "") or "",
@@ -260,6 +268,21 @@ class Session:
             self._built = (digest, scope, diagram)
             self._last_good = diagram
         return dict(diagram)
+
+    def _emptied_by_deletion(self, error: ScopeEmpty) -> bool:
+        """True when every selector that matched nothing names only tables this session deleted."""
+        missed = getattr(error, "missed", None)
+        with self._lock:
+            gone = set(self._deleted)
+        return bool(missed and gone) and all(
+            any(fnmatch.fnmatchcase(name, pattern.lower()) for name in gone) for pattern in missed)
+
+    def _emptied(self, scope: Scope | None, digest: str) -> dict:
+        empty = {"version": 1, "title": (scope.model if scope else "") or "", "notes": list(self.notes),
+                 "models": []}
+        with self._lock:
+            self._last_good = empty
+        return {**empty, "problem": SCOPE_EMPTIED}
 
     def table(self, ident: str) -> dict:
         """The table or view whose id is `ident`, for the editing form. LookupError when there is none."""
@@ -291,12 +314,19 @@ class Session:
             try:
                 files = _read_files(self.root)
             except OSError as error:
-                raise EditError(f"the model files could not be read: {type(error).__name__}") from error
+                raise EditError(f"the model files could not be read") from error
             before = _digest(files)
             bad = _not_utf8(files)
             if bad:
                 raise EditError(f"{bad[0]}; fix it before editing")
             result = apply_edit(files, edit)
+            for path, text in result.items():
+                if text is None:
+                    self._note_deleted(files.get(path))
+                elif path in files:
+                    continue
+                else:  # a table created again by the person is no longer deleted
+                    self._note_created(text)
             crlf_removed = any("\r\n" in self._raw(p) for p, t in result.items() if t is None)
             changed = []
             # Writes first, then deletes. A multi-file edit is not atomic across files:
@@ -318,6 +348,23 @@ class Session:
             if self._problems.get(before) == []:  # apply_edit refuses a folder that gains problems
                 self._remember(_digest(files), [])
             return {"changed": sorted(changed)}
+
+    @staticmethod
+    def _table_name(text: str | None) -> str | None:
+        try:
+            data = yamlio.load(text or "")
+            physical = data["physical"]
+            return f"{physical['schema']}.{physical['name']}".lower() if physical.get("schema") else str(physical["name"]).lower()
+        except Exception:
+            return None
+
+    def _note_deleted(self, text: str | None) -> None:
+        name = self._table_name(text)
+        if name:
+            self._deleted.add(name)
+
+    def _note_created(self, text: str) -> None:
+        self._deleted.discard(self._table_name(text))
 
     def _raw(self, path: str) -> str:
         try:

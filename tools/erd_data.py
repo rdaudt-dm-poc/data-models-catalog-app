@@ -193,7 +193,9 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
     # A pattern or area may match in only some of the models; it is an error only if it matches in none.
     missed = set.intersection(*(m for _, m in picked)) if picked else set()
     if missed:
-        raise ScopeEmpty("nothing matches " + ", ".join(sorted(missed)))
+        error = ScopeEmpty("nothing matches " + ", ".join(sorted(missed)))
+        error.missed = sorted(missed)  # for a caller that can tell why they matched nothing
+        raise error
     check_size(sum(len(ids) for ids, _ in picked), scope, ask=not pr_mode)
     kept = [_prune(m, ids, scope) for m, (ids, _) in zip(models, picked) if ids]
     return {"version": VERSION, "title": title, "notes": notes, "models": kept}
