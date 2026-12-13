@@ -357,3 +357,43 @@ def test_repo_without_commits_falls_back_to_working_files(tmp_path):
 def test_layout_put_refuses_a_non_mapping(repo):
     with pytest.raises(ValueError):
         Session(repo).layout_put(MODEL, [1, 2])
+
+
+def test_git_files_matches_model_files_on_awkward_paths(repo):
+    from tools.check_parse import model_files
+    from tools.erd_session import _git_files
+    folder = repo / MODEL
+    (folder / "with space.yaml").write_bytes(b"a: 1\n")
+    (folder / "café 日本.yaml").write_bytes("name: zë\n".encode("utf-8"))
+    (folder / "empty.yaml").write_bytes(b"")
+    (folder / "lookalike.yaml").write_bytes(
+        b"a: 1\n0123456789012345678901234567890123456789 blob 5\nxx\n0123456789012345678901234567890123456789 missing\n")
+    (folder / "binary.yaml").write_bytes(b"\xff\xfe\x00bad\r\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "awkward")
+    assert _git_files(repo, "HEAD") == model_files("HEAD", repo)
+
+
+def test_git_files_returns_none_when_git_fails(repo):
+    from tools.erd_session import _git_files
+    assert _git_files(repo, "no-such-ref") is None
+
+
+def test_git_files_returns_none_on_a_missing_object(repo, monkeypatch):
+    import tools.erd_session as module
+    real = module.subprocess.run
+
+    def fake(args, **kwargs):
+        if args[:3] == ["git", "cat-file", "--batch"]:
+            return subprocess.CompletedProcess(args, 0, stdout=b"0" * 40 + b" missing\n", stderr=b"")
+        return real(args, **kwargs)
+
+    monkeypatch.setattr(module.subprocess, "run", fake)
+    assert module._git_files(repo, "HEAD") is None
+
+
+def test_session_falls_back_when_the_base_read_fails(repo, monkeypatch):
+    import tools.erd_session as module
+    monkeypatch.setattr(module, "_git_files", lambda root, rev: None)
+    s = Session(repo)
+    assert s.changed_files() == [] and any("working" in n for n in s.notes)

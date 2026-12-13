@@ -14,7 +14,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from tools.check_parse import model_files, parse_errors
+from tools.check_parse import parse_errors
 from tools.erd_data import build_diagram
 from tools.erd_edit import EditError, apply_edit
 from tools.erd_scope import Scope, ScopeError
@@ -33,6 +33,44 @@ UNREADABLE = "\0unreadable\0"  # stands in for the text of a file that could not
 def _git(root: Path, *args: str) -> str | None:
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
     return done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
+
+
+def _git_files(root: Path, rev: str) -> dict[str, str] | None:
+    """Every file under models/ at rev, like check_parse.model_files but with two git calls.
+
+    None when git fails or an object is missing. Read-only.
+    """
+    listed = subprocess.run(["git", "ls-tree", "-r", "-z", rev, "--", "models"], cwd=root, capture_output=True)
+    if listed.returncode != 0:
+        return None
+    entries = []  # (path, sha)
+    for record in listed.stdout.decode("utf-8", "surrogateescape").split("\0"):
+        if not record:
+            continue
+        meta, _, path = record.partition("\t")
+        mode, kind, sha = meta.split()
+        if kind != "blob":
+            return None
+        entries.append((path, sha))
+    if not entries:
+        return {}
+    stdin = "".join(f"{sha}\n" for _, sha in entries).encode("ascii")
+    done = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input=stdin, capture_output=True)
+    if done.returncode != 0:
+        return None
+    out, at, files = done.stdout, 0, {}
+    for path, sha in entries:
+        end = out.find(b"\n", at)
+        header = out[at:end].split() if end >= 0 else []
+        if len(header) != 3 or header[1] != b"blob" or header[0].decode("ascii", "replace") != sha:
+            return None  # missing object or an unexpected record
+        size = int(header[2])
+        body = out[end + 1:end + 1 + size]
+        if len(body) != size:
+            return None
+        files[path] = body.decode("utf-8", "surrogateescape")
+        at = end + 1 + size + 1
+    return files
 
 
 def _lf(text: str) -> str:
@@ -99,7 +137,9 @@ class Session:
         for ref in ([base_ref] if base_ref else ["origin/main", "main"]):
             fork = _git(self.root, "merge-base", ref, "HEAD")
             if fork:
-                return {p: _lf(t) for p, t in model_files(fork, self.root).items()}
+                files = _git_files(self.root, fork)
+                if files is not None:
+                    return {p: _lf(t) for p, t in files.items()}
         self.notes.append("No base branch found: changes are marked against the working files at start.")
         return dict(self._seen)
 

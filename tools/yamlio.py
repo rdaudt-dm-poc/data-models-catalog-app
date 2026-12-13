@@ -1,8 +1,10 @@
 """One YAML loader for model text: libyaml's C parser when it is installed, else pure Python.
 
-The C loader reads the same YAML as `yaml.safe_load` (the same safe constructors) and is
-several times faster, which matters because the checks and the ERD editor parse every model
-file on each run. Only error wording can differ between the two parsers.
+The C loader builds data with the same safe constructors as `yaml.safe_load` and is several
+times faster, which matters because the checks and the ERD editor parse every model file on
+each run. The two parsers agree on every model file, but not on every text: error wording
+differs, libyaml allows deeper nesting, and it accepts a tab after a colon (`a:\\tb`), which
+the pure-Python scanner rejects.
 """
 
 import yaml
