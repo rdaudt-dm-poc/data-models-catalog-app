@@ -1,6 +1,6 @@
 # ERD viewer for pull requests (phase 1 of the ERD tool)
 
-Status: draft, awaiting approval. Date: 2026-12-12.
+Status: approved. Date: 2026-12-12.
 
 ## Intent
 
