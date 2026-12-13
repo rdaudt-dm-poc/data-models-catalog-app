@@ -1,7 +1,7 @@
 import json
 import re
 
-from tools import erd_html
+from tools import erd_html, erd_scope
 from tools.erd_html import render_page
 
 SCRIPT = "</script><script>alert(1)</script>"
@@ -26,6 +26,9 @@ def diagram(title="T"):
     return {"version": 1, "title": title, "notes": [SCRIPT], "models": [model]}
 
 
+SVG_NS = "http://www.w3.org/2000/svg"  # the one allow-listed URL: a namespace name, never fetched
+
+
 def data_block(page):
     m = re.search(r'<script type="application/json" id="erd-data">(.*?)</script>', page, re.S)
     return m.group(1)
@@ -35,7 +38,7 @@ def test_page_has_no_remote_references():
     page = render_page(diagram())
     outside = page.replace(data_block(page), "")
 
-    assert not re.search(r"https?://|//cdn", page)
+    assert not re.search(r"https?://|//cdn", page.replace(SVG_NS, ""))
     assert not re.search(r"\b(src|href)\s*=", outside)
     assert "@import" not in outside and "url(" not in outside
 
@@ -45,7 +48,7 @@ def test_hostile_names_cannot_close_the_data_script():
     page = render_page(d)
 
     raw = data_block(page)
-    assert json.loads(raw) == d
+    assert json.loads(raw) == {**d, "limits": {"detail_below": erd_scope.DETAIL_BELOW}}
     outside = page.replace(raw, "")
     for payload in (SCRIPT, IMG, "\u2028", "\u2029", "<img"):
         assert payload not in page, payload
@@ -95,11 +98,30 @@ def test_renderer_uses_no_dangerous_sinks():
     assert "JSON.parse" in asset("erd.js")
 
 
-def test_page_inlines_layout_and_renderer_in_one_script_and_sets_csp():
+def test_page_inlines_layout_and_renderer_in_one_script():
     page = render_page(diagram())
 
-    assert "ErdLayout" in page and page.index("root.ErdLayout") < page.index('JSON.parse(document.getElementById')
+    assert page.index("root.ErdLayout") < page.index('JSON.parse(document.getElementById')
     assert page.count("<script") == 2
-    assert ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; "
-            "script-src 'unsafe-inline'; style-src 'unsafe-inline';\">") in page
-    assert "img-src" not in page
+
+
+def test_csp_meta_restricts_everything_but_inline_script_and_style():
+    page = render_page(diagram())
+
+    meta = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', page).group(1)
+    directives = {d.split()[0]: d.split()[1:] for d in meta.split(";") if d.strip()}
+    assert directives == {"default-src": ["'none'"], "script-src": ["'unsafe-inline'"],
+                          "style-src": ["'unsafe-inline'"], "form-action": ["'none'"], "base-uri": ["'none'"]}
+
+
+def test_other_urls_still_fail_the_remote_check():
+    assert re.search(r"https?://|//cdn", "x http://evil.example/a".replace(SVG_NS, ""))
+    assert re.search(r"https?://|//cdn", (SVG_NS + " https://evil.example").replace(SVG_NS, ""))
+
+
+def test_page_carries_detail_limit_from_erd_scope(monkeypatch):
+    monkeypatch.setattr(erd_scope, "DETAIL_BELOW", 7)
+    page = render_page(diagram())
+
+    assert json.loads(data_block(page))["limits"] == {"detail_below": 7}
+    assert "DETAIL_BELOW = 100" not in asset("erd.js") and not re.search(r"\b100\b(?!%)", asset("erd.js"))

@@ -3,9 +3,9 @@
 (function () {
   "use strict";
   var L = ErdLayout;
-  var DETAIL_BELOW = 100, DETAIL_ZOOM = 0.8, MIN_K = 0.05, MAX_K = 4;
+  var DETAIL_ZOOM = 0.8, MIN_K = 0.05, MAX_K = 4;
   var HEAD_H = 28, ROW_H = 18, PAD = 6, CHAR_W = 7;
-  var NS = "http:" + "//www.w3.org/2000/svg";
+  var NS = "http://www.w3.org/2000/svg";
   var PREFIX = { added: "+", changed: "~", renamed: "~", removed: "\u2212", unchanged: "" };
   var STATUS_CLASS = { added: "s-added", changed: "s-changed", renamed: "s-renamed",
                        removed: "s-removed", unchanged: "s-unchanged" };
@@ -16,8 +16,11 @@
   var diagram = JSON.parse(document.getElementById("erd-data").textContent);
   var root = document.getElementById("erd");
   var ui = {};
-  var state = { mi: 0, scope: "all", layout: "LR", pos: {}, ids: [], view: { x: 20, y: 20, k: 1 },
-                selected: null, detail: true, byId: {} };
+  // The limit comes from tools/erd_scope.py through the page data; without it, always show columns.
+  var DETAIL_BELOW = diagram.limits && diagram.limits.detail_below >= 0 ? diagram.limits.detail_below : Infinity;
+  function dict() { return Object.create(null); }
+  var state = { mi: 0, scope: "all", layout: "LR", pos: dict(), ids: [], view: { x: 20, y: 20, k: 1 },
+                selected: null, detail: true, byId: dict() };
 
   // ---- small helpers -------------------------------------------------------------------
   function statusOf(s) { return STATUS_CLASS.hasOwnProperty(s) ? s : "unchanged"; }
@@ -62,10 +65,10 @@
   // ---- layout and drawing --------------------------------------------------------------
   function relayout() {
     var m = model();
-    state.byId = {};
+    state.byId = dict();
     m.nodes.forEach(function (n) { state.byId[n.id] = n; });
     state.ids = L.visible(m, state.scope);
-    var shown = {};
+    var shown = dict();
     state.ids.forEach(function (id) { shown[id] = true; });
     var nodes = state.ids.map(function (id) { var s = fullSize(nodeById(id)); return { id: id, w: s.w, h: s.h }; });
     var edges = m.edges.filter(function (e) { return shown[e.from] && shown[e.to]; });

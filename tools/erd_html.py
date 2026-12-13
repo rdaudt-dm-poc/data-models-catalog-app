@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from tools import erd_scope
+
 ASSETS = Path(__file__).parent / "erd_assets"
 
 _ESCAPES = {"<": "\\u003c", ">": "\\u003e", "&": "\\u0026", "\u2028": "\\u2028", "\u2029": "\\u2029"}
@@ -24,7 +26,7 @@ def render_page(diagram: dict) -> str:
         "TITLE": html.escape(str(diagram.get("title", "")), quote=True),
         "CSS": _asset("erd.css"),
         "JS": _asset("layout.js") + "\n" + _asset("erd.js"),
-        "DATA": embed_json(diagram),
+        "DATA": embed_json({**diagram, "limits": {"detail_below": erd_scope.DETAIL_BELOW}}),
     }
     # One pass, so text inserted for one slot is never scanned for another slot.
     return re.sub(r"\{\{(TITLE|CSS|JS|DATA)\}\}", lambda m: values[m.group(1)], _asset("page.html"))

@@ -74,20 +74,25 @@ def test_empty_input_and_missing_sizes():
     assert out["d"]["x"]["w"] > 0 and out["d"]["x"]["h"] > 0
 
 
-def test_500_nodes_finish_quickly():
+def test_500_node_chain_and_cycles_finish_quickly_without_overlap():
     out = run("""
     const nodes = []; const edges = [];
     for (let i = 0; i < 500; i++) { nodes.push({id: 'n' + i, w: 160, h: 90});
-      if (i > 0) edges.push({from: 'n' + ((i * 7) % i), to: 'n' + i});
-      if (i > 5 && i % 3 === 0) edges.push({from: 'n' + i, to: 'n' + (i - 5)}); }
+      if (i > 0) edges.push({from: 'n' + (i - 1), to: 'n' + i});          // one 500-deep chain
+      if (i > 5 && i % 3 === 0) edges.push({from: 'n' + i, to: 'n' + (i - 5)}); // many cycles
+      if (i % 50 === 0) edges.push({from: 'n' + i, to: 'n' + i}); }
     const areas = {A: nodes.slice(0, 250).map(n => n.id)};
     const t = Date.now();
-    const r = [L.layered(nodes, edges, 'LR'), L.layered(nodes, edges, 'TB'), L.grid(nodes), L.byArea(nodes, areas)];
-    console.log(JSON.stringify({ms: Date.now() - t, counts: r.map(p => Object.keys(p).length),
-      overlaps: r.map(p => 0)}));
+    const r = {LR: L.layered(nodes, edges, 'LR'), TB: L.layered(nodes, edges, 'TB'), grid: L.grid(nodes),
+               area: L.byArea(nodes, areas)};
+    console.log(JSON.stringify({ms: Date.now() - t, r}));
     """, timeout=20)
     assert out["ms"] < 2000
-    assert out["counts"] == [500, 500, 500, 500]
+    for name, pos in out["r"].items():
+        assert len(pos) == 500, name
+        assert overlaps(pos) == 0, name
+    lr = out["r"]["LR"]
+    assert lr["n0"]["x"] < lr["n100"]["x"] < lr["n499"]["x"]  # the chain really is ranked deep
 
 
 def test_byarea_puts_unlisted_nodes_somewhere():
@@ -121,3 +126,32 @@ def test_search_lists_not_loaded_entries():
     assert [(r["id"], r["loaded"]) for r in out["c"]] == [("a", True), ("z", False)]
     assert out["s"][0]["loaded"] is False
     assert out["none"] == [] and out["nope"] == []
+
+
+NASTY = ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"]
+
+
+def test_prototype_key_ids_do_not_break_layout_filters_or_search():
+    out = run("""
+    const names = %s;
+    const nodes = names.map(id => ({id, w: 100, h: 50}));
+    const edges = [];
+    names.forEach((a, i) => { edges.push({from: a, to: names[(i + 1) %% names.length]}); edges.push({from: 'x', to: a}); });
+    nodes.push({id: 'x', w: 100, h: 50});
+    const model = {nodes: nodes.map(n => ({id: n.id, name: n.id, kind: 'table'})), edges, changed: ['__proto__'],
+                   index: names.map(id => ({id, name: id, area: ''}))};
+    const areas = {'__proto__': ['__proto__', 'toString'], constructor: ['constructor']};
+    const res = {LR: L.layered(nodes, edges, 'LR'), TB: L.layered(nodes, edges, 'TB'), grid: L.grid(nodes),
+                 area: L.byArea(nodes, areas)};
+    const vis = {};
+    ['changed', 'neighbours', 'all'].forEach(s => { vis[s] = L.visible(model, s); });
+    console.log(JSON.stringify({res, vis, found: L.search(model, 'o')}));
+    """ % json.dumps(NASTY))
+    want = sorted(NASTY + ["x"])
+    for name, pos in out["res"].items():
+        assert sorted(pos) == want, name
+        assert overlaps(pos) == 0, name
+    assert out["vis"]["changed"] == ["__proto__"]
+    assert sorted(out["vis"]["all"]) == want
+    assert out["vis"]["neighbours"] == ["__proto__", "constructor", "valueOf", "x"]
+    assert [r["id"] for r in out["found"]]  # search ran and found names containing "o"

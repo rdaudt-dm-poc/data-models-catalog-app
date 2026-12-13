@@ -4,13 +4,16 @@
   "use strict";
   var GAP_MAIN = 90, GAP_CROSS = 36, MAX_PER_SLOT = 12, BLOCK_GAP = 90, WRAP_AT = 2600;
 
+  // Ids come from an untrusted PR: every id-keyed table has no prototype ("__proto__", "toString").
+  function dict() { return Object.create(null); }
+
   function size(n) {
     return { w: n.w > 0 ? n.w : 180, h: n.h > 0 ? n.h : 80 };
   }
 
   // Keep each edge once, drop self-references, unknown ends and the back edges of cycles.
   function acyclicEdges(ids, edges) {
-    var known = {}, adj = {}, seen = {}, i;
+    var known = dict(), adj = dict(), seen = dict(), i;
     ids.forEach(function (id) { known[id] = true; adj[id] = []; });
     for (i = 0; i < edges.length; i++) {
       var f = edges[i].from, t = edges[i].to, key = f + "\u0000" + t;
@@ -18,7 +21,7 @@
       seen[key] = true;
       adj[f].push(t);
     }
-    var color = {}, kept = [];
+    var color = dict(), kept = [];
     ids.forEach(function (start) {
       if (color[start]) return;
       var stack = [[start, 0]];
@@ -41,7 +44,7 @@
 
   // Longest-path ranks over the acyclic edges (Kahn's algorithm).
   function rankNodes(ids, kept) {
-    var rank = {}, indeg = {}, out = {}, queue = [], head = 0;
+    var rank = dict(), indeg = dict(), out = dict(), queue = [], head = 0;
     ids.forEach(function (id) { rank[id] = 0; indeg[id] = 0; out[id] = []; });
     kept.forEach(function (e) { out[e[0]].push(e[1]); indeg[e[1]]++; });
     ids.forEach(function (id) { if (!indeg[id]) queue.push(id); });
@@ -57,18 +60,18 @@
 
   function layered(nodes, edges, direction) {
     var lr = direction !== "TB", ids = nodes.map(function (n) { return n.id; });
-    var byId = {}, result = {};
+    var byId = dict(), result = dict();
     nodes.forEach(function (n) { byId[n.id] = n; });
     if (!ids.length) return result;
     var kept = acyclicEdges(ids, edges || []), rank = rankNodes(ids, kept);
-    var preds = {}, maxRank = 0;
+    var preds = dict(), maxRank = 0;
     ids.forEach(function (id) { preds[id] = []; if (rank[id] > maxRank) maxRank = rank[id]; });
     kept.forEach(function (e) { preds[e[1]].push(e[0]); });
     var ranks = [], r;
     for (r = 0; r <= maxRank; r++) ranks.push([]);
     ids.forEach(function (id) { ranks[rank[id]].push(id); });
     // One downward sweep: order each rank by the mean order of its predecessors.
-    var order = {};
+    var order = dict();
     ranks[0].forEach(function (id, i) { order[id] = i; });
     for (r = 1; r <= maxRank; r++) {
       var keyed = ranks[r].map(function (id, i) {
@@ -100,7 +103,7 @@
 
   // Lay nodes in rows inside a block; returns {positions, w, h} relative to the block origin.
   function gridBlock(list) {
-    var cols = Math.max(1, Math.ceil(Math.sqrt(list.length))), cellW = 0, rowsH = [], pos = {};
+    var cols = Math.max(1, Math.ceil(Math.sqrt(list.length))), cellW = 0, rowsH = [], pos = dict();
     list.forEach(function (n) { var d = size(n); if (d.w > cellW) cellW = d.w; });
     list.forEach(function (n, i) {
       var row = Math.floor(i / cols), d = size(n);
@@ -120,7 +123,7 @@
   }
 
   function byArea(nodes, areas) {
-    var byId = {}, placed = {}, groups = [], result = {};
+    var byId = dict(), placed = dict(), groups = [], result = dict();
     nodes.forEach(function (n) { byId[n.id] = n; });
     Object.keys(areas || {}).forEach(function (name) {
       var list = [];
@@ -154,10 +157,10 @@
   function visible(model, scope) {
     var nodes = model.nodes || [];
     if (scope === "all") return nodes.map(function (n) { return n.id; });
-    var keep = {};
+    var keep = dict();
     (model.changed || []).forEach(function (id) { keep[id] = true; });
     if (scope !== "changed") {
-      var hop = {};
+      var hop = dict();
       (model.edges || []).forEach(function (e) {
         if (keep[e.from]) hop[e.to] = true;
         if (keep[e.to]) hop[e.from] = true;
@@ -169,7 +172,7 @@
 
   // Search names in the full index; entries without columns in the page are "not loaded".
   function search(model, query) {
-    var q = String(query || "").trim().toLowerCase(), loaded = {}, out = [];
+    var q = String(query || "").trim().toLowerCase(), loaded = dict(), out = [];
     if (!q) return out;
     (model.nodes || []).forEach(function (n) { if (n.kind !== "stub") loaded[n.id] = true; });
     (model.index || []).forEach(function (e) {
