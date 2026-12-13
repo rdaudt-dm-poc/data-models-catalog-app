@@ -1,5 +1,9 @@
 # Next: phase 2 of the ERD tool, the local two-panel editor
 
+**Status: phase 2 (the local editor) is built; see `docs/erd-editor.md`. Phase 3 (the AI
+chat panel) is not started.** Everything below is the handoff note written at the end of
+phase 1, kept as history; where it differs from `docs/erd-editor.md`, that document is right.
+
 Handoff note, written 2026-12-13 at the end of phase 1. Not part of the app's docs.
 
 ## Where things stand

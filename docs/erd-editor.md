@@ -64,13 +64,20 @@ Counted on loaded tables (stubs are not counted); the constants are in
 Started without `--model`, the page lists the models with their table counts and asks
 for a scope: table names or patterns, a subject area, or the whole model, plus the
 neighbour depth (0 to 3). A pattern that matches nothing is reported next to the box.
-"Change scope" later returns to this choice (it opens with the pattern box empty and
-the depth at 1, not with the current scope filled in).
+"Change scope" later returns to this choice, filled in with the scope last loaded from
+this screen on this page (model, kind, patterns or area, depth). After a page reload,
+or when the editor was started with `--model`, there is no such scope yet: the model
+is chosen and the pattern box is empty.
+
+If the server is restarted while a page is open, the page goes back to this screen with
+"The editor was restarted: choose what to load again." When the restart was noticed in
+the answer to an edit, it says "your last edit was saved" too.
 
 ## What the panel does
 
-The page has the diagram (the same viewer as `docs/erd-viewer.md`) and a panel on the
-right, about a quarter of the width and at least 20 rem.
+The page has a panel on the left, about a quarter of the width and at least 20 rem, and
+the diagram (the same viewer as `docs/erd-viewer.md`) on the right. The diagram's Show
+filter always starts at "All loaded".
 
 - A list of the loaded tables, with a mark for each: `+` added, `~` changed or
   renamed, `-` removed, and a warning sign for a breaking change. Marks are against
@@ -80,9 +87,15 @@ right, about a quarter of the width and at least 20 rem.
 - Click a table to open its form: table fields (description, owner, logical name, schema,
   name), its columns (name, type, nullable, description, logical name, classification,
   primary key), and its relationships (target, column pairs, cardinality, identifying).
-  Add and delete columns and relationships; delete asks a second time.
-- "Add table" creates a table file in the chosen model, with at least one column and a
-  primary key, and lists it in the model's subject areas.
+  Add and delete columns and relationships; delete asks a second time. Deleting a
+  column that is part of the primary key also removes it from the key (on purpose:
+  the key keeps its other columns); a column used by a relationship cannot be deleted.
+- Column names must be unique in a table. The check is exact-case: `Name` and `name`
+  are two different names to it, as `platform.yaml` has no case setting.
+- "Add table" creates a table file in the loaded model: schema, name, kind, description,
+  an owner (required) and a first column, which is the primary key unless you untick
+  it. A subject area is optional; when you choose one, the table is listed in it in
+  `model.yaml`. Add more columns in its form afterwards.
 - "Show YAML" shows the whole file of the open table for anything the form does not
   cover. It is saved the same way as the form, and the same checks apply.
 - Deleting something that is still referenced (a table that another table has a
@@ -92,6 +105,27 @@ right, about a quarter of the width and at least 20 rem.
 An edit that would make the model fail its structure checks is refused with a message
 and not written.
 
+### File names
+
+A table's file is named from its schema and name (the platform's file stem, for example
+`HumanResources.Department.yaml`). Adding or renaming a table is refused when that name
+cannot be a file on every common system:
+
+- the characters `< > : " / \ | ? *` and control characters;
+- a name that starts with a dot, or ends with a dot or a space;
+- Windows device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`,
+  in any letter case) before the first dot;
+- names over 150 characters.
+
+On Windows and macOS two names that differ only in letter case are one file. So a table
+whose file would differ only in letter case from another file of the model is refused,
+and so is a rename that only changes the letter case of a table's own file: do it in
+two steps, renaming to another name first and then to the name in the new case.
+
+An edit that changes several files (a rename, or a new table listed in a subject area)
+is written as a whole: if a write or a delete fails part-way, every file it touched is
+put back as it was, and the page reports the failure.
+
 ## What is saved when
 
 - Form edits save on their own about 0.4 s after you stop typing. There is no Save
@@ -100,8 +134,10 @@ and not written.
   field, the value you typed stays, and the diagram keeps the last valid state.
 - If a file on disk becomes invalid (for example you or the assistant break the YAML in
   another program), the page shows a "Problem" banner and keeps drawing the last valid
-  diagram. Fixing the file clears the banner. The parser's own wording is shown as it
-  is.
+  diagram. Fixing the file clears the banner. The banner names the file and gives the
+  parser's message.
+- In "Show YAML", text that is not valid YAML gets one plain line ("This text is not
+  valid YAML."); the parser's own message is under "Details".
 - Changes made to the files outside the editor are noticed within a few seconds (the
   server looks once a second) and the form and diagram update without disturbing the
   field you are typing in.
@@ -121,6 +157,12 @@ They never appear in `git status` and are not part of a pull request. Positions 
 tables outside the current view are kept when the diagram is filtered or the scope is
 changed.
 
+When the models folder is not a git clone, positions are kept only while the editor is
+open, and a note on the diagram says so; the editor never creates a `.git` folder. A
+layout file that cannot be read (damaged, or nested too deeply) is ignored and the
+positions start afresh. If a position cannot be sent to the server, a small notice
+"The layout could not be saved." shows until the next save gets through.
+
 ## Hand off to the assistant
 
 The panel lists the files you changed (against the base) and shows this text, with a
@@ -139,6 +181,8 @@ with you and asks for your confirmation before it publishes anything (skills
   DNS rebinding) and, if it has an `Origin`, the page's own. A cross-site request is
   refused with 403, with one exception: a top-level navigation to the page itself, so a
   link to the editor works. Writes must be `application/json`, at most 1 MiB.
+- Every response forbids framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`)
+  and carries `Cross-Origin-Opener-Policy: same-origin`.
 - Names and descriptions from the files are drawn as text, never as markup.
 
 ## What was tested and what was not
@@ -146,8 +190,9 @@ with you and asks for your confirmation before it publishes anything (skills
 Automated, in `tests/` (`test_erd_edit.py`, `test_erd_session.py`, `test_erd_server.py`,
 `test_erd_editor_cli.py`, `test_erd_editor_js.py` and the others named `test_erd_*`):
 every edit operation, session behaviour (base, layout file, polling, conflicts, invalid
-files), server routes and the Host/Origin rules, the command line, and the pure helpers
-of the page under node. A missing `node` skips the node tests locally and fails them
+files, file names, putting back a failed multi-file edit), server routes and the
+Host/Origin rules, the command line, and under node both the pure helpers of the page
+and its flows on a small DOM stub (no real browser). A missing `node` skips the node tests locally and fails them
 in CI. The page itself (DOM, typing, drag) has no automated browser test.
 
 Run once in a real browser (Chrome, a 1707 by 772 window), by hand, against a scratch
@@ -169,6 +214,13 @@ little feedback; some messages were in technical wording. The fixes have automat
 tests, but the browser run was not repeated in full after them: they are not verified in
 a real browser.
 
+A later code review found, and the code now handles, with automated tests only: a new
+or renamed table whose file differed only in letter case from another file overwrote or
+deleted that file on Windows; a name with a character Windows refuses left `model.yaml`
+listing a table without a file; `taskkill` without `/F` did not stop the editor; a
+refused request with a body could lose its answer on Windows; an infinite position made
+the layout unreadable; outside a git clone a `.git` folder was created for the layout.
+
 Not verified, or open:
 
 - The narrow-window layout was never seen in a real browser (the tool could not resize
@@ -176,12 +228,13 @@ Not verified, or open:
   a quarter.
 - Edits take about 1.5 s from keystroke to diagram on the whole-model scope (91
   tables), including the 0.4 s wait.
-- Tables deleted by the editor in this session that were named in the scope are handled
-  (the diagram empties with a message), but a table created and deleted outside the
-  session is not covered.
+- A table deleted by the editor that was named in the scope drops out of the diagram
+  and the other scoped tables stay; the diagram empties, with a plain message, only
+  when no scoped table is left. A table deleted outside the editor is reported as a
+  problem, and the last diagram stays.
 - The duplicate column name check is exact-case only.
 - Comments in a model file that the editor rewrites are lost.
-- YAML parser messages are shown as the parser words them.
+- In the problem banner, YAML parser messages are shown as the parser words them.
 - If the base cannot be read (no `origin/main` or `main`, or a damaged repository), the
   editor marks changes against the working files at start and says so in a note.
 - Concurrent edits by the assistant and the editor on the same file are noticed, but
@@ -194,11 +247,10 @@ Not verified, or open:
 - Rebuilding the diagram on each edit grows with the loaded scope; large scopes feel slower.
 - The form edits only the fields it shows. Everything else needs "Show YAML" or the file.
 - A rewritten file loses its comments; the file is written in the standard YAML style.
-- If the server is restarted while a page is open, the page reconnects but keeps the
-  old scope and does not go back to the start screen.
-- "Change scope" does not pre-fill the current scope.
+- If the server is restarted while a page is open, the page returns to the start screen
+  and the scope has to be chosen again.
+- "Change scope" is filled in only with a scope loaded from the start screen on this
+  page; after a page reload it starts empty.
 - A new table outside the pattern of the current scope does not show in the list until
   the scope includes it.
-- After a reload the Show filter can be "With neighbours", which hides tables not near a
-  change; switch to "All loaded".
 - The new-relationship target list shows every table of the model in one list.
