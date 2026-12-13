@@ -191,10 +191,9 @@ pull request comment is the planned workflow. It is one of:
 A pull request that changes only descriptions, owners or other text, or only the
 manifest (for example moving a table to another subject area), with no change to a
 table, column or relationship, produces no page, and the comment says "No table, column
-or relationship changed, so there is nothing to draw." This is deliberate for now: the
-page draws structure and marks structural changes. So the goal "every pull request that
-changes model files gets a link" is narrower in practice: it holds for pull requests
-that change structure.
+or relationship changed, so there is nothing to draw." This is deliberate: the page
+draws structure and marks structural changes, so the goal is "every pull request that
+changes model structure gets a link".
 
 Up to 10 reasons are listed, each cut to 300 characters, and the text is made plain
 (no links, mentions or images from the PR).

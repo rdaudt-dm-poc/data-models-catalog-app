@@ -25,8 +25,9 @@ this phase: they review the PR and want to see what it does to the model.
 
 ## Goals
 
-- Every PR that changes model files gets a link, in a comment of its own, to an
-  interactive ERD of the change.
+- Every PR that changes model structure (a table, column, key or relationship) gets a
+  link, in a comment of its own, to an interactive ERD of the change. A PR that changes
+  only text or the manifest gets a comment saying there is nothing to draw.
 - The ERD shows the changed tables, their neighbours (tables they reference or
   that reference them) and the change itself: added, changed and removed tables,
   columns and relationships are visibly marked, with the change kind
