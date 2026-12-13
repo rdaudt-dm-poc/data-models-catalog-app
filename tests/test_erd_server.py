@@ -424,3 +424,14 @@ def test_duplicate_host_headers_are_403(shared):
 def test_nan_and_infinity_in_a_body_are_400(shared):
     for raw in (b'{"model": "m", "positions": {"a": [NaN, 1]}}', b'{"x": Infinity}', b'{"x": -Infinity}'):
         assert shared.call("PUT", "/api/layout", raw=raw)[0].status == 400
+
+
+def test_make_server_scoped_skips_the_start_screen(repo):
+    session = Session(repo)
+    session.set_scope(WHOLE)
+    server, thread = start(session, scoped=True)
+    try:
+        status, data = Client(server).json("GET", "/api/diagram")
+        assert status == 200 and "needs_scope" not in data and data["diagram"]["models"]
+    finally:
+        stop(server, thread)

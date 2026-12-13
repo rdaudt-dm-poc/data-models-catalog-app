@@ -535,3 +535,7 @@ def test_browse_page_over_the_size_limit_exits_2_without_a_page(browse_repo, mon
 
 def test_page_size_limit_is_20_mb():
     assert erd_scope.MAX_PAGE_BYTES == 20 * 1024 * 1024
+
+
+def test_editor_page_placeholder_is_html():
+    assert erd_html.render_editor_page().startswith("<!DOCTYPE html>")

@@ -45,12 +45,13 @@ class ErdServer(ThreadingHTTPServer):
     allow_reuse_address = False
 
     def __init__(self, session: Session, page_factory: Callable[[], str], port: int = 0,
-                 poll_interval: float = POLL_INTERVAL, request_timeout: float = REQUEST_TIMEOUT):
+                 poll_interval: float = POLL_INTERVAL, request_timeout: float = REQUEST_TIMEOUT,
+                 scoped: bool = False):
         self.session = session
         self.page_factory = page_factory
         self.poll_interval = poll_interval
         self.request_timeout = request_timeout
-        self.scoped = False  # becomes True once a scope was accepted
+        self.scoped = scoped  # True once a scope was accepted (or the caller set one beforehand)
         self.stop = threading.Event()
         self._changes = threading.Condition()
         self._count = 0
@@ -108,8 +109,10 @@ class ErdServer(ThreadingHTTPServer):
 
 
 def make_server(session: Session, page_factory: Callable[[], str], port: int = 0,
-                poll_interval: float = POLL_INTERVAL, request_timeout: float = REQUEST_TIMEOUT) -> ErdServer:
-    return ErdServer(session, page_factory, port, poll_interval, request_timeout)
+                poll_interval: float = POLL_INTERVAL, request_timeout: float = REQUEST_TIMEOUT,
+                scoped: bool = False) -> ErdServer:
+    """scoped=True: the caller already called session.set_scope, so /api/diagram answers at once."""
+    return ErdServer(session, page_factory, port, poll_interval, request_timeout, scoped)
 
 
 class _Handler(BaseHTTPRequestHandler):

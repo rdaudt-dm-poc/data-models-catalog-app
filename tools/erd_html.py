@@ -52,6 +52,12 @@ _SPAN = re.compile(r"`[^`]*`")
 _REF = re.compile(r"[0-9A-Za-z][0-9A-Za-z_./^~-]{0,199}")
 
 
+def render_editor_page() -> str:
+    """Placeholder until the editor page is built."""
+    return ("<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>ERD editor</title></head>"
+            "<body><p>The editor page is not built yet.</p></body></html>\n")
+
+
 def _plain(text: str) -> str:
     """One line. Outside code spans, drop what could make links, images, mentions or markup."""
     text = " ".join(re.sub(r"[|<>\r\n]", " ", str(text)).split())
