@@ -212,7 +212,32 @@
            (hit.uses === true ? "uses this column" : "downstream, not known to use it");
   }
 
-  var api = { scopeOptions: scopeOptions, bannerText: bannerText, nodeClass: nodeClass,
+  // First view of a diagram. Fit everything when that is still readable; otherwise
+  // zoom to a readable scale and centre on the changes (or the top-left corner when
+  // nothing changed); `exact` fits everything at any scale. `size` is {w, h}; boxes are {x, y, w, h}. Returns {x, y, k}.
+  var READABLE_K = 0.6, PAD = 20;
+  function bounds(boxes) {
+    var b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    boxes.forEach(function (p) {
+      b.x0 = Math.min(b.x0, p.x); b.y0 = Math.min(b.y0, p.y);
+      b.x1 = Math.max(b.x1, p.x + p.w); b.y1 = Math.max(b.y1, p.y + p.h);
+    });
+    return b;
+  }
+  function viewFor(size, boxes, focus, exact) {
+    if (!boxes.length || !(size.w > 0) || !(size.h > 0)) return { x: PAD, y: PAD, k: 1 };
+    var all = bounds(boxes), bw = all.x1 - all.x0, bh = all.y1 - all.y0;
+    var k = Math.min(1, (size.w - 2 * PAD) / bw, (size.h - 2 * PAD) / bh);
+    if (k >= READABLE_K || exact) {
+      return { k: k, x: (size.w - bw * k) / 2 - all.x0 * k, y: (size.h - bh * k) / 2 - all.y0 * k };
+    }
+    if (!focus || !focus.length) return { k: READABLE_K, x: PAD - all.x0 * READABLE_K, y: PAD - all.y0 * READABLE_K };
+    var f = bounds(focus), fw = f.x1 - f.x0, fh = f.y1 - f.y0;
+    k = Math.max(READABLE_K, Math.min(1, (size.w - 2 * PAD) / fw, (size.h - 2 * PAD) / fh));
+    return { k: k, x: (size.w - fw * k) / 2 - f.x0 * k, y: (size.h - fh * k) / 2 - f.y0 * k };
+  }
+
+  var api = { viewFor: viewFor, scopeOptions: scopeOptions, bannerText: bannerText, nodeClass: nodeClass,
               statusClass: statusClass, impactText: impactText, layered: layered, grid: grid, byArea: byArea, visible: visible,
               defaultScope: defaultScope, search: search };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
