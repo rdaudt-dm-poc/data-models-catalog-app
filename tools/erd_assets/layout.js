@@ -183,7 +183,44 @@
     return out.slice(0, 50);
   }
 
-  var api = { layered: layered, grid: grid, byArea: byArea, visible: visible,
+  // Which scope choices have something to show: with no changes only "all" does.
+  function scopeOptions(model) {
+    var any = !!(model.changed && model.changed.length);
+    return { changed: any, neighbours: any, all: true };
+  }
+
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+
+  // Banner: loaded tables exclude stubs; stubs are drawn as outlines for tables outside the scope.
+  function bannerText(model, ids) {
+    var s = model.scope || {}, nodes = model.nodes || [], kind = dict(), stubs = 0;
+    nodes.forEach(function (n) { kind[n.id] = n.kind; });
+    ids.forEach(function (id) { if (kind[id] === "stub") stubs++; });
+    var loaded = s.loaded === undefined ? nodes.length : s.loaded;
+    var total = s.total === undefined ? nodes.length : s.total;
+    var text = (s.description || "") + " \u00b7 " + fmt(loaded) + " of " + fmt(total) +
+               " tables loaded \u00b7 showing " + fmt(ids.length);
+    if (stubs) text += " (" + fmt(stubs) + " shown only as outlines)";
+    return text.replace(/^ \u00b7 /, "");
+  }
+
+  // Class names come only from these fixed maps, never from the data.
+  var STATUS_CLASS = { added: "s-added", changed: "s-changed", renamed: "s-renamed",
+                       removed: "s-removed", unchanged: "s-unchanged" };
+  function statusClass(status) {
+    return Object.prototype.hasOwnProperty.call(STATUS_CLASS, status) ? STATUS_CLASS[status] : "s-unchanged";
+  }
+  function nodeClass(node, selected) {
+    return "node " + statusClass(node.status) + (node.kind === "stub" ? " stub" : "") + (selected ? " selected" : "");
+  }
+
+  function impactText(hit) {
+    return hit.name + " (" + hit.kind + "): " +
+           (hit.uses === true ? "uses this column" : "downstream, not known to use it");
+  }
+
+  var api = { scopeOptions: scopeOptions, bannerText: bannerText, nodeClass: nodeClass,
+              statusClass: statusClass, impactText: impactText, layered: layered, grid: grid, byArea: byArea, visible: visible,
               defaultScope: defaultScope, search: search };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.ErdLayout = api;

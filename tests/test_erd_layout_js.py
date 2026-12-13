@@ -155,3 +155,47 @@ def test_prototype_key_ids_do_not_break_layout_filters_or_search():
     assert sorted(out["vis"]["all"]) == want
     assert out["vis"]["neighbours"] == ["__proto__", "constructor", "valueOf", "x"]
     assert [r["id"] for r in out["found"]]  # search ran and found names containing "o"
+
+
+def test_scope_options_disable_change_scopes_in_browse_mode():
+    out = run("""
+    console.log(JSON.stringify({browse: L.scopeOptions({changed: []}), pr: L.scopeOptions({changed: ['a']}),
+      nochange: L.scopeOptions({})}));
+    """)
+    assert out["browse"] == {"changed": False, "neighbours": False, "all": True}
+    assert out["pr"] == {"changed": True, "neighbours": True, "all": True}
+    assert out["nochange"]["changed"] is False
+
+
+def test_banner_text_explains_stubs():
+    out = run("""
+    const m = {scope: {description: 'changed + 1 hop', loaded: 35, total: 4812},
+               nodes: [{id: 'a', kind: 'table'}, {id: 'b', kind: 'stub'}, {id: 'c', kind: 'stub'}, {id: 'd', kind: 'view'}]};
+    console.log(JSON.stringify({stubs: L.bannerText(m, ['a', 'b', 'c', 'd']), none: L.bannerText(m, ['a', 'd']),
+      lonely: L.bannerText({nodes: []}, [])}));
+    """)
+    assert out["stubs"] == "changed + 1 hop \u00b7 35 of 4,812 tables loaded \u00b7 showing 4 (2 shown only as outlines)"
+    assert out["none"] == "changed + 1 hop \u00b7 35 of 4,812 tables loaded \u00b7 showing 2"
+    assert out["lonely"] == "0 of 0 tables loaded \u00b7 showing 0"
+
+
+def test_node_classes_use_the_whitelist_and_mark_stubs_dashed():
+    out = run("""
+    console.log(JSON.stringify({stub: L.nodeClass({kind: 'stub', status: 'unchanged'}, false),
+      evil: L.nodeClass({kind: 'x"><b', status: 'evil" onclick="x'}, true),
+      removed: L.nodeClass({kind: 'table', status: 'removed'}, false),
+      proto: L.nodeClass({kind: 'table', status: '__proto__'}, false)}));
+    """)
+    assert out["stub"] == "node s-unchanged stub"
+    assert out["evil"] == "node s-unchanged selected"
+    assert out["removed"] == "node s-removed"
+    assert out["proto"] == "node s-unchanged"
+
+
+def test_impact_text_is_human():
+    out = run("""
+    console.log(JSON.stringify([L.impactText({name: 'v', kind: 'view', uses: true}),
+      L.impactText({name: 'v', kind: 'view', uses: false}), L.impactText({name: 'v', kind: 'view'})]));
+    """)
+    assert out[0] == "v (view): uses this column"
+    assert out[1] == out[2] == "v (view): downstream, not known to use it"

@@ -54,9 +54,9 @@
     var longest = titleLabel(n).length + 2;
     (n.columns || []).forEach(function (c) { longest = Math.max(longest, columnLabel(c).length); });
     return { w: Math.min(360, Math.max(150, longest * CHAR_W + 2 * PAD)),
-             h: HEAD_H + (n.columns || []).length * ROW_H + PAD };
+             h: HEAD_H + (n.kind === "stub" ? 1 : (n.columns || []).length) * ROW_H + PAD };
   }
-  function drawnHeight(n, full) { return showColumns(n) ? full.h : HEAD_H; }
+  function drawnHeight(n, full) { return n.kind === "stub" || showColumns(n) ? full.h : HEAD_H; }
   function showColumns(n) {
     var m = model(), loaded = m.scope && m.scope.loaded || m.nodes.length;
     return loaded <= DETAIL_BELOW || state.view.k >= DETAIL_ZOOM || state.selected === n.id;
@@ -84,14 +84,15 @@
   }
 
   function drawNode(id) {
-    var n = nodeById(id), p = state.pos[id], st = statusOf(n.status), full = { h: p.h };
-    var g = svgEl("g", { "class": "node " + STATUS_CLASS[st] + (n.kind === "stub" ? " stub" : "") +
-                           (state.selected === id ? " selected" : ""),
+    var n = nodeById(id), p = state.pos[id], full = { h: p.h };
+    var g = svgEl("g", { "class": L.nodeClass(n, state.selected === id),
                          transform: "translate(" + p.x + " " + p.y + ")" });
     var h = drawnHeight(n, full);
     g.appendChild(svgEl("rect", { "class": "box", width: p.w, height: h, rx: 4 }));
     g.appendChild(svgEl("text", { "class": "title", x: PAD, y: 18 }, titleLabel(n)));
-    if (showColumns(n)) {
+    if (n.kind === "stub") {
+      g.appendChild(svgEl("text", { "class": "col stublabel", x: PAD, y: HEAD_H + 14 }, "outside scope"));
+    } else if (showColumns(n)) {
       g.appendChild(svgEl("line", { "class": "rule", x1: 0, y1: HEAD_H, x2: p.w, y2: HEAD_H }));
       (n.columns || []).forEach(function (c, i) {
         var cs = statusOf(c.status);
@@ -244,7 +245,7 @@
     ui.side.appendChild(div("side-head", "Impact"));
     if (!(n.impact || []).length) ui.side.appendChild(div("side-row", "none"));
     (n.impact || []).forEach(function (h) {
-      ui.side.appendChild(div("side-row", h.name + " (" + h.kind + ") " + h.uses));
+      ui.side.appendChild(div("side-row", L.impactText(h)));
     });
   }
 
@@ -267,17 +268,18 @@
     state.selected = null;
     state.scope = scope;
     ui.scope.sel.value = scope;
+    updateScopeOptions();
     relayout();
     renderSide();
     fit();
   }
   function renderBanner() {
-    var m = model(), s = m.scope || {};
     clear(ui.banner);
-    var text = (s.description || "") + " \u00b7 " + fmt(s.loaded === undefined ? m.nodes.length : s.loaded) +
-               " of " + fmt(s.total === undefined ? m.nodes.length : s.total) + " tables loaded \u00b7 showing " +
-               fmt(state.ids.length);
-    ui.banner.appendChild(div("banner-main", text));
+    ui.banner.appendChild(div("banner-main", L.bannerText(model(), state.ids)));
+  }
+  function updateScopeOptions() {
+    var enabled = L.scopeOptions(model());
+    Array.prototype.forEach.call(ui.scope.sel.options, function (o) { o.disabled = !enabled[o.value]; });
   }
   function renderSearch() {
     clear(ui.results);

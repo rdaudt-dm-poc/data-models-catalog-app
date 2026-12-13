@@ -19,7 +19,7 @@ body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; background
 .bg { fill: transparent; }
 .node { cursor: pointer; }
 .node .box { fill: #fff; stroke: #5b6b7c; stroke-width: 1.2; }
-.node.selected .box { stroke: #0b57d0; stroke-width: 3; }
+.node.selected .box { stroke: #0b57d0; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .node .title { font: 600 13px system-ui, sans-serif; fill: #1d2733; }
 .node .col { font: 12px ui-monospace, Consolas, monospace; fill: #33414f; white-space: pre; }
 .node .rule { stroke: #c9d1d9; }
@@ -28,7 +28,9 @@ body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; background
 .node.s-renamed .box { stroke: #8250df; fill: #f3ecff; }
 .node.s-removed .box { stroke: #b42318; fill: #fdecea; stroke-dasharray: 6 4; }
 .node.s-removed .title { text-decoration: line-through; }
-.node.stub .box { stroke-dasharray: 3 3; fill: #f2f4f6; }
+.node.stub .box { stroke: #5b6b7c; stroke-width: 1.5; stroke-dasharray: 5 4; fill: #f2f4f6; vector-effect: non-scaling-stroke; }
+.node.stub .title { fill: #5b6b7c; font-style: italic; }
+.stublabel { font-style: italic; fill: #6b7785; }
 .col.s-added { fill: #1a7f37; font-weight: 600; }
 .col.s-changed, .col.s-renamed { fill: #9a6700; font-weight: 600; }
 .col.s-removed { fill: #b42318; text-decoration: line-through; }
