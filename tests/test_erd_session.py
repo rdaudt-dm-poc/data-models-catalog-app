@@ -240,6 +240,52 @@ def test_non_utf8_file_is_a_problem_not_a_crash(repo):
         s.edit(add(SHIFT_ID, "Release Notes"))
 
 
+def test_models_keeps_a_model_with_an_unreadable_file_and_marks_it(repo):
+    s = Session(repo)
+    known = next(m for m in s.models() if m["key"] == MODEL)
+    assert "problem" not in known
+    other = next(m for m in s.models() if m["key"] != MODEL)
+    for victim, reason in ((SHIFT, "not valid UTF-8"), (f"{MODEL}/model.yaml", "not valid UTF-8")):
+        path = repo / victim
+        original = path.read_bytes()
+        path.write_bytes(original + b"\xff\xfe")
+        found = {m["key"]: m for m in s.models()}
+        assert reason in found[MODEL]["problem"] and victim in found[MODEL]["problem"]
+        assert {k: v for k, v in found[MODEL].items() if k != "problem"} == known
+        assert found[other["key"]] == other and "problem" not in other
+        path.write_bytes(original)
+        assert "problem" not in next(m for m in s.models() if m["key"] == MODEL)
+
+
+def test_read_failure_is_a_problem_not_a_crash(repo, monkeypatch):
+    import tools.erd_session as module
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    good = s.diagram()
+    s.models()
+
+    def broken(root):
+        raise PermissionError("no")
+
+    monkeypatch.setattr(module, "_read_files", broken)
+    bad = s.diagram()
+    assert "could not be read" in bad["problem"] and bad["models"] == good["models"]
+    assert all("problem" in m for m in s.models())
+    assert s.changed_files() == [] and s.layout_get() == {}
+    assert s.poll() is False
+    with pytest.raises(EditError):
+        s.edit(add(BUILD_ID, "X"))
+
+
+def test_line_ending_change_then_edit_leaves_poll_quiet(repo):
+    s = Session(repo)
+    path = repo / SHIFT
+    path.write_bytes(path.read_bytes() + b"# a\r# b\n")
+    assert s.poll() is True
+    s.edit(add(SHIFT_ID, "Cr Note"))
+    assert s.poll() is False
+
+
 def test_deleting_a_scoped_table_returns_last_good_diagram_with_problem(repo):
     s = Session(repo)
     s.set_scope({"model": MODEL, "tables": ["*AWBuildVersion*"], "depth": 0})

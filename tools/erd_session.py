@@ -27,6 +27,7 @@ LAYOUT_FILE = "erd-layout.json"
 MAX_PROBLEMS = 5
 KEEP_DIGESTS = 8
 TEMP_PREFIX = ".erd-"
+UNREADABLE = "\0unreadable\0"  # stands in for the text of a file that could not be read
 
 
 def _git(root: Path, *args: str) -> str | None:
@@ -35,7 +36,7 @@ def _git(root: Path, *args: str) -> str | None:
 
 
 def _lf(text: str) -> str:
-    return text.replace("\r\n", "\n")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _digest(files: dict[str, str]) -> str:
@@ -51,14 +52,20 @@ def _read_files(root: Path) -> dict[str, str]:
     out = {}
     for path in sorted((root / "models").rglob("*")):
         if path.is_file() and not (path.name.startswith(TEMP_PREFIX) and path.suffix == ".tmp"):
-            text = path.read_bytes().decode("utf-8", "surrogateescape")
-            out[path.relative_to(root).as_posix()] = text.replace("\r\n", "\n").replace("\r", "\n")
+            try:
+                text = _lf(path.read_bytes().decode("utf-8", "surrogateescape"))
+            except FileNotFoundError:  # deleted while walking
+                continue
+            except OSError:
+                text = UNREADABLE
+            out[path.relative_to(root).as_posix()] = text
     return out
 
 
 def _not_utf8(files: dict[str, str]) -> list[str]:
-    return [f"{path} is not valid UTF-8" for path, text in files.items()
-            if any("\udc80" <= ch <= "\udcff" for ch in text)]
+    return [f"{path} could not be read" if text == UNREADABLE else f"{path} is not valid UTF-8"
+            for path, text in files.items()
+            if text == UNREADABLE or any("\udc80" <= ch <= "\udcff" for ch in text)]
 
 
 def _lineage():
@@ -75,12 +82,16 @@ class Session:
         self._lock = threading.RLock()
         self._scope: Scope | None = None
         self._lineage = _lineage()
-        self._seen = _read_files(self.root)
+        try:
+            self._seen = _read_files(self.root)
+        except OSError:
+            self._seen = {}
         self._base = self._read_base(base_ref)
         self._problems: dict[str, list[str]] = {}  # content hash -> problems (empty: clean)
         self._built: tuple | None = None  # (hash, scope, diagram)
         self._last_good: dict | None = None
         self._models: tuple[str, list[dict]] | None = None
+        self._known: dict[str, dict] = {}  # model key -> last entry read cleanly
 
     # -- base ---------------------------------------------------------------
 
@@ -98,41 +109,66 @@ class Session:
         with self._lock:
             return _read_files(self.root)
 
-    def _problems_of(self, files: dict[str, str], digest: str) -> list[str]:
-        with self._lock:
-            if digest in self._problems:
-                return self._problems[digest]
-        found = _not_utf8(files) or parse_errors(files) or model_errors(files)
+    def _try_read(self) -> tuple[dict[str, str] | None, str]:
+        """(files, "") or (None, a message) when the tree cannot be walked."""
+        try:
+            return self._read(), ""
+        except OSError as error:
+            return None, f"the model files could not be read: {type(error).__name__}"
+
+    def _remember(self, digest: str, found: list[str]) -> list[str]:
         with self._lock:
             self._problems[digest] = found[:MAX_PROBLEMS]
             while len(self._problems) > KEEP_DIGESTS:
                 del self._problems[next(iter(self._problems))]
             return self._problems[digest]
 
-    def models(self) -> list[dict]:
-        files = self._read()
-        unreadable = {p.split(" is not valid")[0] for p in _not_utf8(files)} | {e.split(": ")[0] for e in parse_errors(files)}
-        files = {p: t for p, t in files.items() if p not in unreadable}
-        digest = _digest(files)
+    def _problems_of(self, files: dict[str, str], digest: str) -> list[str]:
         with self._lock:
+            if digest in self._problems:
+                return self._problems[digest]
+        found = _not_utf8(files) or parse_errors(files) or model_errors(files)
+        return self._remember(digest, found)
+
+    def models(self) -> list[dict]:
+        files, failure = self._try_read()
+        with self._lock:
+            if files is None:
+                return [{**m, "problem": failure} for m in (self._models[1] if self._models else [])]
+            digest = _digest(files)
             if self._models and self._models[0] == digest:
                 return self._models[1]
+        unreadable: dict[str, str] = {}
+        for message in _not_utf8(files):
+            unreadable[message.split(" could not be")[0].split(" is not valid")[0]] = message
+        for message in parse_errors({p: t for p, t in files.items() if p not in unreadable}):
+            unreadable[message.split(": ")[0]] = message
+        readable = {p: t for p, t in files.items() if p not in unreadable}
+        broken = {model_dir(p): m for p, m in unreadable.items() if model_dir(p)}
         try:
-            manifests = load_manifests(files)
+            manifests = load_manifests(readable)
             counts: dict[str, int] = {}
-            for path, model in load_models(files).items():
+            for path, model in load_models(readable).items():
                 key = model_dir(path)
                 if key and isinstance(model, dict) and model.get("id"):
                     counts[key] = counts.get(key, 0) + 1
             found = []
-            for key in sorted({*manifests, *counts}):
+            for key in sorted({*manifests, *counts, *broken}):
                 manifest = manifests.get(key) or {}
-                found.append({"key": key, "platform": manifest.get("platform") or platform_of(key + "/x") or "",
-                              "areas": {str(a): list(ids or []) for a, ids in (manifest.get("subject_areas") or {}).items()},
-                              "tables": counts.get(key, 0)})
-        except Exception:  # unparsable files: keep what was last known
+                entry = {"key": key, "platform": manifest.get("platform") or platform_of(key + "/x") or "",
+                         "areas": {str(a): list(ids or []) for a, ids in (manifest.get("subject_areas") or {}).items()},
+                         "tables": counts.get(key, 0)}
+                if key in broken:  # keep what was last known for a model with an unreadable file
+                    with self._lock:
+                        last = self._known.get(key)
+                    entry = {**(last or entry), "problem": broken[key]}
+                else:
+                    with self._lock:
+                        self._known[key] = entry
+                found.append(entry)
+        except Exception:  # keep what was last known
             with self._lock:
-                return self._models[1] if self._models else []
+                return [{**m, "problem": "the model files could not be parsed"} for m in (self._models[1] if self._models else [])]
         with self._lock:
             self._models = (digest, found)
         return found
@@ -143,9 +179,9 @@ class Session:
         scope = Scope(model=spec.get("model"), tables=tuple(spec.get("tables") or ()),
                       areas=tuple(spec.get("areas") or ()), whole_model=bool(spec.get("whole_model")),
                       depth=int(spec.get("depth", 1)), allow_large=bool(spec.get("allow_large")))
-        files = self._read()
-        digest = _digest(files)
-        if not self._problems_of(files, digest):
+        files, failure = self._try_read()
+        digest = _digest(files) if files is not None else ""
+        if files is not None and not self._problems_of(files, digest):
             diagram = self._build(files, scope)  # raises the scope error unchanged
             with self._lock:
                 self._built = (digest, scope, diagram)
@@ -158,13 +194,13 @@ class Session:
                              title=(scope.model if scope else "") or "", scope=scope)
 
     def diagram(self) -> dict:
-        files = self._read()
-        digest = _digest(files)
+        files, failure = self._try_read()
+        digest = _digest(files) if files is not None else ""
         with self._lock:
             scope = self._scope
-            if self._built and self._built[0] == digest and self._built[1] == scope:
+            if files is not None and self._built and self._built[0] == digest and self._built[1] == scope:
                 return dict(self._built[2])
-        problems = self._problems_of(files, digest)
+        problems = [failure] if files is None else self._problems_of(files, digest)
         if not problems:
             try:
                 diagram = self._build(files, scope)
@@ -186,7 +222,10 @@ class Session:
 
     def edit(self, edit: dict) -> dict:
         with self._lock:
-            files = _read_files(self.root)
+            try:
+                files = _read_files(self.root)
+            except OSError as error:
+                raise EditError(f"the model files could not be read: {type(error).__name__}") from error
             before = _digest(files)
             bad = _not_utf8(files)
             if bad:
@@ -211,7 +250,7 @@ class Session:
                 changed.append(path)
             self._seen = files
             if self._problems.get(before) == []:  # apply_edit refuses a folder that gains problems
-                self._problems[_digest(files)] = []
+                self._remember(_digest(files), [])
             return {"changed": sorted(changed)}
 
     def _raw(self, path: str) -> str:
@@ -256,7 +295,9 @@ class Session:
             return True
 
     def changed_files(self) -> list[str]:
-        files = self._read()
+        files, _ = self._try_read()
+        if files is None:
+            return []
         return sorted(p for p in files.keys() | self._base.keys() if files.get(p) != self._base.get(p))
 
     # -- layout -------------------------------------------------------------
@@ -277,7 +318,8 @@ class Session:
         with self._lock:
             stored = self._layout_raw()
         known: dict[str, set[str]] = {}
-        for path, model in load_models_safe(self._read()).items():
+        files, _ = self._try_read()
+        for path, model in load_models_safe(files or {}).items():
             known.setdefault(model_dir(path), set()).add(model["id"])
         out = {}
         for key, positions in stored.items():
