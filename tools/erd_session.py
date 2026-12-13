@@ -261,6 +261,8 @@ class Session:
         with self._lock:
             scope = self._scope
             if files is not None and self._built and self._built[0] == digest and self._built[1] == scope:
+                self._last_good = self._built[2]  # it may follow an emptied diagram
+                self._forget_deleted(self._built[2])
                 return dict(self._built[2])
         problems = [failure] if files is None else self._problems_of(files, digest)
         if not problems:
@@ -283,9 +285,14 @@ class Session:
         with self._lock:
             self._built = (digest, scope, diagram)
             self._last_good = diagram
-            if self._deleted:  # a name seen again is not deleted any more
-                self._deleted -= {n["name"].lower() for m in diagram["models"] for n in m["nodes"]}
+            self._forget_deleted(diagram)
         return dict(diagram)
+
+    def _forget_deleted(self, diagram: dict) -> None:
+        """A name seen again in the diagram is not this session's deletion any more."""
+        with self._lock:
+            if self._deleted:
+                self._deleted -= {n["name"].lower() for m in diagram["models"] for n in m["nodes"]}
 
     def _without_deleted(self, error: ScopeEmpty, scope: Scope | None) -> Scope | None:
         """The scope without the table patterns that name only tables this session deleted.

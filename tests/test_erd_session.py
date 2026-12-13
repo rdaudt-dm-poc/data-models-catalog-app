@@ -597,6 +597,24 @@ def test_session_never_deletes_the_file_it_just_wrote_under_another_letter_case(
     assert (repo / lower).exists()
 
 
+def test_a_deleted_table_restored_outside_is_no_longer_this_editors_deletion(repo):
+    s = Session(repo)
+    s.edit(WIDGET_ADD)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget"], "depth": 0})
+    good = s.diagram()
+    path = repo / MODEL / "HumanResources.Widget.yaml"
+    saved = path.read_bytes()
+    ident = next(n["id"] for m in good["models"] for n in m["nodes"] if n["name"] == "HumanResources.Widget")
+    s.edit({"op": "delete_table", "id": ident})
+    assert s.diagram()["models"] == []
+    path.write_bytes(saved)  # put back byte for byte outside the editor: the cached diagram is served
+    assert s.diagram()["models"] == good["models"]
+    path.unlink()  # deleted outside the editor this time
+    bad = s.diagram()
+    assert "the table you deleted" not in bad["problem"] and "nothing matches" in bad["problem"]
+    assert bad["models"] == good["models"]
+
+
 def test_renaming_a_scoped_table_is_not_a_deletion(repo):
     s = Session(repo)
     s.set_scope({"model": MODEL, "tables": ["HumanResources.Shift", "HumanResources.Department"], "depth": 0})
