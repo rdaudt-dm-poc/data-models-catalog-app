@@ -6,6 +6,7 @@ fills what the head lacks, so removed items stay as ghosts (status "removed").
 """
 
 from tools.diff_classify import BREAKING, classify
+from tools.erd_scope import Scope, ScopeEmpty, check_depth, check_size, describe, matches_model, resolve
 from tools.layout import load_manifests, load_models, model_dir
 
 VERSION = 1
@@ -91,7 +92,12 @@ def expand(seed: set[str], edges: list[dict], depth: int) -> set[str]:
     """The seed plus `depth` hops of neighbours, following edges in both directions."""
     reached = set(seed)
     for _ in range(depth):
-        step = {o for e in edges for a, b in ((e["from"], e["to"]), (e["to"], e["from"])) if a in reached for o in (b,)}
+        step = set()
+        for e in edges:
+            if e["from"] in reached:
+                step.add(e["to"])
+            if e["to"] in reached:
+                step.add(e["from"])
         if step <= reached:
             break
         reached |= step
@@ -123,6 +129,7 @@ def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> 
     for e in edges:
         if e["status"] != "unchanged":
             changed += [i for i in (e["from"], e["to"]) if i not in changed]
+    changed = [i for i in changed if i in {n["id"] for n in nodes}]  # a stub is not a real object
     known = {n["id"] for n in nodes}
     index = [{"id": n["id"], "name": n["name"], "area": area_of.get(n["id"], "")} for n in nodes]
     for e in edges:  # a target in another model, or nowhere, is drawn as a stub
@@ -138,12 +145,42 @@ def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> 
             "scope": {"description": "", "loaded": len(index), "total": len(index)}}
 
 
+def _prune(model: dict, loaded: set[str], scope: Scope) -> dict:
+    """Keep the loaded nodes, the edges touching them, and a stub for each outside end."""
+    by_id = {n["id"]: n for n in model["nodes"]}
+    edges = [e for e in model["edges"] if e["from"] in loaded or e["to"] in loaded]
+    outside = {i for e in edges for i in (e["from"], e["to"]) if i not in loaded}
+    stubs = []
+    for n in model["nodes"]:
+        if n["id"] in outside:
+            stubs.append(n if n["kind"] == "stub" else
+                         {**n, "kind": "stub", "status": "unchanged", "columns": [], "marks": [], "impact": []})
+    nodes = [n for n in model["nodes"] if n["id"] in loaded] + stubs
+    drawn = {n["id"] for n in nodes}
+    return {**model, "nodes": nodes, "edges": edges,
+            "changed": [i for i in model["changed"] if i in loaded],
+            "default": [i for i in model["default"] if i in drawn],
+            "scope": {"description": describe(scope), "loaded": len(loaded), "total": len(model["index"])}}
+
+
 def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
-                  lineage=None, title: str = "") -> dict:
+                  lineage=None, title: str = "", scope: Scope | None = None) -> dict:
+    """With no scope, the PR's own change (changed + 1 hop) is loaded; only the hard cap applies."""
+    pr_mode = scope is None
+    scope = scope or Scope(changed=True, depth=1)
+    check_depth(scope)
     base, head = _by_dir(base_texts), _by_dir(head_texts)
     base_manifests, head_manifests = load_manifests(base_texts), load_manifests(head_texts)
-    keys = sorted({*base, *head, *base_manifests, *head_manifests})
+    keys = [k for k in sorted({*base, *head, *base_manifests, *head_manifests}) if matches_model(k, scope.model)]
+    if scope.model and not keys:
+        raise ScopeEmpty(f"no model matches {scope.model}")
     models = [_build_model(k, base.get(k, {}), head.get(k, {}),
                            head_manifests.get(k) or base_manifests.get(k) or {}) for k in keys]
-    return {"version": VERSION, "title": title, "notes": [], "models": models}
-
+    picked = [resolve(m, scope) for m in models]
+    # A pattern or area may match in only some of the models; it is an error only if it matches in none.
+    missed = set.intersection(*(m for _, m in picked)) if picked else set()
+    if missed:
+        raise ScopeEmpty("nothing matches " + ", ".join(sorted(missed)))
+    check_size(sum(len(ids) for ids, _ in picked), scope, ask=not pr_mode)
+    kept = [_prune(m, ids, scope) for m, (ids, _) in zip(models, picked) if ids]
+    return {"version": VERSION, "title": title, "notes": [], "models": kept}

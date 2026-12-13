@@ -1,6 +1,7 @@
 import yaml
 
 from tools.erd_data import build_diagram, expand
+from tools.erd_scope import Scope
 
 
 def column(name, ident):
@@ -52,7 +53,7 @@ def test_relationship_becomes_edge():
            "columns": {"CustomerID": "CustomerID"}, "cardinality": "many-to-one"}
     head = files(table("Order", columns=("CustomerID",), relationships=[rel]), table("Customer"))
 
-    model = build_diagram(head, head)["models"][0]
+    model = build_diagram(head, head, scope=WHOLE)["models"][0]
 
     (edge,) = model["edges"]
     assert edge["columns"] == [["CustomerID", "CustomerID"]]
@@ -74,7 +75,7 @@ def test_removed_table_is_kept_as_ghost():
     base = files(table("Old"), table("Keep"))
     head = files(table("Keep"), table("New"))
 
-    d = build_diagram(base, head)
+    d = build_diagram(base, head, scope=WHOLE)
 
     assert node(d, "models/sqlserver/AW", "aw.old")["status"] == "removed"
     assert node(d, "models/sqlserver/AW", "aw.new")["status"] == "added"
@@ -105,7 +106,7 @@ def test_areas_come_from_manifest():
     manifest = {"platform": "sqlserver", "subject_areas": {"Sales": ["aw.order"]}}
     head = files(table("Order"), manifest=manifest)
 
-    model = build_diagram(head, head, title="PR 7")["models"][0]
+    model = build_diagram(head, head, title="PR 7", scope=WHOLE)["models"][0]
 
     assert model["areas"] == {"Sales": ["aw.order"]}
     assert model["changed"] == [] and model["default"] == []
@@ -119,6 +120,7 @@ def with_column(t, ident, **phys):
 
 
 KEY = "models/sqlserver/AW"
+WHOLE = Scope(whole_model=True)  # unchanged objects are only loaded by an explicit scope
 
 
 def test_type_change_marks_column_and_object():
@@ -189,7 +191,7 @@ def test_pr_that_only_deletes_a_whole_model():
 def test_unchanged_model_has_empty_changed():
     head = files(table("Order"), table("Item"))
 
-    d = build_diagram(head, head)
+    d = build_diagram(head, head, scope=WHOLE)
 
     assert d["models"][0]["changed"] == []
     assert all(n["marks"] == [] for n in d["models"][0]["nodes"])
@@ -269,7 +271,8 @@ def test_large_model_default_stays_small():
     tables[1] = with_column(tables[1], "aw.t1.id", type="bigint")
     model = build_diagram(base, files(*tables))["models"][0]
 
-    assert len(model["default"]) <= 3 and len(model["nodes"]) == 300
+    assert set(model["default"]) == {"aw.t0", "aw.t1", "aw.t2"}
+    assert model["scope"]["total"] == 300 and len(model["index"]) == 300
 
 
 def test_cross_model_reference_adds_stub_in_referencing_model():
@@ -277,7 +280,7 @@ def test_cross_model_reference_adds_stub_in_referencing_model():
     head = {**files(table("Order", relationships=[rel]), model="AW"),
             **files({**table("Customer"), "id": "dw.customer"}, model="DW")}
 
-    d = build_diagram(head, head)
+    d = build_diagram(head, head, scope=WHOLE)
     aw = next(m for m in d["models"] if m["key"] == "models/sqlserver/AW")
     stub = next(n for n in aw["nodes"] if n["id"] == "dw.customer")
 
@@ -289,7 +292,7 @@ def test_cross_model_reference_adds_stub_in_referencing_model():
 def test_missing_target_becomes_stub_not_error():
     head = files(table("Order", relationships=[_rel(to="nowhere.x")]))
 
-    model = build_diagram(head, head)["models"][0]
+    model = build_diagram(head, head, scope=WHOLE)["models"][0]
 
     assert {n["id"]: n["kind"] for n in model["nodes"]} == {"aw.order": "table", "nowhere.x": "stub"}
 
@@ -299,7 +302,7 @@ def test_self_reference_and_two_table_cycle_are_kept():
                  table("A", relationships=[_rel(id="r.ab", to="aw.b")]),
                  table("B", relationships=[_rel(id="r.ba", to="aw.a")]))
 
-    model = build_diagram(head, head)["models"][0]
+    model = build_diagram(head, head, scope=WHOLE)["models"][0]
 
     assert {(e["from"], e["to"]) for e in model["edges"]} == {("aw.emp", "aw.emp"), ("aw.a", "aw.b"), ("aw.b", "aw.a")}
     assert all(n["kind"] != "stub" for n in model["nodes"])
@@ -316,4 +319,39 @@ def test_expand_depth_zero_returns_the_seed_and_depth_two_reaches_two_hops():
 def test_no_changes_means_empty_default():
     head = files(*_chain("A", "B"))
 
-    assert build_diagram(head, head)["models"][0]["default"] == []
+    assert build_diagram(head, head, scope=WHOLE)["models"][0]["default"] == []
+
+
+def test_two_edges_to_the_same_missing_target_make_one_stub():
+    head = files(table("A", relationships=[_rel(id="r.a", to="gone.x")]),
+                 table("B", relationships=[_rel(id="r.b", to="gone.x")]))
+
+    model = build_diagram(head, head, scope=Scope(model="AW", whole_model=True))["models"][0]
+
+    assert [n["id"] for n in model["nodes"] if n["kind"] == "stub"] == ["gone.x"]
+    assert len(model["edges"]) == 2
+
+
+def test_added_edge_to_missing_target_keeps_stubs_out_of_changed_but_draws_them_by_default():
+    base = files(table("Order"))
+    head = files(table("Order", relationships=[_rel(id="r.new", to="gone.x")]))
+
+    model = build_diagram(base, head)["models"][0]
+
+    assert model["changed"] == ["aw.order"]
+    assert set(model["default"]) == {"aw.order", "gone.x"}
+    assert {n["id"]: n["kind"] for n in model["nodes"]} == {"aw.order": "table", "gone.x": "stub"}
+    assert all(i["id"] != "gone.x" for i in model["index"])
+
+
+def test_default_terminates_on_two_table_cycle_and_self_loop_with_a_changed_object():
+    def tables(wide):
+        a = table("A", relationships=[_rel(id="r.ab", to="aw.b")])
+        return files(with_column(a, "aw.a.id", type="bigint" if wide else "int"),
+                     table("B", relationships=[_rel(id="r.ba", to="aw.a")]),
+                     table("Emp", relationships=[_rel(id="r.self", to="aw.emp")]))
+
+    model = build_diagram(tables(False), tables(True))["models"][0]
+
+    assert model["changed"] == ["aw.a"]
+    assert set(model["default"]) == {"aw.a", "aw.b"}
