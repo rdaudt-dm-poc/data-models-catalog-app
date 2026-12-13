@@ -105,7 +105,100 @@ def test_areas_come_from_manifest():
     manifest = {"platform": "sqlserver", "subject_areas": {"Sales": ["aw.order"]}}
     head = files(table("Order"), manifest=manifest)
 
-    model = build_diagram({}, head, title="PR 7")["models"][0]
+    model = build_diagram(head, head, title="PR 7")["models"][0]
 
     assert model["areas"] == {"Sales": ["aw.order"]}
     assert model["changed"] == [] and model["default"] == []
+
+
+def with_column(t, ident, **phys):
+    for a in t["attributes"]:
+        if a["id"] == ident:
+            a["physical"].update(phys)
+    return t
+
+
+KEY = "models/sqlserver/AW"
+
+
+def test_type_change_marks_column_and_object():
+    base = files(with_column(table("Order"), "aw.order.id", type="int"))
+    head = files(with_column(table("Order"), "aw.order.id", type="bigint"))
+
+    d = build_diagram(base, head)
+    n = node(d, KEY, "aw.order")
+
+    (col,) = n["columns"]
+    assert col["marks"] == ["type_widened"] and col["detail"] == "int to bigint"
+    assert col["status"] == "changed" and n["status"] == "changed"
+    assert "aw.order" in d["models"][0]["changed"]
+    assert n["marks"][0]["breaking"] is False
+
+
+def test_narrowing_mark_is_breaking():
+    base = files(with_column(table("Order"), "aw.order.id", type="bigint"))
+    head = files(with_column(table("Order"), "aw.order.id", type="int"))
+
+    n = node(build_diagram(base, head), KEY, "aw.order")
+
+    assert [(m["kind"], m["element"], m["breaking"]) for m in n["marks"]] == [
+        ("type_narrowed", "aw.order.id", True)]
+
+
+def test_renamed_column_is_drawn_once_at_new_name():
+    base = files(table("Order", columns=("OldName",)))
+    head_t = table("Order", columns=("OldName",))
+    head_t["attributes"][0]["physical"]["name"] = "NewName"
+
+    n = node(build_diagram(base, files(head_t)), KEY, "aw.order")
+
+    (col,) = n["columns"]
+    assert (col["name"], col["status"], col["detail"]) == ("NewName", "renamed", "was OldName")
+
+
+def test_renamed_object_status():
+    base = files(table("Order"))
+    head_t = table("Order")
+    head_t["physical"]["schema"] = "Other"
+
+    d = build_diagram(base, {"models/sqlserver/AW/Other.Order.yaml": yaml.safe_dump(head_t)})
+
+    assert node(d, KEY, "aw.order")["status"] == "renamed"
+    assert "aw.order" in d["models"][0]["changed"]
+
+
+def test_relationship_change_is_marked():
+    rel = {"id": "r1", "to": "aw.customer", "columns": {"A": "ID"}, "cardinality": "many-to-one"}
+    base = files(table("Order", columns=("A", "B"), relationships=[rel]), table("Customer"))
+    head = files(table("Order", columns=("A", "B"), relationships=[{**rel, "columns": {"B": "ID"}}]),
+                 table("Customer"))
+
+    (edge,) = build_diagram(base, head)["models"][0]["edges"]
+
+    assert edge["status"] == "changed" and edge["columns"] == [["B", "ID"]]
+
+
+def test_pr_that_only_deletes_a_whole_model():
+    d = build_diagram(files(table("Order"), table("Item")), {})
+
+    (model,) = d["models"]
+    assert {n["status"] for n in model["nodes"]} == {"removed"}
+    assert sorted(model["changed"]) == ["aw.item", "aw.order"]
+
+
+def test_unchanged_model_has_empty_changed():
+    head = files(table("Order"), table("Item"))
+
+    d = build_diagram(head, head)
+
+    assert d["models"][0]["changed"] == []
+    assert all(n["marks"] == [] for n in d["models"][0]["nodes"])
+
+
+def test_removed_column_keeps_base_primary_key_flag():
+    base = files(table("Order", columns=("ID", "Gone"), primary=["Gone"]))
+    head = files(table("Order", columns=("ID",), primary=["ID"]))
+
+    cols = {c["name"]: c["pk"] for c in node(build_diagram(base, head), KEY, "aw.order")["columns"]}
+
+    assert cols == {"ID": True, "Gone": True}

@@ -5,6 +5,7 @@ matched by their stable `id`; the head side wins for content and the base side
 fills what the head lacks, so removed items stay as ghosts (status "removed").
 """
 
+from tools.diff_classify import BREAKING, classify
 from tools.layout import load_manifests, load_models, model_dir
 
 VERSION = 1
@@ -13,8 +14,9 @@ VERSION = 1
 def _by_dir(texts: dict[str, str]) -> dict[str, dict[str, dict]]:
     out: dict[str, dict[str, dict]] = {}
     for path, model in load_models(texts).items():
-        if isinstance(model, dict) and model.get("id"):
-            out.setdefault(model_dir(path), {})[model["id"]] = model
+        key = model_dir(path)
+        if key is not None and isinstance(model, dict) and model.get("id"):
+            out.setdefault(key, {})[model["id"]] = model
     return out
 
 
@@ -24,22 +26,35 @@ def _status(ident, base: dict, head: dict) -> str:
     return "unchanged" if ident in head else "removed"
 
 
-def _columns(base_obj: dict | None, head_obj: dict | None) -> list[dict]:
+def _columns(base_obj: dict | None, head_obj: dict | None, changes: list) -> list[dict]:
     base_cols = {a["id"]: a for a in (base_obj or {}).get("attributes") or []}
     head_cols = {a["id"]: a for a in (head_obj or {}).get("attributes") or []}
-    primary = set(((head_obj or base_obj or {}).get("keys") or {}).get("primary") or [])
+    base_primary = set(((base_obj or {}).get("keys") or {}).get("primary") or [])
+    head_primary = set(((head_obj or {}).get("keys") or {}).get("primary") or [])
+    by_element: dict[str, list] = {}
+    for c in changes:
+        if c.column is not None:
+            by_element.setdefault(c.element, []).append(c)
     cols = []
     for ident in [*head_cols, *(i for i in base_cols if i not in head_cols)]:
         attr = head_cols.get(ident) or base_cols[ident]
         phys = attr.get("physical") or {}
-        status = "added" if ident not in base_cols else "unchanged" if ident in head_cols else "removed"
-        if base_obj is None:
+        mine = by_element.get(ident, [])
+        kinds = {c.kind for c in mine}
+        if ident not in base_cols:
             status = "added"
-        elif head_obj is None:
+        elif ident not in head_cols:
             status = "removed"
+        elif "renamed" in kinds:
+            status = "renamed"
+        else:
+            status = "changed" if kinds else "unchanged"
+        detail = "; ".join(f"was {c.column}" if c.kind == "renamed" else c.detail
+                           for c in mine if c.kind == "renamed" or c.detail)
+        primary = head_primary if ident in head_cols else base_primary
         cols.append({"id": ident, "name": phys.get("name", ""), "type": phys.get("type", ""),
                      "nullable": bool(phys.get("nullable")), "pk": phys.get("name") in primary,
-                     "status": status, "detail": "", "marks": []})
+                     "status": status, "detail": detail, "marks": [c.kind for c in mine]})
     return cols
 
 
@@ -57,25 +72,43 @@ def _edges(base_objs: dict, head_objs: dict) -> list[dict]:
                                 "cardinality": "", "kind": "depends_on"}
         return found
 
+    def status(ident, base, head):
+        state = _status(ident, base, head)
+        if state == "unchanged" and any(base[ident][k] != head[ident][k] for k in ("to", "columns", "cardinality")):
+            return "changed"
+        return state
+
     base, head = collect(base_objs), collect(head_objs)
-    return [{**(head.get(i) or base[i]), "status": _status(i, base, head)} for i in [*head, *(b for b in base if b not in head)]]
+    return [{**(head.get(i) or base[i]), "status": status(i, base, head)} for i in [*head, *(b for b in base if b not in head)]]
+
+
+def _marks(changes: list) -> list[dict]:
+    return [{"kind": c.kind, "element": c.element, "detail": c.detail, "breaking": c.kind in BREAKING}
+            for c in changes]
 
 
 def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> dict:
+    by_object: dict[str, list] = {}
+    for c in classify({f"b/{i}": o for i, o in base_objs.items()}, {f"h/{i}": o for i, o in head_objs.items()}):
+        by_object.setdefault(c.object_id, []).append(c)
     nodes = []
     for ident in [*head_objs, *(i for i in base_objs if i not in head_objs)]:
         obj = head_objs.get(ident) or base_objs[ident]
         phys = obj.get("physical") or {}
         schema, name = phys.get("schema", ""), phys.get("name", "")
+        mine = by_object.get(ident, [])
+        status = _status(ident, base_objs, head_objs)
+        if status == "unchanged" and mine:
+            status = "renamed" if any(c.kind == "object_renamed" for c in mine) else "changed"
         nodes.append({"id": ident, "name": f"{schema}.{name}" if schema else name, "schema": schema,
-                      "kind": "view" if obj.get("kind") == "view" else "table",
-                      "status": _status(ident, base_objs, head_objs),
-                      "columns": _columns(base_objs.get(ident), head_objs.get(ident)),
-                      "marks": [], "impact": []})
+                      "kind": "view" if obj.get("kind") == "view" else "table", "status": status,
+                      "columns": _columns(base_objs.get(ident), head_objs.get(ident), mine),
+                      "marks": _marks(mine), "impact": []})
     areas = {area: list(ids or []) for area, ids in (manifest.get("subject_areas") or {}).items()}
     area_of = {i: a for a, ids in areas.items() for i in ids}
     return {"key": key, "areas": areas, "nodes": nodes, "edges": _edges(base_objs, head_objs),
-            "changed": [], "default": [],
+            "changed": [n["id"] for n in nodes if n["status"] != "unchanged" or n["marks"]],
+            "default": [],
             "index": [{"id": n["id"], "name": n["name"], "area": area_of.get(n["id"], "")} for n in nodes],
             "scope": {"description": "", "loaded": len(nodes), "total": len(nodes)}}
 
