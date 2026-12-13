@@ -358,13 +358,18 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def serve(session: Session, page_factory: Callable[[], str], port: int = 0, open_browser: bool = True,
-          on_ready: Callable[[str], None] | None = None) -> int:
-    """Serve until Ctrl+C; returns 0. on_ready(url) is called once the port is bound."""
-    server = make_server(session, page_factory, port)
+          on_ready: Callable[[str], None] | None = None, scoped: bool = False,
+          on_server: Callable[[ErdServer], None] | None = None) -> int:
+    """Serve until Ctrl+C; returns 0. on_ready(url) is called once the port is bound, then
+    on_server(server) (tests use it to stop the server), both before serving starts.
+    scoped=True: the caller already set the session's scope. A bind failure raises OSError."""
+    server = make_server(session, page_factory, port, scoped=scoped)
     url = f"http://{HOST}:{server.server_address[1]}/"
     try:
         if on_ready:
             on_ready(url)
+        if on_server:
+            on_server(server)
         if open_browser:
             try:
                 webbrowser.open(url)

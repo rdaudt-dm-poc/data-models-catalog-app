@@ -426,6 +426,52 @@ def test_nan_and_infinity_in_a_body_are_400(shared):
         assert shared.call("PUT", "/api/layout", raw=raw)[0].status == 400
 
 
+def test_serve_announces_url_then_serves_scoped_and_closes(repo, monkeypatch):
+    from tools.erd_server import serve
+    session = Session(repo)
+    session.set_scope(WHOLE)
+    events, box = [], {}
+    monkeypatch.setattr("webbrowser.open", lambda url: events.append("browser"))
+
+    def ready(url):
+        events.append(("ready", url))
+
+    def on_server(server):
+        events.append("server")
+        box["server"] = server
+
+    result = {}
+    thread = threading.Thread(target=lambda: result.update(code=serve(
+        session, lambda: PAGE, 0, open_browser=True, on_ready=ready, scoped=True, on_server=on_server)), daemon=True)
+    thread.start()
+    deadline = time.time() + 10
+    while "server" not in box and time.time() < deadline:
+        time.sleep(0.01)
+    server = box["server"]
+    status, data = Client(server).json("GET", "/api/diagram")  # answered, so serve_forever is running
+    assert status == 200 and "needs_scope" not in data
+    server.shutdown()
+    thread.join(10)
+    assert not thread.is_alive() and result["code"] == 0
+    port = server.server_address[1]
+    assert events == [("ready", f"http://127.0.0.1:{port}/"), "server", "browser"]
+    assert server.fileno() == -1  # the socket was closed
+    assert not server._poller.is_alive()
+
+
+def test_serve_returns_0_on_ctrl_c_and_closes(repo, monkeypatch):
+    from tools.erd_server import ErdServer, serve
+    seen = []
+
+    def interrupted(self, poll_interval=0.5):
+        seen.append(self)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ErdServer, "serve_forever", interrupted)
+    assert serve(Session(repo), lambda: PAGE, 0, open_browser=False) == 0
+    assert seen[0].fileno() == -1 and seen[0].stop.is_set()
+
+
 def test_make_server_scoped_skips_the_start_screen(repo):
     session = Session(repo)
     session.set_scope(WHOLE)

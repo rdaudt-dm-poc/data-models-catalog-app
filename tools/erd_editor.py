@@ -7,15 +7,17 @@ missing models folder, no models, or a port that is out of range or in use.
 main(argv, on_server=None): on_server(server) is called with the ErdServer after the
 URL line is printed and before serving starts; tests use it to stop the server with
 server.shutdown() (call it only after the server answered a request).
+
+Errors: every failure goes through _fail (`erd_editor: <message>` on stderr, exit 2),
+except a wrong flag combination, which uses argparse's parser.error (also exit 2).
 """
 
 import argparse
 import sys
-import webbrowser
 
 from tools.erd_html import render_editor_page
 from tools.erd_scope import ScopeError
-from tools.erd_server import HOST, make_server
+from tools.erd_server import serve
 from tools.erd_session import Session
 from tools.paths import models_root, pin_warning
 
@@ -65,27 +67,11 @@ def main(argv: list[str] | None = None, on_server=None) -> int:
             return _fail(f"the scope is not valid: {error}")
 
     try:
-        server = make_server(session, render_editor_page, args.port, scoped=preselected)
+        return serve(session, render_editor_page, args.port, open_browser=not args.no_browser,
+                     on_ready=lambda url: print(f"ERD editor: {url}", flush=True),
+                     scoped=preselected, on_server=on_server)
     except OSError as error:
         return _fail(f"cannot listen on port {args.port}: {error.strerror or error}")
-    url = f"http://{HOST}:{server.server_address[1]}/"
-    try:
-        print(f"ERD editor: {url}", flush=True)
-        if on_server:
-            on_server(server)
-        if not args.no_browser:
-            try:
-                webbrowser.open(url)
-            except Exception:
-                pass
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
-    finally:
-        server.stop.set()
-        server.server_close()
-    return 0
 
 
 if __name__ == "__main__":
