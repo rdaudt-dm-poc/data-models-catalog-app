@@ -302,3 +302,23 @@ def test_malformed_relationship_columns_or_physical_raise_edit_error():
         apply_edit(base, {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget",
                           "kind": "table", "description": "", "owner": "x", "columns": [column()],
                           "primary": []})
+
+
+def test_concurrent_edits_on_distinct_contents_do_not_break_the_cache():
+    from concurrent.futures import ThreadPoolExecutor
+
+    erd_edit._ERRORS.clear()
+    base = files()
+
+    def edit(n):
+        text = base[BUILD].replace("Current version", f"Current{n} version")
+        result = apply_edit({**base, BUILD: text},
+                            {"op": "add_column", "table": BUILD_ID, "column": column(f"Col{n}")})
+        return n, yaml.safe_load(result[BUILD])
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        done = list(pool.map(edit, range(6)))
+    for n, data in done:
+        assert data["attributes"][-1]["physical"]["name"] == f"Col{n}"
+        assert data["description"].startswith(f"Current{n} version")
+    assert len(erd_edit._ERRORS) <= erd_edit._ERRORS_KEPT

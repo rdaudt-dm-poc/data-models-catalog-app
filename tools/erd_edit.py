@@ -10,6 +10,7 @@ refused when the model folder it changes has a problem it did not have before.
 import copy
 import hashlib
 import re
+import threading
 
 import yaml
 
@@ -173,6 +174,7 @@ class _Folder:
 
 _ERRORS: dict[str, frozenset[str]] = {}  # folder content hash -> its model_errors, most recent last
 _ERRORS_KEPT = 4
+_ERRORS_LOCK = threading.Lock()
 
 
 def _errors(folder_files: dict[str, str], platforms) -> frozenset[str]:
@@ -181,13 +183,17 @@ def _errors(folder_files: dict[str, str], platforms) -> frozenset[str]:
     for path, text in sorted(folder_files.items()):
         digest.update(f"{len(path)}:{path}{len(text)}:{text}".encode())
     key = digest.hexdigest()
-    if key in _ERRORS:
-        _ERRORS[key] = _ERRORS.pop(key)
-    else:
-        _ERRORS[key] = frozenset(model_errors(folder_files, platforms))
+    with _ERRORS_LOCK:
+        found = _ERRORS.pop(key, None)
+        if found is not None:
+            _ERRORS[key] = found
+            return found
+    found = frozenset(model_errors(folder_files, platforms))  # outside the lock: it is slow
+    with _ERRORS_LOCK:
+        _ERRORS[key] = found
         while len(_ERRORS) > _ERRORS_KEPT:
             del _ERRORS[next(iter(_ERRORS))]
-    return _ERRORS[key]
+    return found
 
 
 def _locate(files: dict[str, str], ident: str, kind: str) -> str:
@@ -549,7 +555,7 @@ def apply_edit(files: dict[str, str], edit: dict) -> dict[str, str | None]:
     known = _errors(m.before, platforms)
     for new_path, old_path in m.moved.items():
         known = {e.replace(old_path, new_path) for e in known}
-    new = [e for e in _errors(after, platforms) if e not in known]
+    new = sorted(e for e in _errors(after, platforms) if e not in known)
     if new:
         more = f" (and {len(new) - 5} more)" if len(new) > 5 else ""
         raise EditError("the edit would break the model: " + "; ".join(new[:5]) + more)
