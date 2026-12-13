@@ -234,3 +234,32 @@ def test_banner_text_never_prints_nan():
     assert out["inf"] == "d \u00b7 1 of ? tables loaded \u00b7 showing 1"
     assert out["nan"] == "d \u00b7 ? of 2 tables loaded \u00b7 showing 1"
     assert out["ok"] == "d \u00b7 1 of 1,234 tables loaded \u00b7 showing 1"
+
+
+def test_initial_view_stays_readable_and_centres_on_the_changes():
+    out = run("""
+    const box = (x, y) => ({x, y, w: 200, h: 100});
+    const small = [box(0, 0), box(300, 0)];
+    const tall = []; for (let i = 0; i < 30; i++) tall.push(box(0, i * 150));
+    const wide = {w: 1000, h: 600};
+    const a = L.viewFor(wide, small, []);
+    const b = L.viewFor(wide, tall, []);
+    const c = L.viewFor(wide, tall, [box(0, 2250)]);
+    console.log(JSON.stringify({a, b, c, empty: L.viewFor(wide, [], []), zero: L.viewFor({w: 0, h: 0}, small, [])}));
+    """)
+    assert out["a"]["k"] == 1                      # small diagram: whole thing, no zoom-in past 1
+    assert out["b"]["k"] == 0.6                    # tall, no changes: readable floor, anchored top-left
+    assert out["b"]["x"] == 20 and out["b"]["y"] == 20
+    assert out["c"]["k"] == 1                      # focus on the one changed table
+    cx = out["c"]["x"] + (0 + 100) * out["c"]["k"]
+    cy = out["c"]["y"] + (2250 + 50) * out["c"]["k"]
+    assert abs(cx - 500) < 1 and abs(cy - 300) < 1   # changed table is in the middle of the view
+    assert out["empty"] == {"x": 20, "y": 20, "k": 1} and out["zero"] == {"x": 20, "y": 20, "k": 1}
+
+
+def test_exact_fit_ignores_the_readable_floor():
+    out = run("""
+    const tall = []; for (let i = 0; i < 30; i++) tall.push({x: 0, y: i * 150, w: 200, h: 100});
+    console.log(JSON.stringify(L.viewFor({w: 1000, h: 600}, tall, [], true)));
+    """)
+    assert out["k"] < 0.2

@@ -208,17 +208,15 @@
     v.k = k;
     if (detailNow() !== state.detail) redraw(); else applyView();
   }
-  function fit() {
-    var r = ui.svg.getBoundingClientRect(), minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    state.ids.forEach(function (id) {
-      var p = state.pos[id];
-      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h);
-    });
-    if (!state.ids.length || !r.width || !r.height) { state.view = { x: 20, y: 20, k: 1 }; redraw(); return; }
-    var k = Math.min(1, (r.width - 40) / (maxX - minX), (r.height - 40) / (maxY - minY));
-    k = Math.max(MIN_K, k);
-    state.view = { k: k, x: (r.width - (maxX - minX) * k) / 2 - minX * k, y: (r.height - (maxY - minY) * k) / 2 - minY * k };
+  function fit(initial) {
+    var r = ui.svg.getBoundingClientRect(), changed = {};
+    (model().changed || []).forEach(function (id) { changed[id] = true; });
+    var boxes = state.ids.map(function (id) { return state.pos[id]; });
+    var focus = initial ? state.ids.filter(function (id) { return changed[id]; }).map(function (id) { return state.pos[id]; }) : [];
+    var v = L.viewFor({ w: r.width, h: r.height }, boxes, focus);
+    // The Fit button always fits everything; only the first view may floor the scale.
+    if (!initial && boxes.length && r.width && r.height) v = L.viewFor({ w: r.width, h: r.height }, boxes, null, true);
+    state.view = { x: v.x, y: v.y, k: Math.max(MIN_K, v.k) };
     redraw();
   }
 
@@ -270,7 +268,7 @@
     updateScopeOptions();
     relayout();
     renderSide();
-    fit();
+    fit(true);
   }
   function renderBanner() {
     clear(ui.banner);
@@ -320,7 +318,7 @@
     bar.appendChild(ui.scope.wrap);
     bar.appendChild(ui.layout.wrap);
     var fitBtn = make("button", { type: "button" }, "Fit");
-    fitBtn.addEventListener("click", fit);
+    fitBtn.addEventListener("click", function () { fit(false); });
     bar.appendChild(fitBtn);
     ui.query = make("input", { type: "search", placeholder: "Search tables", "aria-label": "Search tables" });
     ui.query.addEventListener("input", renderSearch);
