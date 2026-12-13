@@ -16,7 +16,7 @@ import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from tools import erd_scope
 from tools.erd_edit import EditError
@@ -26,6 +26,7 @@ from tools.erd_session import Session
 
 HOST = "127.0.0.1"
 MAX_BODY = 1024 * 1024
+MAX_ID = 300  # longest table id the table route accepts
 KEEPALIVE = 15.0  # seconds between ':' comment lines on an event stream
 POLL_INTERVAL = 1.0
 REQUEST_TIMEOUT = 10.0  # seconds a client may stall while sending a request
@@ -258,6 +259,7 @@ class _Handler(BaseHTTPRequestHandler):
             "/api/models": {"GET": self._models},
             "/api/scope": {"POST": self._scope},
             "/api/diagram": {"GET": self._diagram},
+            "/api/table": {"GET": self._table},
             "/api/edit": {"POST": self._edit},
             "/api/layout": {"GET": self._layout_get, "PUT": self._layout_put},
             "/api/events": {"GET": self._events},
@@ -282,6 +284,19 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _diagram(self, _):
         self._json(200, self._payload())
+
+    def _table(self, _):
+        try:
+            ids = parse_qs(urlsplit(self.path).query, strict_parsing=True,keep_blank_values=True).get("id", [])
+        except ValueError:
+            ids = []
+        if len(ids) != 1 or not ids[0] or len(ids[0]) > MAX_ID:
+            return self._fail(400, "an id is required")
+        try:
+            found = self.server.session.table(ids[0])
+        except LookupError:
+            return self._fail(404, "no such table")
+        self._json(200, {"table": found})
 
     def _scope(self, spec):
         try:

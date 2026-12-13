@@ -490,3 +490,38 @@ def test_make_server_scoped_skips_the_start_screen(repo):
         assert status == 200 and "needs_scope" not in data and data["diagram"]["models"]
     finally:
         stop(server, thread)
+
+
+def test_get_table_returns_the_table(live):
+    client, _ = live
+    status, data = client.json("GET", f"/api/table?id={BUILD_ID}")
+    assert status == 200 and data["table"]["id"] == BUILD_ID and data["table"]["kind"] == "table"
+    assert data["table"]["data"]["attributes"][0]["physical"]["name"] == "SystemInformationID"
+
+
+def test_get_table_404_for_unknown_id(live):
+    client, _ = live
+    assert client.json("GET", "/api/table?id=no.such") == (404, {"error": "no such table"})
+
+
+def test_get_table_400_for_missing_empty_repeated_or_long_id(live):
+    client, _ = live
+    for query in ("", "?id=", f"?id={BUILD_ID}&id={BUILD_ID}", "?id=" + "a" * 301, "?other=1"):
+        assert client.json("GET", "/api/table" + query) == (400, {"error": "an id is required"})
+
+
+def test_get_table_is_get_only_and_host_checked(live):
+    client, _ = live
+    assert client.call("POST", f"/api/table?id={BUILD_ID}", {})[0].status == 405
+    assert client.call("GET", f"/api/table?id={BUILD_ID}", headers={"Host": "evil.example"})[0].status == 403
+
+
+def test_get_table_escapes_hostile_text(live):
+    client, repo = live
+    path = repo / BUILD
+    text = path.read_bytes().decode("utf-8")
+    old = json.loads(client.call("GET", f"/api/table?id={BUILD_ID}")[1])["table"]["data"]["description"]
+    path.write_bytes(text.replace(old, "</script><b>&", 1).encode("utf-8"))
+    resp, body = client.call("GET", f"/api/table?id={BUILD_ID}")
+    assert resp.status == 200 and b"</script>" not in body and b"<" not in body
+    assert json.loads(body)["table"]["data"]["description"] == "</script><b>&"

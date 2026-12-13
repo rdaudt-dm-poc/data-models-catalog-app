@@ -382,3 +382,55 @@ def test_session_falls_back_when_the_base_read_fails(repo, monkeypatch):
     monkeypatch.setattr(module, "_git_files", lambda root, rev: None)
     s = Session(repo)
     assert s.changed_files() == [] and any("working" in n for n in s.notes)
+
+
+def test_table_returns_parsed_data_text_and_repo_relative_path(repo):
+    got = Session(repo).table(BUILD_ID)
+    assert got["id"] == BUILD_ID and got["kind"] == "table"
+    assert got["path"].endswith("dbo.AWBuildVersion.yaml") and "\\" not in got["path"]
+    assert got["data"]["attributes"][0]["physical"]["name"] == "SystemInformationID"
+    on_disk = (repo / got["path"]).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    assert got["text"] == on_disk
+
+
+def test_table_of_a_column_or_relationship_id_is_not_found(repo):
+    s = Session(repo)
+    data = yaml.safe_load((repo / BUILD).read_text(encoding="utf-8"))
+    with pytest.raises(LookupError):
+        s.table(data["attributes"][0]["id"])
+    for path in (repo / MODEL).glob("*.yaml"):
+        for rel in (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("relationships") or []:
+            with pytest.raises(LookupError):
+                s.table(rel["id"])
+            return
+
+
+def test_table_unknown_id_and_non_text_id_raise_lookup_error(repo):
+    s = Session(repo)
+    for bad in ("no.such.table", "", None, 5, ["x"]):
+        with pytest.raises(LookupError, match="no table"):
+            s.table(bad)
+
+
+def test_table_survives_other_broken_files(repo):
+    (repo / SHIFT).write_bytes(b"\xff\xfe\x00bad")
+    (repo / f"{MODEL}/dbo.Other.yaml").write_text("a: [", encoding="utf-8")
+    assert Session(repo).table(BUILD_ID)["id"] == BUILD_ID
+
+
+def test_table_in_a_broken_file_raises_lookup_error_without_a_path(repo):
+    s = Session(repo)
+    for blob in (b"id: " + SHIFT_ID.encode() + b"\n\xff\xfe", (SHIFT_ID + ": [").encode()):
+        (repo / SHIFT).write_bytes(blob)
+        with pytest.raises(LookupError) as caught:
+            s.table(SHIFT_ID)
+        assert str(caught.value) == f"no table {SHIFT_ID}" and str(repo) not in str(caught.value)
+
+
+def test_table_sees_an_outside_edit(repo):
+    s = Session(repo)
+    path = repo / BUILD
+    text = path.read_bytes().decode("utf-8")
+    old = s.table(BUILD_ID)["data"]["description"]
+    path.write_bytes(text.replace(old, "Changed outside.", 1).encode("utf-8"))
+    assert s.table(BUILD_ID)["data"]["description"] == "Changed outside."

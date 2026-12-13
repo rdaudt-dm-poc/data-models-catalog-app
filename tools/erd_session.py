@@ -19,7 +19,8 @@ from tools.erd_data import build_diagram
 from tools.erd_edit import EditError, apply_edit
 from tools.erd_scope import Scope, ScopeError
 from tools.impact import LINEAGE
-from tools.layout import load_manifests, load_models, model_dir, platform_of
+from tools import yamlio
+from tools.layout import load_manifests, load_models, model_dir, platform_of, table_files
 from tools.lineage import FileLineage
 from tools.validate import model_errors
 
@@ -257,6 +258,29 @@ class Session:
             self._built = (digest, scope, diagram)
             self._last_good = diagram
         return dict(diagram)
+
+    def table(self, ident: str) -> dict:
+        """The table or view whose id is `ident`, for the editing form. LookupError when there is none."""
+        missing = LookupError(f"no table {ident}" if isinstance(ident, str) else "no table")
+        if not isinstance(ident, str) or not ident:
+            raise missing
+        try:
+            files = self._read()
+        except OSError:
+            raise missing from None
+        for path, text in sorted(table_files(files).items()):
+            if not model_dir(path) or ident not in text or text == UNREADABLE:
+                continue
+            if any("\udc80" <= ch <= "\udcff" for ch in text):
+                continue  # not UTF-8
+            try:
+                data = yamlio.load(text)
+            except Exception:
+                continue
+            if isinstance(data, dict) and data.get("id") == ident:
+                return {"id": ident, "path": path, "kind": "view" if data.get("kind") == "view" else "table",
+                        "data": data, "text": text}
+        raise missing
 
     # -- editing ------------------------------------------------------------
 
