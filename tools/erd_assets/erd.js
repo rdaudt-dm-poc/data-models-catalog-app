@@ -25,6 +25,8 @@
   var state = { mi: 0, scope: "all", layout: "LR", pos: dict(), ids: [], view: { x: 20, y: 20, k: 1 },
                 selected: null, detail: true, byId: dict(), user: dict() };
   var moveCb = null, moveTimer = null;
+  // A pan or node drag is in progress: diagrams and positions arriving now wait for it to end.
+  var dragging = false, deferred = [];
 
   // ---- small helpers -------------------------------------------------------------------
   function statusOf(s) { return STATUS_CLASS.hasOwnProperty(s) ? s : "unchanged"; }
@@ -71,8 +73,11 @@
     var m = model();
     state.byId = dict();
     m.nodes.forEach(function (n) { state.byId[n.id] = n; });
+    // Placements dropped here change what getPositions returns: tell the onMove listener.
+    var had = Object.keys(state.user).length;
     if (!keepUser) state.user = dict();
     Object.keys(state.user).forEach(function (id) { if (!state.byId[id]) delete state.user[id]; });
+    if (had && Object.keys(state.user).length !== had) scheduleMove();
     state.ids = L.visible(m, state.scope);
     var shown = dict();
     state.ids.forEach(function (id) { shown[id] = true; });
@@ -185,10 +190,15 @@
     function up() {
       ui.svg.removeEventListener("pointermove", move);
       ui.svg.removeEventListener("pointerup", up);
+      ui.svg.removeEventListener("pointercancel", up);
+      dragging = false;
       if (Math.abs(state.view.x - orig.x) < 3 && Math.abs(state.view.y - orig.y) < 3) select(null);
+      applyDeferred();
     }
+    dragging = true;
     ui.svg.addEventListener("pointermove", move);
     ui.svg.addEventListener("pointerup", up);
+    ui.svg.addEventListener("pointercancel", up);
   }
   function startNodeDrag(ev, id, g) {
     ev.stopPropagation();
@@ -205,11 +215,16 @@
     function up() {
       ui.svg.removeEventListener("pointermove", move);
       ui.svg.removeEventListener("pointerup", up);
+      ui.svg.removeEventListener("pointercancel", up);
+      dragging = false;
       if (!moved) select(id);
       else { state.user[id] = { x: p.x, y: p.y }; scheduleMove(); }
+      applyDeferred();
     }
+    dragging = true;
     ui.svg.addEventListener("pointermove", move);
     ui.svg.addEventListener("pointerup", up);
+    ui.svg.addEventListener("pointercancel", up);
   }
   function zoomAt(factor, px, py) {
     var v = state.view, k = Math.max(MIN_K, Math.min(MAX_K, v.k * factor)), f = k / v.k;
@@ -315,12 +330,25 @@
     reset(L.defaultScope(model()));
   }
 
+  function modelPairs() { return diagram.models.map(function (m, i) { return [String(i), m.key]; }); }
+  function modelKeys() { return diagram.models.map(function (m) { return m.key; }); }
+  // Notes sit between the banner and the stage; replaced as a set (before the stage exists they
+  // are appended, which is the same place because the stage is appended right after).
+  function setNotes(texts) {
+    ui.notes.forEach(function (e) { root.removeChild(e); });
+    ui.notes = texts.map(function (t) {
+      var e = div("note", t);
+      if (ui.stage.parentNode === root) root.insertBefore(e, ui.stage); else root.appendChild(e);
+      return e;
+    });
+  }
+
   function build() {
     var bar = div("bar");
-    bar.appendChild(div("bar-title", diagram.title));
+    ui.title = div("bar-title", diagram.title);
+    bar.appendChild(ui.title);
     if (diagram.models.length > 1) {
-      var pairs = diagram.models.map(function (m, i) { return [String(i), m.key]; });
-      ui.models = picker("Model", pairs, String(state.mi), switchModel);
+      ui.models = picker("Model", modelPairs(), String(state.mi), switchModel);
       bar.appendChild(ui.models.wrap);
     }
     ui.scope = picker("Show", SCOPES, state.scope, function (v) { reset(v); });
@@ -341,9 +369,10 @@
 
     ui.banner = div("banner");
     root.appendChild(ui.banner);
-    (diagram.notes || []).forEach(function (t) { root.appendChild(div("note", t)); });
-
+    ui.notes = [];
     var stage = div("stage");
+    ui.stage = stage;
+    setNotes(diagram.notes || []);
     ui.svg = svgEl("svg", { "class": "canvas", role: "img", "aria-label": "Entity relationship diagram" });
     ui.bg = svgEl("rect", { "class": "bg", width: "100%", height: "100%" });
     ui.world = svgEl("g", { "class": "world" });
@@ -393,8 +422,19 @@
     Object.keys(state.user).forEach(function (id) { out[id] = [state.user[id].x, state.user[id].y]; });
     return out;
   }
+  // Work that arrived during a pan or drag runs when it ends, in order (only the newest diagram).
+  function defer(kind, a, b) {
+    if (kind === "d") deferred = deferred.filter(function (d) { return d.kind !== "d"; });
+    deferred.push({ kind: kind, a: a, b: b });
+  }
+  function applyDeferred() {
+    var todo = deferred;
+    deferred = [];
+    todo.forEach(function (d) { if (d.kind === "d") setDiagram(d.a, d.b); else setPositions(d.a); });
+  }
   function setPositions(map) {
     if (!map || typeof map !== "object") return;
+    if (dragging) { defer("p", map); return; }
     Object.keys(map).forEach(function (id) {
       var v = map[id];
       if (!Array.isArray(v) || !finite(v[0]) || !finite(v[1])) return;
@@ -408,16 +448,19 @@
   // zoom, layout and scope choice, search text and selection; the first diagram gets the normal fit.
   function setDiagram(next, opts) {
     if (!next || !Array.isArray(next.models)) return;
-    var keep = !!(opts && opts.keepView) && hasDiagram && diagram.models.length > 0;
-    var prevKey = keep ? diagram.models[state.mi].key : null, query = ui.query ? ui.query.value : "";
+    if (dragging) { defer("d", next, opts); return; }
+    var keep = !!(opts && opts.keepView) && hasDiagram && diagram.models.length > 0 && !!ui.svg;
+    var prevKey = keep ? diagram.models[state.mi].key : null, prevKeys = keep ? modelKeys() : [];
     var first = !hasDiagram;
     diagram = next;
     hasDiagram = true;
     DETAIL_BELOW = diagram.limits && diagram.limits.detail_below >= 0 ? diagram.limits.detail_below : Infinity;
     var idx = -1;
     if (keep) diagram.models.forEach(function (m, i) { if (idx < 0 && m.key === prevKey) idx = i; });
-    keep = idx >= 0;
-    state.mi = keep ? idx : 0;
+    // The toolbar appears or disappears with a second model: that one case needs a rebuild.
+    keep = idx >= 0 && (prevKeys.length > 1) === (diagram.models.length > 1);
+    if (keep) { state.mi = idx; updateChrome(prevKeys); return; }
+    state.mi = 0;
     clear(root);
     ui = {};
     build();
@@ -425,18 +468,31 @@
       ui.banner.textContent = "No models to show.";
       return;
     }
-    if (!keep) {
-      reset(L.defaultScope(model()), first);
-      return;
+    reset(L.defaultScope(model()), first);
+  }
+
+  // A later diagram: the toolbar and svg stay (focus, caret, open pickers, scroll survive);
+  // only the title, notes, model list, search results and the drawing change.
+  function updateChrome(prevKeys) {
+    ui.title.textContent = diagram.title === undefined || diagram.title === null ? "" : String(diagram.title);
+    var notes = diagram.notes || [], same = notes.length === ui.notes.length;
+    ui.notes.forEach(function (e, i) { if (same && e.textContent !== String(notes[i])) same = false; });
+    if (!same) setNotes(notes);
+    var keys = modelKeys();
+    if (ui.models && (keys.length !== prevKeys.length || keys.some(function (k, i) { return k !== prevKeys[i]; }))) {
+      clear(ui.models.sel);
+      modelPairs().forEach(function (p) { option(ui.models.sel, p[0], p[1]); });
     }
-    ui.query.value = query;
+    if (ui.models) ui.models.sel.value = String(state.mi);
     renderSearch();
     updateScopeOptions();
     if (!L.scopeOptions(model())[state.scope]) { state.scope = L.defaultScope(model()); ui.scope.sel.value = state.scope; }
     relayout(true);
     if (state.selected && !state.byId[state.selected]) state.selected = null;
     redraw();
+    var top = ui.side.scrollTop;
     renderSide();
+    ui.side.scrollTop = top;
   }
 
   var dataElement = document.getElementById("erd-data");

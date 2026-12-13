@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 from urllib.parse import urlsplit
 
+from tools import erd_scope
 from tools.erd_edit import EditError
 from tools.erd_html import embed_json
 from tools.erd_scope import ScopeEmpty, ScopeError, ScopeNeedsConfirmation, ScopeTooLarge
@@ -272,7 +273,8 @@ class _Handler(BaseHTTPRequestHandler):
         if not self.server.scoped:
             return {"diagram": None, "needs_scope": True}
         session = self.server.session
-        diagram = session.diagram()
+        # A copy: the Session's cached diagram is shared and must not gain page-only keys.
+        diagram = {**session.diagram(), "limits": {"detail_below": erd_scope.DETAIL_BELOW}}
         out = {"diagram": diagram, "changed_files": session.changed_files()}
         if diagram.get("problem"):
             out["problem"] = diagram["problem"]
