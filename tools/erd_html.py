@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 from tools import erd_scope
 from tools.check_parse import load_change, parse_errors
 from tools.erd_data import build_diagram
@@ -46,9 +48,20 @@ def render_page(diagram: dict) -> str:
     return re.sub(r"\{\{(TITLE|CSS|JS|DATA)\}\}", lambda m: values[m.group(1)], _asset("page.html"))
 
 
+_SPAN = re.compile(r"`[^`]*`")
+_REF = re.compile(r"[0-9A-Za-z][0-9A-Za-z_./^~-]{0,199}")
+
+
 def _plain(text: str) -> str:
-    """One line, with what could form markup removed (same rule as impact._safe, without the code span)."""
-    return " ".join(re.sub(r"[|<>\r\n]", " ", str(text)).split())
+    """One line. Outside code spans, drop what could make links, images, mentions or markup."""
+    text = " ".join(re.sub(r"[|<>\r\n]", " ", str(text)).split())
+    parts, last = [], 0
+    for span in _SPAN.finditer(text):
+        parts.append(re.sub(r"[\[\]@`]", "", text[last:span.start()]))
+        parts.append(span.group())
+        last = span.end()
+    parts.append(re.sub(r"[\[\]@`]", "", text[last:]))
+    return "".join(parts)
 
 
 def reasons_text(reasons: list[str]) -> str:
@@ -61,39 +74,48 @@ def reasons_text(reasons: list[str]) -> str:
 def preview_comment(url: str | None, problem: str | None) -> str:
     lines = [MARKER]
     if url:
-        lines.append(f"ERD preview: {_plain(url)}")
+        lines.append(f"ERD preview: {re.sub(r'[^A-Za-z0-9:/._~%?=&#+-]', '', str(url))}")
     if problem:
         lines.append(f"No ERD preview: {_plain(problem)}")
     if not url and not problem:
         lines.append("ERD preview built.")
-    return ("\n".join(lines))[:MAX_COMMENT - 1] + "\n"
+    text = "\n".join(lines) + "\n"
+    if len(text) > MAX_COMMENT:  # cut on a line boundary so no code span is left open
+        text = text[:MAX_COMMENT].rsplit("\n", 1)[0] + "\n"
+    return text
 
 
 def _write_page(diagram: dict, out: str) -> None:
+    page = render_page(diagram)  # first: a failed render leaves no folder behind
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "index.html").write_text(render_page(diagram), encoding="utf-8", newline="\n")
+    (folder / "index.html").write_text(page, encoding="utf-8", newline="\n")
 
 
-def _lineage():
+def _lineage(report: bool = False):
     try:
         return FileLineage.from_file(LINEAGE)
-    except Exception:  # the page is useful without impact
+    except Exception as error:  # the page is useful without impact
+        if report:
+            print(f"erd_html: lineage not read, impact omitted ({type(error).__name__})", file=sys.stderr)
         return None
 
 
 def _pr_mode(args) -> tuple[str | None, str | None]:
     """Build the page for a pull request. Returns (url, problem); never raises."""
     try:
+        for ref in (args.base, args.head):
+            if not _REF.fullmatch(ref):
+                return None, "BASE and HEAD must each be a commit id or a branch name"
         base, head = load_change(args.base, args.head)
+        if all(base.get(p) == head.get(p) for p in base.keys() | head.keys()):
+            return None, "No model files changed."
         failed = ([f"base: {e}" for e in parse_errors(base)] + [f"head: {e}" for e in parse_errors(head)])
         if failed:
             return None, "the model files do not parse: " + reasons_text(failed)
         invalid = model_errors(head)
         if invalid:
             return None, "the model-schema check fails: " + reasons_text(invalid)
-        if all(base.get(p) == head.get(p) for p in base.keys() | head.keys()):
-            return None, "No model files changed."
         scope = None
         if args.depth is not None:
             scope = Scope(changed=True, depth=args.depth, allow_large=True)
@@ -103,10 +125,10 @@ def _pr_mode(args) -> tuple[str | None, str | None]:
         _write_page(diagram, args.out)
         return args.url, None
     except ScopeTooLarge as error:
-        return None, (f"{error}. Preview it with python -m tools.erd_html --model "
-                      "models/<platform>/<model> --table PATTERN --out DIR")
+        return None, (f"{_safe(str(error)[:300])} Preview it with python -m tools.erd_html --model "
+                      "models/PLATFORM/MODEL --table PATTERN --out DIR")
     except Exception as error:  # untrusted input: report it, never fail the PR
-        return None, f"the preview could not be built ({type(error).__name__}: {str(error)[:300]})"
+        return None, f"the preview could not be built: {_safe(f'{type(error).__name__}: {str(error)[:300]}')}"
 
 
 def _browse_mode(args) -> int:
@@ -116,12 +138,12 @@ def _browse_mode(args) -> int:
                       whole_model=not (args.table or args.area),
                       depth=1 if args.depth is None else args.depth, allow_large=args.allow_large)
         # Same text on both sides: nothing is marked changed.
-        diagram = build_diagram(files, files, lineage=_lineage(), title=args.model, scope=scope)
+        diagram = build_diagram(files, files, lineage=_lineage(report=True), title=args.model, scope=scope)
         if not diagram["models"]:
             raise ScopeError("nothing to show")
         _write_page(diagram, args.out)
-    except Exception as error:
-        print(f"erd_html: {error}", file=sys.stderr)
+    except (ScopeError, OSError, ValueError, yaml.YAMLError) as error:
+        print(f"erd_html: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
     return 0
 

@@ -145,8 +145,35 @@ def git(repo, *args):
                           cwd=repo, capture_output=True, check=True, text=True).stdout.strip()
 
 
+SMALL = ("Person.AddressType.yaml", "HumanResources.Shift.yaml")
+
+
+def small_model(root):
+    """Two valid tables and a manifest: the checks run in milliseconds."""
+    folder = root / AW
+    folder.mkdir(parents=True)
+    ids = []
+    for name in SMALL:
+        text = (FIXTURES / "sqlserver" / "AdventureWorks2019" / name).read_text(encoding="utf-8")
+        (folder / name).write_text(text, encoding="utf-8")
+        ids.append(yaml.safe_load(text)["id"])
+    manifest = {"platform": "sqlserver", "prefix": "aw2019",
+                "subject_areas": {"Person": [ids[0]], "HumanResources": [ids[1]]}}
+    (folder / "model.yaml").write_text(yaml.safe_dump(manifest), encoding="utf-8")
+
+
 @pytest.fixture
 def pr_repo(tmp_path, monkeypatch):
+    git(tmp_path, "init", "-q")
+    small_model(tmp_path)
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
+def full_repo(tmp_path, monkeypatch):
     git(tmp_path, "init", "-q")
     shutil.copytree(FIXTURES / "sqlserver" / "AdventureWorks2019", tmp_path / AW)
     git(tmp_path, "add", "-A")
@@ -201,11 +228,11 @@ def test_pr_with_no_model_change_builds_no_page(pr_repo):
     assert "No model files changed." in comment and comment.startswith("<!-- erd-preview -->")
 
 
-def test_pr_builds_one_file_page_with_url(pr_repo):
-    edit_column_type(pr_repo)
-    base, head = commit_head(pr_repo)
+def test_pr_builds_one_file_page_with_url(full_repo):
+    edit_column_type(full_repo)
+    base, head = commit_head(full_repo)
 
-    code, out, comment = run_pr(pr_repo, base, head, "--url", "https://x.example/pr/2/")
+    code, out, comment = run_pr(full_repo, base, head, "--url", "https://x.example/pr/2/")
 
     assert code == 0
     assert [p.name for p in out.iterdir()] == ["index.html"]
@@ -238,7 +265,7 @@ def test_unparseable_yaml_builds_no_page(pr_repo):
 
 
 def test_pr_over_the_cap_builds_no_page_and_says_so(pr_repo, monkeypatch):
-    monkeypatch.setattr(erd_scope, "HARD_CAP", 3)
+    monkeypatch.setattr(erd_scope, "HARD_CAP", 0)
     edit_column_type(pr_repo)
     base, head = commit_head(pr_repo)
 
@@ -249,7 +276,7 @@ def test_pr_over_the_cap_builds_no_page_and_says_so(pr_repo, monkeypatch):
 
 
 def test_pr_over_the_warning_level_still_builds(pr_repo, monkeypatch):
-    monkeypatch.setattr(erd_scope, "WARN_AT", 1)
+    monkeypatch.setattr(erd_scope, "WARN_AT", 0)
     edit_column_type(pr_repo)
     base, head = commit_head(pr_repo)
 
@@ -281,7 +308,7 @@ def test_comment_is_capped_and_reasons_are_truncated():
 
 @pytest.fixture
 def browse_repo(tmp_path, monkeypatch):
-    shutil.copytree(FIXTURES, tmp_path / "models")
+    small_model(tmp_path)
     monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path))
     return tmp_path
 
@@ -291,7 +318,7 @@ def browse(repo, *args):
 
 
 def test_browse_whole_model_over_150_exits_2_without_allow_large(browse_repo, monkeypatch, capsys):
-    monkeypatch.setattr(erd_scope, "WARN_AT", 5)
+    monkeypatch.setattr(erd_scope, "WARN_AT", 1)
 
     assert browse(browse_repo, "--model", AW) == 2
     assert not (browse_repo / "out").exists()
@@ -307,7 +334,7 @@ def test_browse_table_pattern_with_no_match_exits_2(browse_repo, capsys):
 
 
 def test_browse_too_large_exits_2(browse_repo, monkeypatch, capsys):
-    monkeypatch.setattr(erd_scope, "HARD_CAP", 5)
+    monkeypatch.setattr(erd_scope, "HARD_CAP", 1)
 
     assert browse(browse_repo, "--model", AW, "--allow-large") == 2
     assert not (browse_repo / "out").exists()
@@ -323,14 +350,14 @@ def test_browse_scope_flags_reach_the_diagram(browse_repo):
 
     erd_html.build_diagram = spy
     try:
-        code = browse(browse_repo, "--model", AW, "--table", "Person.Address", "--area", "Person",
+        code = browse(browse_repo, "--model", AW, "--table", "Person.AddressType", "--area", "Person",
                       "--depth", "2")
     finally:
         erd_html.build_diagram = real
     scope = captured["scope"]
 
     assert code == 0
-    assert (scope.model, scope.tables, scope.areas, scope.depth) == (AW, ("Person.Address",), ("Person",), 2)
+    assert (scope.model, scope.tables, scope.areas, scope.depth) == (AW, ("Person.AddressType",), ("Person",), 2)
     assert not scope.whole_model and not scope.changed
     page = (browse_repo / "out" / "index.html").read_text(encoding="utf-8")
     assert '"marks": []' in page or '"marks":[]' in page
@@ -352,3 +379,119 @@ def test_no_mode_is_a_usage_error(browse_repo, capsys):
     with pytest.raises(SystemExit) as stop:
         erd_html.main(["--out", str(browse_repo / "out")])
     assert stop.value.code == 2
+
+
+def test_comment_neutralises_links_mentions_and_images_from_an_error():
+    error = erd_html._safe("KeyError: [x](http://evil) @bob ![i](http://e/a.png)")
+    for problem in ("KeyError: [x](http://evil) @bob ![i](http://e/a.png) `tick", f"failed {error}"):
+        text = erd_html.preview_comment(None, problem)
+        outside = re.sub(r"`[^`]*`", "", text)
+        assert "](" not in outside and "@bob" not in outside and "![" not in outside
+        assert "`" not in outside
+        assert text.startswith("<!-- erd-preview -->\n") and text.count("<!-- erd-preview -->") == 1
+
+
+def test_unexpected_error_message_is_neutralised(pr_repo, monkeypatch):
+    edit_column_type(pr_repo)
+    base, head = commit_head(pr_repo)
+    monkeypatch.setattr(erd_html, "build_diagram",
+                        lambda *a, **k: (_ for _ in ()).throw(KeyError("[x](http://evil) @bob ![i](u)")))
+
+    code, out, comment = run_pr(pr_repo, base, head)
+
+    outside = re.sub(r"`[^`]*`", "", comment)
+    assert code == 0 and "](" not in outside and "@bob" not in outside and "![" not in outside
+
+
+def test_no_model_change_wins_over_an_invalid_head_model(pr_repo):
+    path = pr_repo / AW / "Person.AddressType.yaml"
+    path.write_text("a: [unclosed", encoding="utf-8")
+    git(pr_repo, "add", "-A")
+    git(pr_repo, "commit", "-q", "-m", "broken")
+    (pr_repo / "README.md").write_text("x", encoding="utf-8")
+    base, head = commit_head(pr_repo)
+
+    code, out, comment = run_pr(pr_repo, base, head)
+
+    assert code == 0 and not out.exists()
+    assert "No model files changed." in comment and "parse" not in comment
+
+
+def test_base_side_parse_failure_builds_no_page(pr_repo):
+    (pr_repo / AW / "Person.AddressType.yaml").write_text("a: [unclosed", encoding="utf-8")
+    git(pr_repo, "add", "-A")
+    git(pr_repo, "commit", "-q", "-m", "broken")
+    (pr_repo / AW / "Person.AddressType.yaml").write_text("a: 1\n", encoding="utf-8")
+    base, head = commit_head(pr_repo)
+
+    code, out, comment = run_pr(pr_repo, base, head)
+
+    assert code == 0 and not out.exists()
+    assert "base" in comment and "No ERD preview" in comment
+
+
+def test_depth_in_pr_mode_builds_with_explicit_scope(pr_repo, monkeypatch):
+    monkeypatch.setattr(erd_scope, "WARN_AT", 0)
+    edit_column_type(pr_repo)
+    base, head = commit_head(pr_repo)
+    seen = {}
+    real = erd_html.build_diagram
+    monkeypatch.setattr(erd_html, "build_diagram", lambda b, h, **kw: (seen.update(kw), real(b, h, **kw))[1])
+
+    code, out, comment = run_pr(pr_repo, base, head, "--depth", "2")
+
+    assert seen["scope"] == erd_scope.Scope(changed=True, depth=2, allow_large=True)
+    assert (out / "index.html").exists()
+
+
+def test_comment_file_is_written_in_every_outcome(pr_repo):
+    edit_column_type(pr_repo)
+    base, head = commit_head(pr_repo)
+    for args in ((base, head), (base, head, "--depth", "9"), (head, head), (".bad", head)):
+        comment = pr_repo / "c.md"
+        comment.unlink(missing_ok=True)
+        code = erd_html.main([*args, "--out", str(pr_repo / "o"), "--comment-out", str(comment)])
+        assert code == 0 and comment.read_text(encoding="utf-8").startswith("<!-- erd-preview -->")
+
+
+def test_refs_that_could_be_options_are_a_problem_line_not_a_git_call(pr_repo, monkeypatch):
+    calls = []
+    monkeypatch.setattr(erd_html, "load_change", lambda *a: calls.append(a))
+
+    code, out, comment = run_pr(pr_repo, ".x", "HEAD")
+
+    assert code == 0 and not calls and not out.exists()
+    assert "No ERD preview" in comment and "commit" in comment
+
+
+def test_table_with_base_head_is_rejected(pr_repo):
+    with pytest.raises(SystemExit) as stop:
+        erd_html.main(["a" * 40, "b" * 40, "--table", "x", "--out", str(pr_repo / "o")])
+    assert stop.value.code == 2
+
+
+def test_long_comment_is_cut_on_a_line_boundary_without_an_open_code_span():
+    text = erd_html.preview_comment(None, "`" + "x" * 100000 + "`")
+
+    assert len(text) <= 60000 and text.count("`") % 2 == 0
+
+
+def test_failed_render_leaves_no_out_folder(browse_repo, monkeypatch):
+    monkeypatch.setattr(erd_html, "render_page", lambda d: (_ for _ in ()).throw(OSError("disk")))
+
+    assert browse(browse_repo, "--model", AW, "--allow-large") == 2
+    assert not (browse_repo / "out").exists()
+
+
+def test_browse_reports_a_lineage_problem_on_stderr(browse_repo, monkeypatch, capsys):
+    monkeypatch.setattr(erd_html, "LINEAGE", browse_repo / "missing.json")
+
+    assert browse(browse_repo, "--model", AW, "--table", "Person.AddressType") == 0
+    assert "lineage" in capsys.readouterr().err
+
+
+def test_browse_does_not_hide_a_programming_error(browse_repo, monkeypatch):
+    monkeypatch.setattr(erd_html, "build_diagram", lambda *a, **k: 1 / 0)
+
+    with pytest.raises(ZeroDivisionError):
+        browse(browse_repo, "--model", AW)
