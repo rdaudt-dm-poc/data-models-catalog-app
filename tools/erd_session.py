@@ -16,16 +16,17 @@ from pathlib import Path
 
 from tools.check_parse import model_files, parse_errors
 from tools.erd_data import build_diagram
-from tools.erd_edit import apply_edit
-from tools.erd_scope import Scope
+from tools.erd_edit import EditError, apply_edit
+from tools.erd_scope import Scope, ScopeError
 from tools.impact import LINEAGE
 from tools.layout import load_manifests, load_models, model_dir, platform_of
 from tools.lineage import FileLineage
-from tools.preview import working_files
 from tools.validate import model_errors
 
 LAYOUT_FILE = "erd-layout.json"
 MAX_PROBLEMS = 5
+KEEP_DIGESTS = 8
+TEMP_PREFIX = ".erd-"
 
 
 def _git(root: Path, *args: str) -> str | None:
@@ -45,6 +46,21 @@ def _digest(files: dict[str, str]) -> str:
     return h.hexdigest()
 
 
+def _read_files(root: Path) -> dict[str, str]:
+    """Every file under models/, LF line endings; bytes that are not UTF-8 survive as surrogates."""
+    out = {}
+    for path in sorted((root / "models").rglob("*")):
+        if path.is_file() and not (path.name.startswith(TEMP_PREFIX) and path.suffix == ".tmp"):
+            text = path.read_bytes().decode("utf-8", "surrogateescape")
+            out[path.relative_to(root).as_posix()] = text.replace("\r\n", "\n").replace("\r", "\n")
+    return out
+
+
+def _not_utf8(files: dict[str, str]) -> list[str]:
+    return [f"{path} is not valid UTF-8" for path, text in files.items()
+            if any("\udc80" <= ch <= "\udcff" for ch in text)]
+
+
 def _lineage():
     try:
         return FileLineage.from_file(LINEAGE)
@@ -59,7 +75,7 @@ class Session:
         self._lock = threading.RLock()
         self._scope: Scope | None = None
         self._lineage = _lineage()
-        self._seen = working_files(self.root)
+        self._seen = _read_files(self.root)
         self._base = self._read_base(base_ref)
         self._problems: dict[str, list[str]] = {}  # content hash -> problems (empty: clean)
         self._built: tuple | None = None  # (hash, scope, diagram)
@@ -80,19 +96,23 @@ class Session:
 
     def _read(self) -> dict[str, str]:
         with self._lock:
-            return working_files(self.root)
+            return _read_files(self.root)
 
     def _problems_of(self, files: dict[str, str], digest: str) -> list[str]:
         with self._lock:
             if digest in self._problems:
                 return self._problems[digest]
-        found = parse_errors(files) or model_errors(files)
+        found = _not_utf8(files) or parse_errors(files) or model_errors(files)
         with self._lock:
             self._problems[digest] = found[:MAX_PROBLEMS]
+            while len(self._problems) > KEEP_DIGESTS:
+                del self._problems[next(iter(self._problems))]
             return self._problems[digest]
 
     def models(self) -> list[dict]:
         files = self._read()
+        unreadable = {p.split(" is not valid")[0] for p in _not_utf8(files)} | {e.split(": ")[0] for e in parse_errors(files)}
+        files = {p: t for p, t in files.items() if p not in unreadable}
         digest = _digest(files)
         with self._lock:
             if self._models and self._models[0] == digest:
@@ -148,7 +168,9 @@ class Session:
         if not problems:
             try:
                 diagram = self._build(files, scope)
-            except (OSError, ValueError, RecursionError) as error:
+            except ScopeError as error:
+                problems = [f"{type(error).__name__}: {str(error)[:300]}"]
+            except Exception as error:  # diagram() must not raise for what is on disk
                 problems = [f"the diagram could not be built: {type(error).__name__}: {str(error)[:200]}"]
         if problems:
             with self._lock:
@@ -164,12 +186,17 @@ class Session:
 
     def edit(self, edit: dict) -> dict:
         with self._lock:
-            files = working_files(self.root)
+            files = _read_files(self.root)
             before = _digest(files)
+            bad = _not_utf8(files)
+            if bad:
+                raise EditError(f"{bad[0]}; fix it before editing")
             result = apply_edit(files, edit)
             crlf_removed = any("\r\n" in self._raw(p) for p, t in result.items() if t is None)
             changed = []
-            for path, text in result.items():
+            # Writes first, then deletes. A multi-file edit is not atomic across files:
+            # a failure part-way leaves the files already written in place.
+            for path, text in sorted(result.items(), key=lambda item: item[1] is None):
                 target = self.root / path
                 if text is None:
                     if target.exists():
@@ -196,10 +223,17 @@ class Session:
     @staticmethod
     def _write(target: Path, data: bytes) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
-        fd, temp = tempfile.mkstemp(dir=target.parent, prefix=".erd-", suffix=".tmp")
+        fd, temp = tempfile.mkstemp(dir=target.parent, prefix=TEMP_PREFIX, suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as handle:
                 handle.write(data)
+            try:
+                mode = target.stat().st_mode & 0o777
+            except OSError:
+                umask = os.umask(0)
+                os.umask(umask)
+                mode = 0o666 & ~umask
+            os.chmod(temp, mode)
             os.replace(temp, target)
         except BaseException:
             try:
@@ -211,11 +245,11 @@ class Session:
     # -- watching -----------------------------------------------------------
 
     def poll(self) -> bool:
-        try:
-            files = self._read()
-        except (OSError, UnicodeDecodeError):
-            return False
-        with self._lock:
+        with self._lock:  # read and compare together, so an edit() cannot slip in between
+            try:
+                files = _read_files(self.root)
+            except OSError:
+                return False
             if files == self._seen:
                 return False
             self._seen = files
@@ -254,9 +288,9 @@ class Session:
         return out
 
     def layout_put(self, model: str, positions: dict) -> None:
-        clean = {str(i): [float(p[0]) if isinstance(p[0], float) else p[0],
-                          float(p[1]) if isinstance(p[1], float) else p[1]]
-                 for i, p in positions.items() if _point(p)}
+        if not isinstance(positions, dict):
+            raise ValueError("positions must be a mapping of table id to [x, y]")
+        clean = {str(i): list(p) for i, p in positions.items() if _point(p)}
         with self._lock:
             stored = self._layout_raw()
             stored[model] = clean

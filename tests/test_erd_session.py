@@ -198,3 +198,116 @@ def test_layout_file_is_inside_git_dir(repo):
     s.layout_put(MODEL, {BUILD_ID: [10, 20]})
     assert git(repo, "status", "--porcelain") == ""
     assert json.loads(layout_path(repo).read_text(encoding="utf-8"))
+
+
+def test_poll_is_false_when_an_edit_lands_while_it_reads(repo, monkeypatch):
+    import tools.erd_session as module
+    s = Session(repo)
+    real = module._read_files
+    started = []
+
+    def reading(root):
+        files = real(root)
+        if not started:
+            started.append(threading.Thread(target=s.edit, args=(add(BUILD_ID, "Racy Note"),)))
+            started[0].start()
+            started[0].join(timeout=3)  # blocks on the session lock when poll() holds it
+        return files
+
+    monkeypatch.setattr(module, "_read_files", reading)
+    assert s.poll() is False
+    started[0].join()
+    assert s.poll() is False
+
+
+def test_non_utf8_file_is_a_problem_not_a_crash(repo):
+    path = repo / SHIFT
+    path.write_bytes(path.read_bytes() + b"# \xe9\n")
+    s = Session(repo)  # a tree that already has such a file
+    s.set_scope(WHOLE)
+    assert "not valid UTF-8" in s.diagram()["problem"]
+    path.write_bytes(path.read_bytes().replace(b"# \xe9\n", b""))
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    good = s.diagram()
+    other = repo / BUILD
+    other.write_bytes(other.read_bytes() + b"\xff\xfe")
+    assert s.poll() is True
+    bad = s.diagram()
+    assert "not valid UTF-8" in bad["problem"] and bad["models"] == good["models"]
+    assert s.models() and s.changed_files() == [BUILD] and s.layout_get() is not None
+    with pytest.raises(EditError):
+        s.edit(add(SHIFT_ID, "Release Notes"))
+
+
+def test_deleting_a_scoped_table_returns_last_good_diagram_with_problem(repo):
+    s = Session(repo)
+    s.set_scope({"model": MODEL, "tables": ["*AWBuildVersion*"], "depth": 0})
+    good = s.diagram()
+    assert good["models"]
+    (repo / BUILD).unlink()
+    bad = s.diagram()
+    assert "problem" in bad and bad["models"] == good["models"]
+
+
+def test_diagram_past_the_warn_limit_after_outside_change_reports_problem(repo, monkeypatch):
+    s = Session(repo)
+    s.set_scope({"model": MODEL, "areas": ["dbo"], "depth": 0})
+    good = s.diagram()
+    monkeypatch.setattr(erd_scope, "WARN_AT", 1)
+    path = repo / SHIFT
+    path.write_bytes(path.read_bytes() + b"# touched\n")
+    bad = s.diagram()
+    assert "ScopeNeedsConfirmation" in bad["problem"] and bad["models"] == good["models"]
+
+
+def test_failure_in_os_replace_leaves_no_temp_file(repo, monkeypatch):
+    import os
+    before = snapshot(repo)
+
+    def broken(*args):
+        raise OSError("disk says no")
+
+    monkeypatch.setattr(os, "replace", broken)
+    with pytest.raises(OSError):
+        Session(repo).edit(add(BUILD_ID, "Release Notes"))
+    monkeypatch.undo()
+    assert snapshot(repo) == before
+
+
+def test_rename_and_delete_edits_through_the_session(repo):
+    s = Session(repo)
+    result = s.edit({"op": "set_table", "id": BUILD_ID, "fields": {"name": "AWBuildVersion2"}})
+    new = f"{MODEL}/dbo.AWBuildVersion2.yaml"
+    assert sorted(result["changed"]) == sorted([BUILD, new])
+    assert not (repo / BUILD).exists() and (repo / new).exists()
+    assert s.poll() is False
+    s.edit({"op": "delete_table", "id": BUILD_ID})
+    assert not (repo / new).exists() and s.poll() is False
+    assert new not in s.changed_files() and BUILD in s.changed_files()
+
+
+def test_clone_with_only_origin_main_uses_it_as_base(repo, tmp_path):
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", str(repo), str(clone))
+    git(clone, "checkout", "-q", "-b", "work")
+    git(clone, "branch", "-q", "-D", "main")
+    path = clone / SHIFT
+    path.write_bytes(path.read_bytes() + b"# on work\n")
+    git(clone, "commit", "-qam", "work")
+    s = Session(clone)
+    assert s.changed_files() == [SHIFT] and s.notes == []
+
+
+def test_repo_without_commits_falls_back_to_working_files(tmp_path):
+    root = tmp_path / "empty"
+    root.mkdir()
+    shutil.copytree("tests/fixtures/models", root / "models")
+    git(root, "init", "-q", "-b", "main")
+    s = Session(root)
+    assert s.changed_files() == [] and s.notes
+
+
+def test_layout_put_refuses_a_non_mapping(repo):
+    with pytest.raises(ValueError):
+        Session(repo).layout_put(MODEL, [1, 2])
