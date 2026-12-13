@@ -12,6 +12,10 @@ function El(tag) {
     insertBefore(c, ref) { c.parentNode = this; this.children.splice(this.children.indexOf(ref), 0, c); return c; },
     setAttribute(k, v) { this.attrs[k] = String(v); },
     getAttribute(k) { return this.attrs[k]; },
+    removeAttribute(k) { delete this.attrs[k]; },
+    focus() { global.document.activeElement = this; },
+    blur() { if (global.document.activeElement === this) global.document.activeElement = null; },
+    select() { this.selected = true; },
     addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
     removeEventListener(t, f) { this.listeners[t] = (this.listeners[t] || []).filter(x => x !== f); },
     fire(t, ev) { (this.listeners[t] || []).slice().forEach(f => f(Object.assign({ stopPropagation() {}, preventDefault() {} }, ev))); },
@@ -61,4 +65,29 @@ function load(assets) {
   return { root, clock, find };
 }
 
-module.exports = { load, find };
+// The editor page: #editor holding #panel and #erd, with the three scripts. Every element
+// made through document.createElement is recorded in `created` (tests check tags and attributes).
+// fetch, EventSource and navigator must be set on global before calling this.
+function loadEditor(assets) {
+  const editor = El("div"), panel = El("aside"), root = El("main");
+  editor.appendChild(panel);
+  editor.appendChild(root);
+  const clock = timers();
+  const created = [];
+  const byId = { editor, panel, erd: root };
+  global.document = {
+    activeElement: null,
+    getElementById: id => (Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null),
+    createElement: t => { const e = El(t); created.push(e); return e; },
+    createElementNS: (ns, t) => El(t),
+  };
+  global.window = global;
+  global.setTimeout = clock.setTimeout;
+  global.clearTimeout = clock.clearTimeout;
+  require(path.join(assets, "layout.js"));
+  (0, eval)(fs.readFileSync(path.join(assets, "erd.js"), "utf8"));
+  (0, eval)(fs.readFileSync(path.join(assets, "editor.js"), "utf8"));
+  return { editor, panel, root, clock, created, find };
+}
+
+module.exports = { load, loadEditor, find };

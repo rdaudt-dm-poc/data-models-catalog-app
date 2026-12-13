@@ -1,0 +1,549 @@
+"""The ERD editor page script (tools/erd_assets/editor.js), run under node.
+
+Pure helpers are required directly; the flows run the whole page script on the DOM stub of
+tests/erd_dom_stub.js with a mocked fetch, EventSource and clipboard, and fake timers.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tools.erd_edit import apply_edit
+from tools.preview import working_files
+
+ROOT = Path(__file__).parent.parent
+ASSETS = (ROOT / "tools" / "erd_assets").as_posix()
+EDITOR = (ROOT / "tools" / "erd_assets" / "editor.js").as_posix()
+STUB = (Path(__file__).parent / "erd_dom_stub.js").as_posix()
+INSTRUCTION = "Open a draft pull request for my model changes in the working tree, using the models workflow."
+
+# Same rule as test_erd_layout_js.py: locally a missing node skips, in CI it must fail.
+pytestmark = pytest.mark.skipif(shutil.which("node") is None and not os.environ.get("CI"),
+                                reason="node is not installed")
+
+
+def node(code: str):
+    done = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def pure(script: str):
+    return node(f"const E = require({json.dumps(EDITOR)});\n" + script)
+
+
+# ---- pure helpers ------------------------------------------------------------------------
+
+EDIT_CASES = [
+    ("table.description", {"table": "T"}, "d", {"op": "set_table", "id": "T", "fields": {"description": "d"}}),
+    ("table.owner", {"table": "T"}, "o", {"op": "set_table", "id": "T", "fields": {"owner": "o"}}),
+    ("table.logical_name", {"table": "T"}, "L", {"op": "set_table", "id": "T", "fields": {"logical_name": "L"}}),
+    ("table.schema", {"table": "T"}, "S", {"op": "set_table", "id": "T", "fields": {"schema": "S"}}),
+    ("table.name", {"table": "T"}, "N", {"op": "set_table", "id": "T", "fields": {"name": "N"}}),
+    ("column.name", {"table": "T", "column": "C"}, "n", {"op": "update_column", "id": "C", "fields": {"name": "n"}}),
+    ("column.type", {"table": "T", "column": "C"}, "int", {"op": "update_column", "id": "C", "fields": {"type": "int"}}),
+    ("column.nullable", {"table": "T", "column": "C"}, False,
+     {"op": "update_column", "id": "C", "fields": {"nullable": False}}),
+    ("column.description", {"table": "T", "column": "C"}, "x",
+     {"op": "update_column", "id": "C", "fields": {"description": "x"}}),
+    ("column.classification", {"table": "T", "column": "C"}, "pii",
+     {"op": "update_column", "id": "C", "fields": {"classification": "pii"}}),
+    ("column.logical_name", {"table": "T", "column": "C"}, "Nice",
+     {"op": "update_column", "id": "C", "fields": {"logical_name": "Nice"}}),
+    ("column.pk", {"table": "T", "column": "C"}, True, {"op": "update_column", "id": "C", "fields": {"pk": True}}),
+    ("column.add", {"table": "T"}, {"name": "x", "type": "int", "nullable": True, "pk": False},
+     {"op": "add_column", "table": "T", "column": {"name": "x", "type": "int", "nullable": True, "pk": False}}),
+    ("column.delete", {"table": "T", "column": "C"}, None, {"op": "delete_column", "id": "C"}),
+    ("rel.to", {"table": "T", "rel": "R"}, "T2", {"op": "update_relationship", "id": "R", "fields": {"to": "T2"}}),
+    ("rel.cardinality", {"table": "T", "rel": "R"}, "one-to-one",
+     {"op": "update_relationship", "id": "R", "fields": {"cardinality": "one-to-one"}}),
+    ("rel.identifying", {"table": "T", "rel": "R"}, True,
+     {"op": "update_relationship", "id": "R", "fields": {"identifying": True}}),
+    ("rel.columns", {"table": "T", "rel": "R"}, [["a", "b"], ["c", "d"]],
+     {"op": "update_relationship", "id": "R", "fields": {"columns": {"a": "b", "c": "d"}}}),
+    ("rel.add", {"table": "T"}, {"to": "T2", "columns": [["a", "b"]], "cardinality": "many-to-one", "identifying": False},
+     {"op": "add_relationship", "table": "T", "to": "T2", "columns": {"a": "b"}, "cardinality": "many-to-one",
+      "identifying": False}),
+    ("rel.delete", {"table": "T", "rel": "R"}, None, {"op": "delete_relationship", "id": "R"}),
+    ("table.add", {"model": "models/sqlserver/M"},
+     {"schema": "HR", "name": "New", "kind": "table", "description": "d", "owner": "o",
+      "column": {"name": "id", "type": "int", "nullable": False}, "pk": True, "area": "People"},
+     {"op": "add_table", "model": "models/sqlserver/M", "schema": "HR", "name": "New", "kind": "table",
+      "description": "d", "owner": "o", "columns": [{"name": "id", "type": "int", "nullable": False}],
+      "primary": ["id"], "area": "People"}),
+    ("table.add", {"model": "models/sqlserver/M"},
+     {"schema": "HR", "name": "V", "kind": "view", "description": "", "owner": "o",
+      "column": {"name": "id", "type": "int", "nullable": True}, "pk": False, "area": ""},
+     {"op": "add_table", "model": "models/sqlserver/M", "schema": "HR", "name": "V", "kind": "view",
+      "description": "", "owner": "o", "columns": [{"name": "id", "type": "int", "nullable": True}],
+      "primary": []}),
+    ("table.delete", {"table": "T"}, None, {"op": "delete_table", "id": "T"}),
+    ("table.yaml", {"table": "T"}, "id: T\n", {"op": "set_table_yaml", "id": "T", "text": "id: T\n"}),
+]
+
+
+def test_edit_from_field_builds_the_exact_edit_dict_per_kind():
+    cases = [[k, ids, v] for k, ids, v, _ in EDIT_CASES]
+    out = pure(f"console.log(JSON.stringify({json.dumps(cases)}.map(c => E.editFromField(c[0], c[1], c[2]))));")
+    for (kind, _, _, expected), got in zip(EDIT_CASES, out):
+        assert got == expected, kind
+
+
+def test_edit_from_field_throws_for_an_unknown_kind_and_keeps_proto_keys_as_data():
+    out = pure("""
+    const bad = ['column.pk2', 'table.id', '__proto__', 'constructor', 'rel.__proto__', ''].map(k => {
+      try { E.editFromField(k, { table: 'T', column: 'C', rel: 'R' }, 'x'); return 'no throw'; } catch (e) { return 'threw'; }
+    });
+    const e = E.editFromField('rel.columns', { rel: 'R' }, [['__proto__', 'x'], ['constructor', 'y']]);
+    console.log(JSON.stringify({ bad, text: JSON.stringify(e), polluted: ({}).x === undefined && Object.keys(Object.prototype).length === 0 }));
+    """)
+    assert out["bad"] == ["threw"] * 6
+    assert json.loads(out["text"])["fields"]["columns"] == {"__proto__": "x", "constructor": "y"}
+    assert out["polluted"] is True
+
+
+def test_edits_built_by_the_page_are_accepted_by_the_edit_module():
+    model = "models/sqlserver/AdventureWorks2019"
+    shift, dept = "sqlserver.aw2019.human_resources.shift", "sqlserver.aw2019.human_resources.department"
+    column = "sqlserver.aw2019.human_resources.shift.name"
+    cases = [
+        ["table.description", {"table": shift}, "Work shifts."],
+        ["table.logical_name", {"table": shift}, "Work Shift"],
+        ["column.description", {"table": shift, "column": column}, "Shift name."],
+        ["column.classification", {"table": shift, "column": column}, "internal"],
+        ["column.nullable", {"table": shift, "column": column}, True],
+        ["column.add", {"table": shift}, {"name": "Notes", "type": "nvarchar(50)", "nullable": True, "pk": False}],
+        ["rel.add", {"table": shift}, {"to": dept, "columns": [["ShiftID", "DepartmentID"]],
+                                       "cardinality": "many-to-one", "identifying": False}],
+        ["table.add", {"model": model}, {"schema": "Sales", "name": "Widget", "kind": "table", "description": "W.",
+                                         "owner": "sales-team", "column": {"name": "WidgetID", "type": "int",
+                                                                           "nullable": False}, "pk": True, "area": ""}],
+    ]
+    edits = pure(f"console.log(JSON.stringify({json.dumps(cases)}.map(c => E.editFromField(c[0], c[1], c[2]))));")
+    files = working_files(Path("tests/fixtures"))
+    for edit in edits:
+        assert apply_edit(files, edit), edit  # raises EditError for a wrong field name
+
+
+def test_merge_conflicts_keeps_pending_values_and_flags_differences():
+    out = pure("""
+    const a = E.mergeConflicts({ d: 'mine', same: 'x', flag: false, cols: [['a', 'b']] },
+                               { d: 'theirs', same: 'x', flag: true, cols: [['a', 'b']], other: 'new' });
+    const proto = E.mergeConflicts(JSON.parse('{"__proto__": "p", "constructor": "c"}'),
+                                   JSON.parse('{"__proto__": "q", "constructor": "c", "x": 1}'));
+    console.log(JSON.stringify({
+      values: a.values, conflicts: a.conflicts.slice().sort(),
+      protoValues: Object.keys(proto.values).sort().map(k => [k, proto.values[k]]),
+      protoConflicts: proto.conflicts, nullProto: Object.getPrototypeOf(proto.values) === null,
+      clean: Object.keys(Object.prototype).length === 0 && ({}).p === undefined }));
+    """)
+    assert out["values"] == {"d": "mine", "same": "x", "flag": False, "cols": [["a", "b"]], "other": "new"}
+    assert out["conflicts"] == ["d", "flag"]
+    assert out["protoValues"] == [["__proto__", "p"], ["constructor", "c"], ["x", 1]]
+    assert out["protoConflicts"] == ["__proto__"]
+    assert out["nullProto"] and out["clean"]
+
+
+def test_edit_queue_coalesces_per_field_and_keeps_first_in_order():
+    out = pure("""
+    const q = E.createEditQueue(), seen = [];
+    q.push('a', 1); q.push('b', 2); q.push('a', 3);
+    seen.push(q.next());            // a:3 (coalesced, kept its first place)
+    seen.push(q.next());            // null: one in flight
+    q.push('a', 5);                 // 'a' is in flight: queued again, after b
+    const has = q.has('a');
+    q.done(); seen.push(q.next());  // b:2
+    q.done(); seen.push(q.next());  // a:5
+    q.done(); seen.push(q.next());  // null: empty
+    q.push('__proto__', 9); q.done(); seen.push(q.next());
+    console.log(JSON.stringify({ seen, has }));
+    """)
+    assert out["seen"] == [{"key": "a", "edit": 3}, None, {"key": "b", "edit": 2}, {"key": "a", "edit": 5}, None,
+                           {"key": "__proto__", "edit": 9}]
+    assert out["has"] is True
+
+
+# ---- page flows --------------------------------------------------------------------------
+
+HEADER = f"""
+const {{ loadEditor, find }} = require({json.dumps(STUB)});
+const ASSETS = {json.dumps(ASSETS)};
+const K = 'models/sqlserver/AW';
+const calls = [], handlers = {{}}, sources = [], copied = [];
+const respond = (key, fn) => {{ handlers[key] = fn; }};
+global.fetch = (url, opts) => {{
+  opts = opts || {{}};
+  const method = opts.method || 'GET';
+  const call = {{ method, url, path: url.split('?')[0], body: opts.body === undefined ? undefined : JSON.parse(opts.body),
+                 type: (opts.headers || {{}})['Content-Type'] }};
+  calls.push(call);
+  const h = handlers[method + ' ' + call.path];
+  if (!h) return Promise.reject(new Error('no handler for ' + method + ' ' + url));
+  const [status, body] = h(call);
+  const text = typeof body === 'string' ? body : JSON.stringify(body);
+  return Promise.resolve({{ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(JSON.parse(text)) }});
+}};
+global.EventSource = function (url) {{ this.url = url; this.l = {{}}; sources.push(this); }};
+EventSource.prototype.addEventListener = function (t, f) {{ (this.l[t] = this.l[t] || []).push(f); }};
+EventSource.prototype.emit = function (t) {{ (this.l[t] || []).forEach(f => f({{ type: t, data: '{{}}' }})); }};
+Object.defineProperty(globalThis, 'navigator', {{ configurable: true, writable: true,
+  value: {{ clipboard: {{ writeText: t => {{ copied.push(t); return Promise.resolve(); }} }} }} }});
+const flush = async () => {{ for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); }};
+const edits = () => calls.filter(c => c.method === 'POST' && c.path === '/api/edit');
+const count = (m, p) => calls.filter(c => c.method === m && c.path === p).length;
+const byLabel = (el, l) => find(el, e => e.attrs['aria-label'] === l);
+const button = (el, t) => find(el, e => e.tag === 'button' && e.textContent === t)[0];
+const listItem = (el, t) => find(el, e => e.tag === 'button' && e.textContent.indexOf(t) >= 0 && /table-item/.test(e.attrs.class || ''))[0];
+const MODELS = {{ models: [
+  {{ key: K, platform: 'sqlserver', areas: {{ HR: ['t1'], Sales: [] }}, tables: 3 }},
+  {{ key: 'models/sqlserver/Bad', platform: 'sqlserver', areas: {{}}, tables: 0, problem: 'Bad/x.yaml is not valid UTF-8' }} ] }};
+const col = (id, name, extra) => Object.assign({{ id, name, type: 'int', nullable: false, pk: false, status: 'unchanged', marks: [] }}, extra || {{}});
+const tnode = (id, name, cols, extra) => Object.assign({{ id, name, schema: 'HR', kind: 'table', status: 'unchanged',
+  columns: cols, marks: [], impact: [] }}, extra || {{}});
+const payload = (o) => {{
+  o = o || {{}};
+  const nodes = o.nodes || [tnode('t1', 'HR.T1', [col('t1.c1', 'c1', {{ pk: true }})], {{ status: 'changed' }}),
+                           tnode('t2', 'HR.T2', [col('t2.id', 'id')])];
+  return {{ diagram: {{ title: K, notes: [], limits: {{ detail_below: 100 }}, models: [{{ key: K, areas: {{ HR: ['t1'] }},
+    nodes, edges: o.edges || [], changed: [], default: [],
+    index: nodes.filter(n => n.kind !== 'stub').map(n => ({{ id: n.id, name: n.name, area: '' }})),
+    scope: {{ description: 'tables HR.*', loaded: 2, total: 3 }} }}] }}, changed_files: o.files || [] }};
+}};
+const tableData = (o) => Object.assign({{ id: 't1', kind: 'table', description: 'd', owner: 'o',
+  logical: {{ name: 'T one' }}, physical: {{ service: 's', database: 'db', schema: 'HR', name: 'T1' }},
+  attributes: [{{ id: 't1.c1', description: '', physical: {{ name: 'c1', type: 'int', nullable: false }}, classification: 'internal' }}],
+  keys: {{ primary: ['c1'] }}, relationships: [] }}, o || {{}});
+const tableReply = (data) => [200, {{ table: {{ id: data.id, path: K + '/HR.T1.yaml', kind: 'table', text: 'id: ' + data.id + '\\n', data }} }}];
+let setCalls = [];
+const boot = async () => {{
+  const env = loadEditor(ASSETS);
+  const orig = window.ErdViewer.setDiagram;
+  window.ErdViewer.setDiagram = (d, opts) => {{ setCalls.push({{ d, opts }}); return orig(d, opts); }};
+  await flush();
+  return env;
+}};
+const scoped = () => {{
+  respond('GET /api/diagram', () => [200, payload()]);
+  respond('GET /api/layout', () => [200, {{ layout: {{}} }}]);
+  respond('PUT /api/layout', () => [200, {{ ok: true }}]);
+  respond('GET /api/models', () => [200, MODELS]);
+  respond('GET /api/table', c => c.url.indexOf('t2') >= 0 ? tableReply(tableData({{ id: 't2', attributes: [
+    {{ id: 't2.id', physical: {{ name: 'id', type: 'int', nullable: false }} }}] }})) : tableReply(tableData()));
+}};
+"""
+
+
+def run(script: str):
+    code = HEADER + "(async () => {\n" + script + "\n})().catch(e => { console.error(e && e.stack || e); process.exit(1); });"
+    return node(code)
+
+
+def test_start_screen_lists_models_posts_the_scope_and_confirms_a_large_load():
+    out = run("""
+    respond('GET /api/diagram', () => [200, { diagram: null, needs_scope: true }]);
+    respond('GET /api/models', () => [200, MODELS]);
+    respond('GET /api/layout', () => [200, { layout: {} }]);
+    const replies = [[422, { error: '200 tables would load, above 150; choose a subject area', kind: 'needs_confirmation' }],
+                     [200, payload()]];
+    respond('POST /api/scope', () => replies.shift());
+    const { panel, editor } = await boot();
+    const listed = panel.textContent;
+    const hint = find(editor, e => /erd-hint/.test(e.attrs.class || ''))[0];
+    const hintShown = !!hint && !hint.hidden;
+    const model = byLabel(panel, 'Model')[0];
+    model.value = K; model.fire('change');
+    const radio = find(panel, e => e.tag === 'input' && e.attrs.type === 'radio' && e.value === 'tables')[0];
+    radio.checked = true; radio.fire('change');
+    byLabel(panel, 'Table name patterns')[0].value = 'HumanResources.Employee*\\n\\n  Person.* \\n';
+    const depth = byLabel(panel, 'Depth')[0].value;
+    button(panel, 'Load').fire('click');
+    await flush();
+    const first = calls.filter(c => c.path === '/api/scope')[0];
+    const message = panel.textContent;
+    const anyway = button(panel, 'Load anyway');
+    const before = setCalls.length;
+    anyway.fire('click');
+    await flush();
+    const second = calls.filter(c => c.path === '/api/scope')[1];
+    console.log(JSON.stringify({ listed, hintShown, depth, first: first.body, type: first.type, message, before,
+      second: second.body, set: setCalls.length, keep: setCalls[0] && setCalls[0].opts,
+      hintAfter: hint.hidden, after: panel.textContent, layout: count('GET', '/api/layout') }));
+    """)
+    assert "models/sqlserver/AW" in out["listed"] and "Bad/x.yaml is not valid UTF-8" in out["listed"]
+    assert "all 3 tables, at your own risk" in out["listed"]
+    assert out["hintShown"] and out["depth"] == "1"
+    assert out["first"] == {"model": "models/sqlserver/AW", "tables": ["HumanResources.Employee*", "Person.*"],
+                            "areas": [], "whole_model": False, "depth": 1, "allow_large": False}
+    assert out["type"] == "application/json"
+    assert "200 tables would load" in out["message"] and out["before"] == 0
+    assert out["second"] == {**out["first"], "allow_large": True}
+    assert out["set"] == 1 and out["keep"] == {"keepView": True}
+    assert out["hintAfter"] is True
+    assert "tables HR.*" in out["after"] and "2/3" in out["after"]
+    assert out["layout"] == 1
+
+
+def test_start_screen_area_and_whole_model_bodies_and_an_empty_scope_shows_only_the_message():
+    out = run("""
+    respond('GET /api/diagram', () => [200, { diagram: null, needs_scope: true }]);
+    respond('GET /api/models', () => [200, MODELS]);
+    respond('POST /api/scope', () => [422, { error: 'nothing matched HR.Nope', kind: 'empty' }]);
+    const { panel } = await boot();
+    const pick = v => { const r = find(panel, e => e.tag === 'input' && e.attrs.type === 'radio' && e.value === v)[0];
+                        r.checked = true; r.fire('change'); };
+    pick('area');
+    const area = byLabel(panel, 'Subject area')[0];
+    const areas = area.options.map(o => o.value);
+    area.value = 'HR'; area.fire('change');
+    const depth = byLabel(panel, 'Depth')[0]; depth.value = '0'; depth.fire('change');
+    button(panel, 'Load').fire('click'); await flush();
+    pick('whole');
+    button(panel, 'Load').fire('click'); await flush();
+    const bodies = calls.filter(c => c.path === '/api/scope').map(c => c.body);
+    console.log(JSON.stringify({ areas, bodies, text: panel.textContent, anyway: !!button(panel, 'Load anyway'),
+      set: setCalls.length, diagrams: count('GET', '/api/diagram') }));
+    """)
+    assert out["areas"] == ["HR", "Sales"]
+    assert out["bodies"][0] == {"model": "models/sqlserver/AW", "tables": [], "areas": ["HR"], "whole_model": False,
+                                "depth": 0, "allow_large": False}
+    assert out["bodies"][1] == {"model": "models/sqlserver/AW", "tables": [], "areas": [], "whole_model": True,
+                                "depth": 0, "allow_large": False}
+    assert "nothing matched HR.Nope" in out["text"] and not out["anyway"]
+    assert out["set"] == 0 and out["diagrams"] == 1
+
+
+def test_typing_posts_one_debounced_update_and_shows_a_rejection_beside_the_field():
+    out = run("""
+    scoped();
+    const replies = [[422, { error: 'the edit would break the model: c2 is bad' }], [200, payload()]];
+    respond('POST /api/edit', () => replies.shift());
+    const { panel, clock } = await boot();
+    const shown = setCalls.length;
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const name = byLabel(panel, 'Column name')[0];
+    name.focus(); name.value = 'c'; name.fire('input'); clock.advance(200);
+    name.value = 'c2'; name.fire('input'); clock.advance(399);
+    const early = edits().length;
+    clock.advance(1);
+    const sent = edits().map(c => c.body);
+    await flush();
+    const rejected = { same: byLabel(panel, 'Column name')[0] === name, value: name.value,
+                       invalid: name.attrs['aria-invalid'], text: panel.textContent, focused: document.activeElement === name };
+    respond('GET /api/table', () => tableReply(tableData({ attributes: [{ id: 't1.c1', description: '',
+      physical: { name: 'c3', type: 'int', nullable: false }, classification: 'internal' }], keys: { primary: ['c3'] } })));
+    name.value = 'c3'; name.fire('input'); clock.advance(400);
+    await flush();
+    console.log(JSON.stringify({ shown, early, sent, rejected, second: edits()[1].body,
+      set: setCalls.length - shown, keep: setCalls[setCalls.length - 1].opts,
+      invalid: name.attrs['aria-invalid'] || null, text: panel.textContent, same: byLabel(panel, 'Column name')[0] === name,
+      value: name.value }));
+    """)
+    assert out["shown"] == 1 and out["early"] == 0
+    assert out["sent"] == [{"op": "update_column", "id": "t1.c1", "fields": {"name": "c2"}}]
+    r = out["rejected"]
+    assert r["same"] and r["value"] == "c2" and r["invalid"] == "true" and r["focused"]
+    assert "c2 is bad" in r["text"] and "invalid" in r["text"]
+    assert out["second"] == {"op": "update_column", "id": "t1.c1", "fields": {"name": "c3"}}
+    assert out["set"] >= 1 and out["keep"] == {"keepView": True}
+    assert out["invalid"] in (None, "false") and "c2 is bad" not in out["text"]
+    assert out["same"] and out["value"] == "c3"
+
+
+def test_checkboxes_post_at_once_edits_run_one_at_a_time_and_a_500_shows_in_the_banner():
+    out = run("""
+    scoped();
+    const held = [];
+    respond('POST /api/edit', c => [500, { error: 'the file could not be written; is it open in another program?' }]);
+    const { panel, clock } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const nullable = byLabel(panel, 'Nullable')[0];
+    nullable.checked = true; nullable.fire('change');
+    const pk = byLabel(panel, 'Primary key')[0];
+    pk.checked = false; pk.fire('change');
+    const immediate = edits().map(c => c.body);
+    await flush();
+    console.log(JSON.stringify({ immediate, all: edits().map(c => c.body), text: panel.textContent }));
+    """)
+    assert out["immediate"] == [{"op": "update_column", "id": "t1.c1", "fields": {"nullable": True}}]
+    assert out["all"][1] == {"op": "update_column", "id": "t1.c1", "fields": {"pk": False}}
+    assert "is it open in another program?" in out["text"]
+
+
+def test_delete_column_needs_two_clicks_and_add_column_posts_add_column():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [200, payload()]);
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const del = byLabel(panel, 'Delete column')[0];
+    del.fire('click');
+    const afterOne = edits().length, text = panel.textContent;
+    const sure = button(panel, 'Yes, delete');
+    sure.fire('click'); await flush();
+    byLabel(panel, 'New column name')[0].value = 'Notes';
+    byLabel(panel, 'New column type')[0].value = 'nvarchar(50)';
+    const n = byLabel(panel, 'New column nullable')[0]; n.checked = true;
+    button(panel, 'Add column').fire('click'); await flush();
+    console.log(JSON.stringify({ afterOne, text, all: edits().map(c => c.body) }));
+    """)
+    assert out["afterOne"] == 0 and "Yes, delete" in out["text"]
+    assert out["all"] == [{"op": "delete_column", "id": "t1.c1"},
+                          {"op": "add_column", "table": "t1",
+                           "column": {"name": "Notes", "type": "nvarchar(50)", "nullable": True, "pk": False}}]
+
+
+def test_relationship_form_lists_targets_fetches_target_columns_and_posts():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [200, payload()]);
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    button(panel, 'Add relationship').fire('click'); await flush();
+    const to = byLabel(panel, 'New relationship target')[0];
+    const targets = to.options.map(o => [o.value, o.textContent]);
+    to.value = 't2'; to.fire('change'); await flush();
+    const tcol = byLabel(panel, 'New relationship target column')[0];
+    const tcols = tcol.options.map(o => o.value);
+    tcol.value = 'id';
+    byLabel(panel, 'New relationship source column')[0].value = 'c1';
+    button(panel, 'Save relationship').fire('click'); await flush();
+    console.log(JSON.stringify({ targets, tcols, fetched: calls.filter(c => c.path === '/api/table').map(c => c.url),
+      all: edits().map(c => c.body) }));
+    """)
+    assert ["t2", "HR.T2"] in out["targets"]
+    assert "id" in out["tcols"]
+    assert "/api/table?id=t2" in out["fetched"]
+    assert out["all"] == [{"op": "add_relationship", "table": "t1", "to": "t2", "columns": {"c1": "id"},
+                           "cardinality": "many-to-one", "identifying": False}]
+
+
+def test_a_change_event_refetches_and_merges_keeping_a_pending_field_as_a_conflict():
+    out = run("""
+    scoped();
+    const { panel, clock } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const desc = byLabel(panel, 'Table description')[0], owner = byLabel(panel, 'Owner')[0];
+    desc.focus(); desc.value = 'mine'; desc.fire('input');
+    respond('GET /api/table', () => tableReply(tableData({ description: 'theirs', owner: 'new owner' })));
+    const diagramsBefore = count('GET', '/api/diagram'), setBefore = setCalls.length;
+    sources[0].emit('changed'); await flush();
+    const merged = { desc: desc.value, owner: owner.value, same: byLabel(panel, 'Table description')[0] === desc,
+                     text: panel.textContent, diagrams: count('GET', '/api/diagram') - diagramsBefore,
+                     set: setCalls.length - setBefore, keep: setCalls[setCalls.length - 1].opts };
+    sources[0].emit('error');
+    const lost = panel.textContent;
+    sources[0].emit('open'); await flush();
+    const back = { text: panel.textContent, diagrams: count('GET', '/api/diagram') - diagramsBefore };
+    respond('GET /api/table', () => [404, { error: 'no such table' }]);
+    sources[0].emit('changed'); await flush();
+    clock.advance(1000); await flush();
+    console.log(JSON.stringify({ merged, lost, back, gone: panel.textContent,
+      inputs: byLabel(panel, 'Table description').length, posted: edits().length, url: sources[0].url }));
+    """)
+    m = out["merged"]
+    assert out["url"] == "/api/events"
+    assert m["desc"] == "mine" and m["owner"] == "new owner" and m["same"]
+    assert "conflict" in m["text"]
+    assert m["diagrams"] == 1 and m["set"] == 1 and m["keep"] == {"keepView": True}
+    assert "connection lost, retrying" in out["lost"]
+    assert "connection lost" not in out["back"]["text"] and out["back"]["diagrams"] == 2
+    assert "this table was removed" in out["gone"] and out["inputs"] == 0 and out["posted"] == 0
+
+
+def test_saved_layout_is_restored_and_moves_are_saved():
+    out = run("""
+    scoped();
+    respond('GET /api/layout', () => [200, { layout: { [K]: { t1: [5, 6] }, other: { x: [1, 1] } } }]);
+    const puts = [];
+    respond('PUT /api/layout', c => { puts.push(c.body); return [200, { ok: true }]; });
+    const { root, clock } = await boot();
+    const restored = window.ErdViewer.getPositions();
+    const svg = find(root, e => e.tag === 'svg')[0];
+    const g = find(root, e => e.attrs.class === 'nodes')[0].children[1];
+    g.fire('pointerdown', { clientX: 100, clientY: 100, pointerId: 1 });
+    svg.fire('pointermove', { clientX: 160, clientY: 100 }); svg.fire('pointerup', {});
+    clock.advance(500); await flush();
+    console.log(JSON.stringify({ restored, puts, diagrams: count('GET', '/api/diagram') }));
+    """)
+    assert out["restored"] == {"t1": [5, 6]}
+    assert len(out["puts"]) == 1 and out["puts"][0]["model"] == "models/sqlserver/AW"
+    assert sorted(out["puts"][0]["positions"]) == ["t1", "t2"]
+    assert out["diagrams"] == 1  # a move never refetches
+
+
+HOSTILE = "</script><img src=x onerror=alert(1)>"
+
+
+def test_hostile_names_reach_the_page_as_text_only():
+    hostile_node = json.dumps({"nodes": [
+        {"id": "__proto__", "name": HOSTILE, "schema": "x", "kind": "table", "status": "added", "marks": [],
+         "impact": [], "columns": [{"id": "__proto__.c", "name": "__proto__", "type": "int", "status": "added"}]},
+        {"id": "constructor", "name": "constructor", "kind": "stub", "status": "unchanged", "columns": [],
+         "marks": [], "impact": []}]})
+    table = json.dumps({"table": {"id": "__proto__", "path": "p", "kind": "table", "text": HOSTILE, "data": {
+        "id": "__proto__", "description": HOSTILE, "owner": "\"'><b>", "physical": {"schema": "x", "name": HOSTILE},
+        "attributes": [{"id": "__proto__.c", "physical": {"name": "__proto__", "type": HOSTILE}},
+                       {"id": "constructor", "physical": {"name": "constructor", "type": "int"}}],
+        "keys": {"primary": ["__proto__"]},
+        "relationships": [{"id": "__proto__", "to": "constructor", "columns": {"__proto__": "constructor"},
+                           "cardinality": HOSTILE}]}}})
+    out = run(f"""
+    scoped();
+    const H = JSON.parse({json.dumps(hostile_node)});
+    respond('GET /api/diagram', () => [200, payload({{ nodes: H.nodes }})]);
+    respond('GET /api/table', () => [200, {json.dumps(table)}]);
+    const {{ panel, created }} = await boot();
+    listItem(panel, '</script>').fire('click'); await flush();
+    button(panel, 'Show YAML').fire('click');
+    const values = find(panel, e => typeof e.value === 'string').map(e => e.value);
+    const tags = Array.from(new Set(created.map(e => e.tag))).sort();
+    const attrNames = Array.from(new Set([].concat(...created.map(e => Object.keys(e.attrs))))).sort();
+    const classes = created.map(e => e.attrs.class).filter(Boolean);
+    const attrValues = [].concat(...created.map(e => Object.values(e.attrs)));
+    console.log(JSON.stringify({{ text: panel.textContent, values, tags, attrNames, classes, attrValues,
+      clean: Object.keys(Object.prototype).length === 0 && Object.getPrototypeOf({{}}) === Object.prototype }}));
+    """)
+    assert HOSTILE in out["text"]
+    assert "__proto__" in out["values"] and HOSTILE in out["values"]
+    assert set(out["tags"]) <= {"div", "span", "button", "input", "select", "option", "label", "textarea", "ul",
+                                "li", "details", "summary", "h2", "h3", "p", "form", "fieldset", "legend"}
+    assert set(out["attrNames"]) <= {"class", "type", "aria-label", "aria-invalid", "aria-live", "role", "rows",
+                                     "name", "placeholder", "readonly", "spellcheck", "aria-expanded"}
+    assert all(re.fullmatch(r"[a-z0-9 -]+", c) for c in out["classes"]), out["classes"]
+    assert not any("<" in v or "__proto__" in v or "constructor" in v for v in out["attrValues"])
+    assert out["clean"]
+
+
+def test_hand_off_panel_lists_changed_files_and_copies_the_instruction():
+    out = run("""
+    scoped();
+    respond('GET /api/diagram', () => [200, payload({ files: ['models/sqlserver/AW/HR.T1.yaml'] })]);
+    const { panel } = await boot();
+    button(panel, 'Propose this change').fire('click');
+    const box = find(panel, e => e.tag === 'textarea' && e.readOnly === true)[0];
+    button(panel, 'Copy').fire('click'); await flush();
+    console.log(JSON.stringify({ text: panel.textContent, value: box.value, copied }));
+    """)
+    assert "models/sqlserver/AW/HR.T1.yaml" in out["text"]
+    assert out["value"] == INSTRUCTION and out["copied"] == [INSTRUCTION]
+    assert "will open the draft pull request" in out["text"]
+
+
+def test_hand_off_without_changes_says_so():
+    out = run("""
+    scoped();
+    const { panel } = await boot();
+    button(panel, 'Propose this change').fire('click');
+    console.log(JSON.stringify({ text: panel.textContent }));
+    """)
+    assert "no changes yet" in out["text"]
+
+
+def test_editor_script_has_no_blocking_dialogs_and_no_html_injection():
+    source = (ROOT / "tools" / "erd_assets" / "editor.js").read_text(encoding="utf-8")
+    assert not re.search(r"\b(alert|confirm|prompt)\s*\(", source)
+    assert not re.search(r"innerHTML|outerHTML|insertAdjacent|document\.write|\beval\s*\(|new Function", source)
