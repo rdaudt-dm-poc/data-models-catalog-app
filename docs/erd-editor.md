@@ -112,10 +112,10 @@ A table's file is named from its schema and name (the platform's file stem, for 
 cannot be a file on every common system:
 
 - the characters `< > : " / \ | ? *` and control characters;
-- a name that starts with a dot, or ends with a dot or a space;
+- a schema that starts with a dot, or a name that ends with a dot or a space;
 - Windows device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`,
   in any letter case) before the first dot;
-- names over 150 characters.
+- a file name (schema and name together) over 150 characters.
 
 On Windows and macOS two names that differ only in letter case are one file. So a table
 whose file would differ only in letter case from another file of the model is refused,
@@ -124,7 +124,9 @@ two steps, renaming to another name first and then to the name in the new case.
 
 An edit that changes several files (a rename, or a new table listed in a subject area)
 is written as a whole: if a write or a delete fails part-way, every file it touched is
-put back as it was, and the page reports the failure.
+put back as it was, and the page reports the failure. If putting a file back fails too
+(for example the disk is full or the file is open in another program), the files may be
+left half changed: check with `git status` and `git diff`.
 
 ## What is saved when
 
