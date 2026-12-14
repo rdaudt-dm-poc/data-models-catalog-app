@@ -8,8 +8,9 @@ drawn on the diagram), and browsing the models as they are. Both come from
 What is described here comes in two kinds. The command line, the scope limits and
 the page itself are code that exists in this repository and was run for this
 document. The `erd-preview` workflow, the PR comment as posted, Pages publishing,
-cleanup on close and the fork rule are the planned design: the workflow is not merged
-in the models repository yet, so none of that has run.
+cleanup on close and the fork rule are the design: the workflow file is now in the
+models repository, but it has not been checked on a real pull request, so none of
+that is verified.
 
 To change tables and relationships on the diagram instead of only looking, see
 `docs/erd-editor.md`.
@@ -206,7 +207,8 @@ Up to 10 reasons are listed, each cut to 300 characters, and the text is made pl
 The page is published by the `erd-preview.yml` workflow in the models repository
 (`rdaudt-dm-poc/data-models-catalog`). It is not in this repository, needs a pull
 request there approved by a data architect, and runs this code only at the commit
-`app.pin` names. This section is the planned design; it was not exercised.
+`app.pin` names. The workflow file is merged there; this section is the design and
+was not checked on a real pull request.
 
 - A build job with read-only permission runs this tool and uploads the page. A separate
   publish job, the only one with `contents: write`, runs no PR-supplied code and commits
