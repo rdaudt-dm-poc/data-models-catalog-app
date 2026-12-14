@@ -7,7 +7,7 @@ import yaml
 ROOT = Path(__file__).parent.parent
 AUTHORING_DIR = ROOT / "authoring"
 SKILLS = AUTHORING_DIR / "skills"
-AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session", "recent-activity"]
+AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session", "recent-activity", "erd-editor"]
 RULES = [r["id"] for r in yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))]
 
 
@@ -72,3 +72,22 @@ def test_start_session_runs_the_helper_and_syncs_safely():
     for needed in ["python -m tools.session_status", "--ff-only", "scripts/bootstrap", "restart",
                    "git branch -d", "in_main"]:
         assert needed in text, needed
+
+
+def test_erd_editor_skill_runs_the_command_and_waits_for_the_url_line():
+    text = read(SKILLS / "erd-editor" / "SKILL.md")
+    for needed in ["python -m tools.erd_editor", "ERD editor:", "open-model-pr", "model/<short-topic>",
+                   "background", "process id", "--no-browser", "--allow-large", "python -m tools.preview",
+                   ".venv/Scripts/python", ".venv/bin/python", "outside the repository", "stdout", "stderr",
+                   "Start-Process -PassThru", "-RedirectStandardOutput", "$!", "taskkill /PID <pid> /T /F",
+                   "kill <pid>", "Never stop a process by name", "Never stop a process you did not start",
+                   "Do not retry", "remote request exists", "--depth 0", "positions"]:
+        assert needed in text, needed
+    assert text.index("model/<short-topic>") < text.index("python -m tools.erd_editor")
+    assert "add `--depth" not in text
+    # without /F, taskkill only asks the editor to close, and it "can only be terminated forcefully"
+    assert all("/F" in line for line in text.splitlines() if "taskkill /PID" in line)
+
+
+def test_model_change_offers_the_editor():
+    assert "`erd-editor`" in read(SKILLS / "model-change" / "SKILL.md")

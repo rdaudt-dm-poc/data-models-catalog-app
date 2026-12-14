@@ -12,10 +12,10 @@ import json
 import sys
 from pathlib import Path
 
-import yaml
 from jsonschema import Draft202012Validator
 
-from tools.check_parse import model_files, parse_errors
+from tools import yamlio
+from tools.check_parse import model_files, parse_message
 from tools.layout import MANIFEST, file_stem, is_manifest, model_dir, platform_of
 from tools.platforms import Platform, load_platforms
 
@@ -92,15 +92,15 @@ def model_errors(files: dict[str, str], platforms: dict[str, Platform] | None = 
         if platform is None:
             unknown_platforms.add(platform_of(path))
             continue
-        unparsed = parse_errors({path: content})
-        if unparsed:
-            errors += unparsed
+        try:
+            data = yamlio.load(content)
+        except Exception as error:  # same catch as parse_errors: the loader also raises ValueError, RecursionError
+            errors.append(parse_message(path, error))
             if is_manifest(path):
                 manifests[folder] = (path, None)
             else:
                 objects.setdefault(folder, set())
             continue
-        data = yaml.safe_load(content)
 
         if is_manifest(path):
             invalid = _schema_errors(manifest_validator, path, data)

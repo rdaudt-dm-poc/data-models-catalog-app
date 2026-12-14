@@ -11,6 +11,9 @@ document. The `erd-preview` workflow, the PR comment as posted, Pages publishing
 cleanup on close and the fork rule are the planned design: the workflow is not merged
 in the models repository yet, so none of that has run.
 
+To change tables and relationships on the diagram instead of only looking, see
+`docs/erd-editor.md`.
+
 The viewer is read-only. It reads the model YAML, each `model.yaml` and
 `lineage/lineage.json`, and nothing else. It never blocks a pull request.
 
@@ -223,9 +226,17 @@ need another home.
 ## Test coverage
 
 `tools/erd_assets/layout.js` (layout, scope filters, search, banner text) is tested under
-node. `tools/erd_assets/erd.js`, the DOM renderer, has no automated test: it is checked
-only by the denylist tests (no dangerous sinks, no markup in the assets) and by hand in a
-browser. In CI a missing `node` fails the layout tests; locally they are skipped.
+node. `tools/erd_assets/erd.js`, the DOM renderer, is checked by the denylist tests (no
+dangerous sinks, no markup in the assets), by hand in a browser, and, for the `ErdViewer`
+API below, by `tests/test_erd_viewer_js.py` (node with a small DOM stub). In CI a missing
+`node` fails the node tests; locally they are skipped.
+
+## The `ErdViewer` API
+
+`erd.js` also exposes `window.ErdViewer` (`setDiagram(diagram, {keepView})`, `getPositions()`,
+`setPositions(map)`, `onMove(cb)`). The ERD editor page (`python -m tools.erd_editor`) uses it
+to draw the diagram it fetches from its server and to save node positions. The viewer page
+does not call it: it starts from the embedded `erd-data` as before.
 
 ## Security
 

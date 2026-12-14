@@ -4,8 +4,7 @@ The manifest holds {platform, subject_areas: {AreaName: [object id, ...]}}. All
 functions work on {repo-relative path: file text} mappings and touch no disk.
 """
 
-import yaml
-
+from tools import yamlio
 from tools.platforms import Platform
 
 MANIFEST = "model.yaml"
@@ -36,11 +35,11 @@ def table_files(files: dict[str, str]) -> dict[str, str]:
 
 
 def load_models(files: dict[str, str]) -> dict[str, dict]:
-    return {path: yaml.safe_load(text) for path, text in table_files(files).items()}
+    return {path: yamlio.load(text) for path, text in table_files(files).items()}
 
 
 def load_manifests(files: dict[str, str]) -> dict[str, dict]:
-    return {model_dir(path): yaml.safe_load(text) for path, text in files.items() if is_manifest(path)}
+    return {model_dir(path): yamlio.load(text) for path, text in files.items() if is_manifest(path)}
 
 
 def file_stem(platform: Platform, model: dict) -> str:

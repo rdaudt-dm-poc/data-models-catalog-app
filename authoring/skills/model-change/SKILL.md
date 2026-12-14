@@ -38,6 +38,11 @@ at a time, offering your best proposal as the default:
 Do not invent business meaning. A description you cannot support is worse than a
 question.
 
+For structural changes the person wants to see or edit on a diagram (several
+tables, relationships, a subject area), offer the ERD editor and, if they want
+it, continue with the `erd-editor` skill. It is optional: working only with you
+stays fine.
+
 Then show the proposed design as a short table in plain words and get agreement
 before editing.
 

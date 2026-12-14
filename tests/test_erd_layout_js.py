@@ -263,3 +263,31 @@ def test_exact_fit_ignores_the_readable_floor():
     console.log(JSON.stringify(L.viewFor({w: 1000, h: 600}, tall, [], true)));
     """)
     assert out["k"] < 0.2
+
+
+def test_merge_positions_keeps_dragged_takes_layout_for_new_and_drops_gone():
+    out = run("""
+    const old = {a: {x: 5, y: 6}, gone: {x: 1, y: 1}};
+    const nodes = [{id: 'a', w: 10, h: 20}, {id: 'b', w: 30, h: 40}];
+    const lay = {a: {x: 100, y: 100, w: 1, h: 1}, b: {x: 7, y: 8, w: 30, h: 40}};
+    console.log(JSON.stringify(L.mergePositions(old, nodes, lay)));
+    """)
+    assert out == {"a": {"x": 5, "y": 6, "w": 10, "h": 20}, "b": {"x": 7, "y": 8, "w": 30, "h": 40}}
+
+
+def test_merge_positions_treats_proto_and_constructor_as_plain_ids():
+    out = run("""
+    const old = Object.create(null);
+    old['__proto__'] = {x: 3, y: 4};
+    const nodes = [{id: '__proto__', w: 10, h: 10}, {id: 'constructor', w: 20, h: 20}];
+    const lay = Object.create(null);
+    lay['__proto__'] = {x: 0, y: 0, w: 1, h: 1};
+    lay['constructor'] = {x: 9, y: 9, w: 20, h: 20};
+    const r = L.mergePositions(old, nodes, lay);
+    console.log(JSON.stringify({keys: Object.keys(r), p: r['__proto__'], c: r['constructor'],
+      proto: Object.getPrototypeOf(r) === null, polluted: ({}).x === undefined && ({}).w === undefined}));
+    """)
+    assert sorted(out["keys"]) == ["__proto__", "constructor"]
+    assert out["p"] == {"x": 3, "y": 4, "w": 10, "h": 10}
+    assert out["c"] == {"x": 9, "y": 9, "w": 20, "h": 20}
+    assert out["proto"] and out["polluted"]

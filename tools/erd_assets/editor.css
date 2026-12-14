@@ -1,0 +1,60 @@
+#editor { display: flex; flex-direction: row; height: 100vh; width: 100vw; position: relative; }
+#panel { flex: 0 0 25%; min-width: 20rem; overflow: auto; padding: 0.75rem; border-right: 1px solid #c9d1d9; background: #f6f8fa; font-size: 0.9rem; }
+#editor #erd { flex: 1 1 0; min-width: 0; height: 100vh; }
+#panel [hidden], .erd-hint[hidden] { display: none !important; }
+#panel h2 { font-size: 1rem; margin: 0 0 0.4rem; overflow-wrap: anywhere; }
+#panel h3 { font-size: 0.9rem; margin: 0.9rem 0 0.4rem; }
+#panel p { margin: 0.3rem 0; }
+#panel button, #panel input, #panel select, #panel textarea { font: inherit; font-size: 0.85rem; }
+#panel input[type=text], #panel input[type=search], #panel select, #panel textarea { width: 100%; padding: 0.2rem 0.3rem; border: 1px solid #b6c0cb; border-radius: 3px; background: #fff; }
+#panel button { padding: 0.15rem 0.5rem; cursor: pointer; }
+.erd-hint { position: absolute; top: 4rem; right: 2rem; max-width: 24rem; padding: 0.75rem 1rem; background: #fff; border: 1px solid #c9d1d9; border-radius: 4px; color: #33414f; font-size: 0.9rem; }
+
+.conn:empty, .msg:empty, .removed:empty { display: none; }
+.conn { padding: 0.3rem 0.5rem; margin-bottom: 0.5rem; background: #fff8e1; border: 1px solid #ecdca0; }
+.error-banner, .problem { padding: 0.3rem 0.5rem; margin: 0.4rem 0; background: #fdecea; border: 1px solid #f2b8b5; overflow-wrap: anywhere; }
+.problem { background: #fff8e1; border-color: #ecdca0; }
+.layout-note { margin: 0.2rem 0; font-size: 0.85em; color: #8a5a00; }
+
+.field { display: flex; flex-direction: column; gap: 0.1rem; }
+.field.check { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 0.35rem; }
+.label-text { font-size: 0.78rem; color: #4b5866; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.5rem; }
+.actions, .head-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.4rem 0; }
+.scope-line, .path, .model-info { color: #4b5866; font-size: 0.8rem; overflow-wrap: anywhere; }
+.scope-kinds { border: 1px solid #c9d1d9; border-radius: 4px; margin: 0.5rem 0; }
+.scope-kinds .radio { display: flex; gap: 0.35rem; align-items: center; padding: 0.1rem 0; }
+.start .field { margin: 0.4rem 0; }
+.message { overflow-wrap: anywhere; }
+
+.table-list, .stub-list, .file-list, .model-problems { list-style: none; padding: 0; margin: 0.3rem 0; max-height: 16rem; overflow: auto; }
+.table-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0.15rem 0.3rem; overflow-wrap: anywhere; }
+.table-item:hover, .table-item:focus { background: #eef3f8; }
+.table-item.open { background: #dbe8f8; font-weight: 600; }
+.table-item.removed { color: #b42318; text-decoration: line-through; cursor: default; }
+.stub-item, .model-problems li, .file-list li { padding: 0.1rem 0.3rem; color: #4b5866; font-style: italic; overflow-wrap: anywhere; }
+.model-problems li { color: #b42318; font-style: normal; }
+.file-list li { font-style: normal; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
+.guard { padding: 0.5rem; margin: 0.5rem 0; background: #fff6df; border: 1px solid #9a6700; border-radius: 4px; }
+.handoff, .new-table, .new-column, .new-rel { padding: 0.5rem; margin: 0.5rem 0; background: #fff; border: 1px solid #c9d1d9; border-radius: 4px; }
+
+.form-title { overflow-wrap: anywhere; }
+.card { background: #fff; border: 1px solid #d5dce3; border-radius: 4px; padding: 0.4rem; margin: 0.4rem 0; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; }
+.card-title { font-weight: 600; flex: 1; overflow-wrap: anywhere; }
+.mark { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; color: #9a6700; }
+.confirm { display: inline-flex; gap: 0.3rem; align-items: center; }
+.confirm-text { color: #b42318; font-weight: 600; }
+.pairs-wrap { grid-column: 1 / -1; }
+.pair { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 0.3rem; align-items: center; margin: 0.15rem 0; }
+.yaml { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; white-space: pre; }
+.hint-text { color: #4b5866; font-size: 0.8rem; }
+.removed { color: #b42318; font-size: 0.8rem; }
+
+/* Invalid and conflict states carry a text message (.msg) as well as the colour. */
+.msgs { display: flex; flex-direction: column; }
+.msg { font-size: 0.8rem; overflow-wrap: anywhere; }
+.field.invalid input, .field.invalid select, .yaml-wrap.invalid textarea, .pairs-wrap.invalid select { border-color: #b42318; background: #fdecea; }
+.field.conflict input, .field.conflict select, .yaml-wrap.conflict textarea, .pairs-wrap.conflict select { border-color: #9a6700; background: #fff6df; }
+.msgs .msg { color: #b42318; }
+.msgs .msg::before { content: "\26a0  "; }

@@ -2,7 +2,12 @@
 
 import subprocess
 
-import yaml
+from tools import yamlio
+
+
+def parse_message(path: str, error: Exception) -> str:
+    """The one message format for a file that does not parse: '<path>: <reason>'."""
+    return f"{path}: {' '.join(str(error).split())}"
 
 
 def parse_errors(files: dict[str, str]) -> list[str]:
@@ -10,10 +15,9 @@ def parse_errors(files: dict[str, str]) -> list[str]:
     errors = []
     for path, content in files.items():
         try:
-            yaml.safe_load(content)
-        except Exception as error:  # safe_load also raises ValueError, RecursionError
-            reason = " ".join(str(error).split())
-            errors.append(f"{path}: {reason}")
+            yamlio.load(content)
+        except Exception as error:  # the loader also raises ValueError, RecursionError
+            errors.append(parse_message(path, error))
     return errors
 
 

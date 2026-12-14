@@ -148,6 +148,18 @@
     return result;
   }
 
+  // After a re-layout: a node the user placed (present in `old`) keeps its x,y with the new
+  // size; every other node takes the fresh layout. Ids no longer in `nodes` are dropped.
+  function mergePositions(old, nodes, layoutResult) {
+    var out = dict();
+    (nodes || []).forEach(function (n) {
+      var o = old && old[n.id], fresh = layoutResult && layoutResult[n.id];
+      if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) out[n.id] = { x: o.x, y: o.y, w: n.w, h: n.h };
+      else if (fresh) out[n.id] = { x: fresh.x, y: fresh.y, w: fresh.w, h: fresh.h };
+    });
+    return out;
+  }
+
   // Which scope to start in: "with neighbours", or everything when nothing changed.
   function defaultScope(model) {
     return model.changed && model.changed.length ? "neighbours" : "all";
@@ -239,7 +251,7 @@
 
   var api = { viewFor: viewFor, scopeOptions: scopeOptions, bannerText: bannerText, nodeClass: nodeClass,
               statusClass: statusClass, impactText: impactText, layered: layered, grid: grid, byArea: byArea, visible: visible,
-              defaultScope: defaultScope, search: search };
+              defaultScope: defaultScope, search: search, mergePositions: mergePositions };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.ErdLayout = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
