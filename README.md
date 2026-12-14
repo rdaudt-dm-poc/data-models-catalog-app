@@ -1,20 +1,56 @@
 # data-models-catalog-app
 
-The app behind the data models catalog: checks, AI review, impact report, decision
-log tools and the modeling assistant's guidance. The models are in
+The app behind the data models catalog: the checks, the AI review, the impact
+report, the ERD viewer and editor, the decision log tools and the guidance for the
+modeling assistant. The models are in
 [data-models-catalog](https://github.com/rdaudt-dm-poc/data-models-catalog), which
 runs this code at the exact commit its `app.pin` names.
 
 This repository is managed like ordinary software: a pull request and the
-`tool-tests` check, no data architect approval. See `CLAUDE.md`.
+`tool-tests` check, no data architect approval. See `CLAUDE.md`. Releases and pin
+moves: `docs/releasing.md`.
+
+## Run it
+
+You need Python 3.12.
+
+    python -m venv .venv
+    .venv/Scripts/python -m pip install -r requirements.txt
+    .venv/Scripts/python -m pytest -q
+
+On macOS and Linux the interpreter is `.venv/bin/python`. The tools work on the
+models repository you run them in, or on `DMC_MODELS_ROOT` (see `tools/paths.py`).
 
 ## Drafting a change with the assistant
 
 You need git, Python 3.12, the GitHub CLI (`gh auth login`) and Claude Code.
-Clone the models repository, run `scripts/bootstrap`, run `claude` in it, and describe what you need, for example
-"we need to record which promotion code a customer used on an order". It asks
-what it needs, edits the model files, shows the impact and opens a draft pull
-request after you confirm.
+Clone the models repository, run `scripts/bootstrap`, run `claude` in it, and describe
+what you need, for example "we need to record which promotion code a customer used on
+an order". It asks what it needs, edits the model files, shows the impact and opens a
+draft pull request after you confirm.
+
+The assistant's skills are in `authoring/skills/`:
+
+| Skill | Use |
+|---|---|
+| `start-session` | Start a modeling session and get brought up to date |
+| `model-change` | Add, change, drop or rename tables, columns, keys and relationships |
+| `erd-editor` | Open the models in the local ERD editor |
+| `impact-preview` | Who and what a change affects |
+| `model-review` | Review a change against the standards |
+| `open-model-pr` | Send a drafted change as a pull request; follow its status |
+| `recent-activity` | For a data architect: what happened on the pull requests lately |
+| `da-decision` | For a data architect: record a decision on a pull request |
+
+## Seeing and editing the models as a diagram
+
+- **ERD viewer** (read-only): `python -m tools.erd_html` writes one interactive HTML
+  page, either of the models as they are or as a preview of a pull request with the
+  change drawn on it. See `docs/erd-viewer.md`.
+- **ERD editor** (local): `python -m tools.erd_editor --model <name>` starts a local
+  editor with a form and YAML panel on the left and a live diagram on the right. It
+  saves model files and never runs git writes; the assistant opens the pull request.
+  Optional. See `docs/erd-editor.md`.
 
 ## Recording a decision
 
@@ -34,27 +70,17 @@ explained opens an issue. To see what the log says about the AI review:
 
     git fetch origin && python -m tools.metrics
 
-## What is here
+## What is where
 
 | Path | Content |
 |---|---|
-| `tests/fixtures/models/` | A sample copy of the models, for tests only. The real ones are in the models repository |
-| `standards/RULES.md` | The 15 modeling standards (source: `rules.yaml`). Only violations a change introduces are reported |
-| `tools/impact.py` | Posts an impact report on each pull request: what is downstream of the change, with a diagram |
-| `authoring/` | Guidance for the AI modeling assistant: draft, preview impact, review, open the pull request |
-| `platforms/<id>/schema.json`, `schema/manifest.schema.json` | The structure every table file on that platform, and every `model.yaml`, must pass |
-| `tools/decisions.py`, `tools/metrics.py` | The `/decision` comment, the decision log and the numbers from it |
-| `lineage/lineage.json` | View dependencies (real) plus ETL and report links (synthetic, flagged) |
-| `tools/extract/` | `python -m tools.extract` regenerates the files from SQL Server |
+| `tools/` | The checks (`validate`, `standards`), `review` (AI review), `impact`, `routing`, `decisions`, `metrics`, `pin_review`, `activity`, `session_status`, `preview`, the ERD tools (`erd_*`) and `extract` |
+| `standards/` | `rules.yaml` defines the 15 modeling standards; `RULES.md` is generated from it; `exceptions.yaml` lists approved exceptions |
+| `platforms/<id>/` | `platform.yaml`, `schema.json` (what a model file may contain) and `guidance.md`. Adding one: `docs/adding-a-platform.md` |
+| `schema/`, `lineage/`, `config/people.yaml` | The `model.yaml` manifest schema, view dependencies and links, and who is a data architect |
+| `authoring/` | What the assistant gets in the models repository: `CLAUDE.md`, `skills/`, the pull request template |
+| `tests/` | Tests. `tests/fixtures/models/` is a sample copy of the models, for tests only |
+| `docs/` | Design, release steps, ERD viewer and editor, demo setup and test results |
 
-## Known gaps in the content
-
-- **Classification** is `unclassified` everywhere; the PII tags are not loaded yet.
-- **Logical names** are generated from physical names, apart from a few demo objects.
-- **Descriptions** come from the database. The warehouse has none.
-- **Owners** and the service name `local-sqlserver` are placeholders.
-
-| Team | Role |
-|---|---|
-| `data-architects` | Owns everything, approves changes |
-| `project-teams` | Drafts changes through pull requests |
+Models live in the models repository as `models/<platform>/<model>/<file>.yaml` with a
+`model.yaml` per model. `python -m tools.extract` regenerates them from SQL Server.
