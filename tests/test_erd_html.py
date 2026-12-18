@@ -84,6 +84,13 @@ def test_inlined_assets_cannot_close_or_open_elements():
             assert needle not in text, (name, needle)
 
 
+def test_canvas_text_cannot_be_selected():
+    # Clicking or dragging on the canvas must not paint the browser's blue text selection on tables.
+    rule = re.search(r"\.canvas\s*\{([^}]*)\}", asset("erd.css")).group(1)
+    assert re.search(r"(?<!-)user-select\s*:\s*none", rule)
+    assert re.search(r"-webkit-user-select\s*:\s*none", rule)
+
+
 SINKS = [r"innerHTML", r"outerHTML", r"insertAdjacentHTML", r"document\s*\.\s*write", r"\beval\s*\(",
          r"new\s+Function", r"\bFunction\s*\(", r"set(Timeout|Interval)\s*\(\s*[\"'`]",
          r"setAttribute(NS)?\s*\(\s*[\"']\s*(href|src|style|on\w*)\s*[\"']",
