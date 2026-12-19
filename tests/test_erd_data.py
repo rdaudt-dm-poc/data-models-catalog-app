@@ -396,3 +396,106 @@ def test_missing_lineage_adds_a_note_and_no_impact():
 
     assert node(d, KEY, "aw.order")["impact"] == []
     assert d["notes"] == ["Impact omitted: lineage is not available."]
+
+
+# --- merge_since ---
+
+def _since_pair(base, since, head, **kw):
+    from tools.erd_data import merge_since
+    return (merge_since(build_diagram(base, head, **kw), build_diagram(since, head, **kw)),
+            build_diagram(base, head, **kw), build_diagram(since, head, **kw))
+
+
+def _add_col(t, name):
+    t["attributes"].append(column(name, f"{t['id']}.{name.lower()}"))
+    return t
+
+
+def test_since_marks_an_added_column_and_leaves_others_unmarked():
+    base = files(table("Order", columns=("ID",)), table("Other"))
+    head = files(_add_col(table("Order", columns=("ID",)), "Note"), table("Other"))
+
+    merged, _, _ = _since_pair(base, base, head, scope=WHOLE)
+
+    order = node(merged, KEY, "aw.order")
+    assert order["since"] == "changed"
+    cols = {c["name"]: c.get("since") for c in order["columns"]}
+    assert cols == {"ID": None, "Note": "added"}
+    assert "since" not in node(merged, KEY, "aw.other")
+    assert merged["models"][0]["since"] == {"nodes": ["aw.order"], "count": 2}
+
+
+def test_a_table_added_then_deleted_since_is_a_ghost():
+    base = files(table("Keep"))
+    since = files(table("Keep"), table("Temp"))
+    head = files(table("Keep"))
+
+    merged, diagram, _ = _since_pair(base, since, head, scope=WHOLE)
+
+    ghost = node(merged, KEY, "aw.temp")
+    assert ghost["status"] == "removed" and ghost["since"] == "removed"
+    assert ghost["marks"] == [] and ghost["impact"] == []
+    assert all(c["status"] == "removed" for c in ghost["columns"])
+    assert "aw.temp" not in [n["id"] for n in diagram["models"][0]["nodes"]]
+    assert "aw.temp" not in merged["models"][0]["changed"]
+    assert "aw.temp" in merged["models"][0]["since"]["nodes"]
+
+
+def test_a_column_removed_since_is_a_ghost_column():
+    base = files(table("Order", columns=("ID",)))
+    since = files(table("Order", columns=("ID", "Gone")))
+    head = files(table("Order", columns=("ID",)))
+
+    merged, _, _ = _since_pair(base, since, head, scope=WHOLE)
+
+    cols = {c["name"]: (c["status"], c.get("since")) for c in node(merged, KEY, "aw.order")["columns"]}
+    assert cols == {"ID": ("unchanged", None), "Gone": ("removed", "removed")}
+
+
+def test_merge_does_not_mutate_its_input():
+    import copy
+    from tools.erd_data import merge_since
+    base = files(table("Order", columns=("ID",)))
+    since = files(table("Order", columns=("ID", "Gone")), table("Temp"))
+    head = files(_add_col(table("Order", columns=("ID",)), "Note"))
+    diagram = build_diagram(base, head, scope=WHOLE)
+    since_diagram = build_diagram(since, head, scope=WHOLE)
+    before = copy.deepcopy((diagram, since_diagram))
+
+    merge_since(diagram, since_diagram)
+
+    assert (diagram, since_diagram) == before
+
+
+def test_identical_since_adds_no_marks():
+    base = files(table("Order", columns=("ID",)))
+    head = files(_add_col(table("Order", columns=("ID",)), "Note"))
+
+    merged, _, _ = _since_pair(base, head, head)
+
+    n = node(merged, KEY, "aw.order")
+    assert "since" not in n and all("since" not in c for c in n["columns"])
+    assert merged["models"][0]["since"] == {"nodes": [], "count": 0}
+
+
+def test_stubs_get_no_marks_and_a_model_missing_since_is_empty():
+    from tools.erd_data import merge_since
+    rel = {"id": "r1", "to": "aw.customer", "columns": {"ID": "ID"}, "cardinality": "many-to-one"}
+    base = files(table("Order"))
+    head = files(table("Order", relationships=[rel]))
+    diagram = build_diagram(base, head)
+    since_diagram = build_diagram(base, head)
+    since_diagram["models"][0]["nodes"].append(
+        {"id": "aw.zzz", "name": "aw.zzz", "schema": "", "kind": "stub", "status": "removed",
+         "columns": [], "marks": [], "impact": []})
+
+    merged = merge_since(diagram, since_diagram)
+    stub = node(merged, KEY, "aw.customer")
+    assert stub["kind"] == "stub" and "since" not in stub
+    assert "aw.zzz" not in [n["id"] for n in merged["models"][0]["nodes"]]
+    assert merged["models"][0]["edges"][0]["since"] == "added"
+
+    gone = {**since_diagram, "models": []}
+    merged = merge_since(diagram, gone)
+    assert merged["models"][0]["since"] == {"nodes": [], "count": 0}
+    assert "since" not in node(merged, KEY, "aw.order")

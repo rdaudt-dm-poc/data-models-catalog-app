@@ -5,6 +5,8 @@ matched by their stable `id`; the head side wins for content and the base side
 fills what the head lacks, so removed items stay as ghosts (status "removed").
 """
 
+import copy
+
 from tools.diff_classify import BREAKING, classify
 from tools.impact import assess
 from tools.erd_scope import Scope, ScopeEmpty, check_depth, check_size, describe, expand, matches_model, resolve
@@ -199,3 +201,54 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
     check_size(sum(len(ids) for ids, _ in picked), scope, ask=not pr_mode)
     kept = [_prune(m, ids, scope) for m, (ids, _) in zip(models, picked) if ids]
     return {"version": VERSION, "title": title, "notes": notes, "models": kept}
+
+
+def merge_since(diagram: dict, since_diagram: dict) -> dict:
+    """Mark what changed since a session. Both are build_diagram results; neither is mutated."""
+    since_models = {m["key"]: m for m in since_diagram["models"]}
+    models = []
+    for model in diagram["models"]:
+        model = copy.deepcopy(model)
+        models.append(model)
+        theirs = since_models.get(model["key"])
+        if theirs is None:
+            model["since"] = {"nodes": [], "count": 0}
+            continue
+        since_nodes = {n["id"]: n for n in theirs["nodes"] if n["kind"] != "stub"}
+        since_edges = {e["id"]: e for e in theirs["edges"]}
+        marked, count = [], 0
+        for n in model["nodes"]:
+            old = since_nodes.get(n["id"])
+            if n["kind"] == "stub" or old is None:
+                continue
+            if old["status"] != "unchanged":
+                n["since"] = old["status"]
+                marked.append(n["id"])
+                count += 1
+            old_cols = {c["id"]: c for c in old["columns"]}
+            have = {c["id"] for c in n["columns"]}
+            for c in n["columns"]:
+                state = (old_cols.get(c["id"]) or {}).get("status", "unchanged")
+                if state != "unchanged":
+                    c["since"] = state
+                    count += 1
+            for ident, c in old_cols.items():
+                if ident not in have and c["status"] == "removed":
+                    n["columns"].append({**copy.deepcopy(c), "status": "removed", "since": "removed"})
+                    count += 1
+        for e in model["edges"]:
+            old = since_edges.get(e["id"])
+            if old is not None and old["status"] != "unchanged":
+                e["since"] = old["status"]
+                count += 1
+        present = {n["id"] for n in model["nodes"]}
+        for ident, old in since_nodes.items():
+            if ident not in present and old["status"] == "removed":
+                ghost = copy.deepcopy(old)
+                ghost.update(status="removed", since="removed", marks=[], impact=[])
+                ghost["columns"] = [{**c, "status": "removed"} for c in ghost["columns"]]
+                model["nodes"].append(ghost)
+                marked.append(ident)
+                count += 1
+        model["since"] = {"nodes": marked, "count": count}
+    return {**diagram, "models": models}
