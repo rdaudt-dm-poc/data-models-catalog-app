@@ -48,6 +48,12 @@ the script's commands.
 
 The repositories are public, so cloning does not ask you to sign in.
 
+Give each clone its own email, so the co-design marks can tell the two people
+apart (the global email above is shared by both clones otherwise):
+
+    git -C D:\projects\dmc-da config user.email <the DA's email>
+    git -C D:\projects\dmc-team config user.email <the project team member's email>
+
 Only someone who maintains the app needs a clone of the app repository, and not
 for the demo:
 

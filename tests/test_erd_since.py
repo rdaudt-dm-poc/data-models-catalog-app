@@ -78,3 +78,20 @@ def test_fork_point_comes_from_base_ref(repo, no_global_config):
 
 def test_not_a_repo_is_none(tmp_path):
     assert find_since(tmp_path) == (None, "")
+
+
+def test_since_matches_the_whole_address_and_returns_the_newest_own_commit(repo, no_global_config):
+    git(repo, "config", "user.email", "me@example.com")
+    git(repo, "switch", "-q", "-c", "model/x")
+    commit_by(repo, "me@example.com", "a")
+    b = commit_by(repo, "me@example.com", "b")
+    commit_by(repo, "some@example.com", "c")
+    assert find_since(repo) == (b, "")
+
+
+def test_since_does_not_match_a_longer_address(repo, no_global_config):
+    git(repo, "config", "user.email", "me@example.com")
+    git(repo, "switch", "-q", "-c", "model/x")
+    commit_by(repo, "me@example.com.au", "a")
+    sha, note = find_since(repo)
+    assert sha is None and "no commit of yours" in note

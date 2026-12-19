@@ -73,23 +73,37 @@ Do this when the person says they are done, or asks to save. Go in this order.
 2. **Check the diagram.** Run `.venv/Scripts/python -m tools.preview` (on macOS
    and Linux `.venv/bin/python`). If it reports that a model file is invalid,
    stop, explain it in plain words and offer to fix it first.
-3. **Tell them what changed.** List the changes since the last save in plain
-   words. For each removal, and each rejection (a change someone else proposed
-   that the person undid), ask for a short reason.
-4. **Save it on this computer first.** Stage only files under `models/`
+3. **Stop the editor.** Ask the person to stop editing, then stop the editor by
+   its own process id, as step 6 of `erd-editor` describes, so no edit lands
+   after the save.
+4. **Tell them what changed.** "This session's changes" are `git diff HEAD -- models/`
+   plus the untracked files from `git status --short models/`. List them in plain
+   words. Do not credit the other person's pushed changes to this session. For
+   each removal, and each rejection, ask for a short reason. A rejection is a
+   change in that diff that undoes part of the proposal's change against `main`
+   (`gh pr diff <number>`).
+5. **See what would be committed.** Show `git status --short models/`. If there is
+   nothing to commit under `models/`, say there is nothing to save and stop: no
+   empty commit, no push, no comment. If other tracked files have uncommitted
+   changes, the rebase will refuse: stop, keep everything, say why in plain words,
+   and do not stash, autostash or reset unless the person asks.
+6. **Save it on this computer first.** Stage only files under `models/`
    explicitly (`git add models/`), leaving any other change untouched, and commit
    them with a message whose last line is `Co-design: <YYYY-MM-DD>`. This commit
    is local and can be undone; nothing is published yet.
-5. **See whether others saved meanwhile.** Run `git fetch origin`. If the
+7. **See whether others saved meanwhile.** Run `git fetch origin`. If the
    proposal's branch moved, run `git rebase origin/<branch>` and nothing else. If
    it conflicts, run `git rebase --abort` (it restores the local commit exactly),
    keep the work, say in plain words why it could not be combined, and stop.
    Never force push.
-6. **Confirm.** Ask for explicit confirmation to publish the save, then recheck
-   identity.
-7. **Publish.** Run `git push origin <branch>` (no force). Then post ONE pull
+8. **Confirm.** Tell the person that each save push reruns the checks and the AI
+   review, and that failures count toward the three failed reviews that add the
+   `needs-da-help` label. Ask for explicit confirmation to publish the save, then
+   recheck identity.
+9. **Publish.** Run `git push origin <branch>` (no force). Then post ONE pull
    request comment with `gh pr comment`, with the headings `Kept`, `Rejected` and
    `Added`, and the reasons under them.
-8. **Report.** Say in plain words what was saved and where. Never mark the pull
-   request ready, approve or merge it. If the push or the comment fails, say so
-   and keep the work; nothing is lost.
+10. **Report.** Say in plain words what was saved and where. Offer to restart the
+    editor so the marks compare with the new save. Never mark the pull
+    request ready, approve or merge it. If the push or the comment fails, say so
+    and keep the work; nothing is lost.

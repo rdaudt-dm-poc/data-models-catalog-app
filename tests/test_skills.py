@@ -132,3 +132,17 @@ def test_co_design_open_flow_and_rules_are_pinned():
                    "stop if identity is uncertain or mismatched",
                    "Earlier saves to this pull request are already visible to everyone"]:
         assert needed in text, needed
+
+
+def test_co_design_save_flow_edge_cases_are_pinned():
+    text = " ".join(read(SKILLS / "co-design" / "SKILL.md").split())
+    section = text[text.index("## Save the session"):]
+    for needed in ["stop the editor by its own process id", "git diff HEAD -- models/",
+                   "git status --short models/", "gh pr diff <number>",
+                   "Do not credit the other person's pushed changes",
+                   "nothing to save and stop", "no empty commit",
+                   "do not stash, autostash or reset", "needs-da-help",
+                   "Offer to restart the editor"]:
+        assert needed in section, needed
+    assert section.index("stop the editor") < section.index("git add models/")
+    assert section.index("Offer to restart") > section.index("gh pr comment")

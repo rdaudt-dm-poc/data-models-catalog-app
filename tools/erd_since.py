@@ -6,7 +6,11 @@ from pathlib import Path
 
 
 def _git(root: Path, *args: str) -> str | None:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    try:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True,
+                              encoding="utf-8", errors="replace")
+    except OSError:
+        return None
     return done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
 
 
@@ -34,8 +38,8 @@ def find_since(root: Path, base_ref: str | None = None, explicit: str | None = N
     email = _git(root, "config", "user.email")
     if not email:
         return None, "git user.email is not set, so your own commits cannot be found."
-    found = _git(root, "log", "--format=%H", f"--author={email}", "--fixed-strings",
-                 "--regexp-ignore-case", f"{fork}..HEAD")
+    found = _git(root, "log", "--format=%H", f"--author=<{email}>", "--fixed-strings",
+                 "--regexp-ignore-case", "--topo-order", f"{fork}..HEAD")
     if not found:
         return None, "no commit of yours on this branch yet."
     return found.splitlines()[0], ""

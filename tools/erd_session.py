@@ -268,8 +268,8 @@ class Session:
             since = build_diagram(self._since, files, lineage=None, title=title, scope=scope)
             return merge_since(diagram, since)
         except Exception as error:  # the marks are extra: the diagram stands without them
-            self._note(f"Changes since your last save could not be marked: {str(error)[:120] or type(error).__name__}.")
-            return diagram
+            note = f"Changes since your last save could not be marked: {str(error)[:120] or type(error).__name__}."
+            return {**diagram, "notes": [*(diagram.get("notes") or []), note]}
 
     def diagram(self) -> dict:
         """The diagram of the scope, with the session's own notes (base, layout) after the diagram's."""

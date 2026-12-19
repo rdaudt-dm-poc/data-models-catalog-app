@@ -62,6 +62,13 @@ Limits:
   not drawn as ghosts.
 - An unknown `--since` ref stops the editor with exit code 2.
 - The marks come from commits, never from anything the editor remembers.
+- Each person needs their own `user.email` (set it per clone). Commits made in the GitHub
+  web UI use a noreply email and are not counted as yours.
+- In a shallow clone, or with no `origin/main` or `main`, there are no marks and no note.
+- Marks refresh only after the editor is restarted; after a save the assistant offers to
+  restart it.
+- The Save box lists the files that differ since the other save, not exactly what will be
+  committed.
 
 ## What saving does, and why it is safe
 
@@ -74,6 +81,10 @@ identity rules of `open-model-pr`.
 3. It shows you the summary and waits for your explicit confirmation.
 4. It pushes to the pull request branch and posts one comment with Kept / Rejected /
    Added and the reasons.
+
+Each save push reruns the checks and the AI review, and failures count toward the three
+failed reviews that add the `needs-da-help` label. If there is nothing to commit under
+`models/`, the assistant says so and stops.
 
 Safety: nothing is published before the confirmation. There is no force push, ever. If
 the rebase has a conflict, it is aborted and your work is kept. The assistant never
@@ -115,5 +126,12 @@ Not verified:
 - `since` was checked with two authors in one scratch repo, not with a real second
   clone, a rebased branch, or a branch whose fork point moved.
 - Larger models (marks and ghosts on the whole 91-table scope) were not timed.
-- Open small gaps are listed in `docs/superpowers/ERD-EDITOR-WHATS-NEXT.md` under
-  "Parked improvements (co-design)".
+
+Parked improvements (co-design):
+
+- Stage 3 of the design, the guarded save button, if pasting the line proves clumsy.
+- `erd_since`: guard an explicit ref that starts with `-` (`--end-of-options`).
+- `merge_since` shares the `notes` list with its input.
+- No edge-marker viewer test.
+- The SINCE whitelist is duplicated in `erd.js` and `editor.js`.
+- No test for `since_files` undefined, or for a list refresh while the save box is open.

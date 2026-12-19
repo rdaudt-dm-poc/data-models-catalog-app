@@ -709,6 +709,9 @@ def test_a_scope_that_matches_nothing_at_the_since_commit_still_loads(repo, monk
     assert any(n.startswith("Changes since your last save could not be marked: ") and n.endswith(".")
                for n in d["notes"])
     assert len([n for n in s.diagram()["notes"] if n.startswith("Changes since")]) == 1
+    monkeypatch.setattr(erd_session, "build_diagram", real)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget*"], "depth": 0})
+    assert not [n for n in s.diagram()["notes"] if n.startswith("Changes since")]
 
 
 def test_invalid_yaml_at_the_since_commit_is_a_note_not_an_error(repo, monkeypatch, tmp_path):
