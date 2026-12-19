@@ -58,3 +58,7 @@
 .field.conflict input, .field.conflict select, .yaml-wrap.conflict textarea, .pairs-wrap.conflict select { border-color: #9a6700; background: #fff6df; }
 .msgs .msg { color: #b42318; }
 .msgs .msg::before { content: "\26a0  "; }
+
+.since-section { margin: 0.5rem 0; padding: 0.3rem 0.5rem; border: 1px dotted #0b5cad; border-radius: 4px; }
+.since-section h3 { margin: 0 0 0.2rem; font-size: 0.9rem; }
+.since-list { margin: 0; padding-left: 1rem; list-style: none; overflow-wrap: anywhere; }

@@ -238,6 +238,12 @@
     tables.appendChild(ui.filter);
     ui.list = el("ul", "table-list");
     tables.appendChild(ui.list);
+    ui.since = el("div", "since-section");
+    ui.since.appendChild(el("h3", null, "Since your last save"));
+    ui.sinceList = el("ul", "since-list");
+    ui.since.appendChild(ui.sinceList);
+    show(ui.since, false);
+    tables.appendChild(ui.since);
     ui.stubs = el("details", "stubs");
     ui.stubsTitle = el("summary", null, "Outside the loaded scope (read only)");
     ui.stubs.appendChild(ui.stubsTitle);
@@ -456,6 +462,10 @@
     show(ui.problem, !!problem);
   }
 
+  var SINCE = { added: true, changed: true, removed: true, renamed: true };
+  function sinceOf(n) { return isObj(n) && own(SINCE, n.since) ? n.since : ""; }
+  function sinceMark(n) { return sinceOf(n) ? "\u25c6 " : ""; }
+
   function breaking(n) { return arr(n.marks).some(function (m) { return isObj(m) && m.breaking; }) ? "⚠ " : ""; }
 
   // The list keeps one row per table id across payloads (keyed like syncRows), so the button
@@ -477,7 +487,7 @@
       if (own(seen, key)) return;
       seen[key] = true;
       items.push({ id: key, node: n, removed: removed,
-                   label: breaking(n) + prefix(n.status) + name + (n.kind === "view" ? " (view)" : "") });
+                   label: sinceMark(n) + breaking(n) + prefix(n.status) + name + (n.kind === "view" ? " (view)" : "") });
     });
     syncRows(ui.list, ui.listRows, items, function (key) {
       var li = el("li"), id = key.slice(key.indexOf("\n") + 1), item = null;
@@ -492,8 +502,23 @@
       if (row.item.textContent !== text) row.item.textContent = text;
       if (!x.removed) row.item.setAttribute("class", S.open && S.open.id === x.node.id ? "table-item open" : "table-item");
     });
+    renderSince();
     ui.stubsTitle.textContent = "Outside the loaded scope (read only): " + stubs;
     show(ui.stubs, stubs > 0);
+  }
+
+  // The tables marked since the person's last save, one line each; hidden without any.
+  function renderSince() {
+    clear(ui.sinceList);
+    var m = S.model, count = m && isObj(m.since) ? m.since.count : 0, n = 0;
+    if (count > 0) {
+      arr(m.nodes).forEach(function (t) {
+        if (!sinceOf(t) || t.kind === "stub") return;
+        n++;
+        ui.sinceList.appendChild(el("li", null, sinceMark(t) + str(t.name) + " (" + sinceOf(t) + ")"));
+      });
+    }
+    show(ui.since, n > 0);
   }
 
   // ---- layout -----------------------------------------------------------------------------

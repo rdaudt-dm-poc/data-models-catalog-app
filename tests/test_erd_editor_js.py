@@ -969,3 +969,48 @@ def test_a_new_payload_keeps_the_focused_table_list_button():
     """)
     assert out["diagrams"] == 2
     assert out["same"] and out["focused"] and out["attached"]
+
+
+def _since_payload(js_nodes: str, count: int = 1) -> str:
+    return f"""
+    scoped();
+    respond('GET /api/diagram', () => {{ const p = payload({{ nodes: {js_nodes} }});
+      p.diagram.models[0].since = {{ nodes: ['t1'], count: {count} }}; return [200, p]; }});
+    """
+
+
+def test_a_since_mark_is_drawn_and_listed():
+    out = run(_since_payload("""[tnode('t1', 'HR.T1', [col('t1.c1', 'c1')], { since: 'changed' }),
+                                  tnode('t2', 'HR.T2', [col('t2.id', 'id')])]""") + """
+    const { panel } = await boot();
+    const sec = find(panel, e => (e.attrs.class || '') === 'since-section')[0];
+    const lines = find(sec, e => e.tag === 'li').map(e => e.textContent);
+    console.log(JSON.stringify({ title: find(sec, e => e.tag === 'h3').map(e => e.textContent), lines, hidden: sec.hidden,
+      row: listItem(panel, 'HR.T1').textContent, other: listItem(panel, 'HR.T2').textContent }));
+    """)
+    assert out["title"] == ["Since your last save"]
+    assert out["lines"] == ["◆ HR.T1 (changed)"]
+    assert not out["hidden"]
+    assert out["row"].startswith("◆ ") and "◆" not in out["other"]
+
+
+def test_no_since_section_without_since_marks():
+    out = run(_since_payload("""[tnode('t1', 'HR.T1', [col('t1.c1', 'c1')], { since: 'changed' })]""", 0) + """
+    const { panel } = await boot();
+    const sec = find(panel, e => (e.attrs.class || '') === 'since-section')[0];
+    respond('GET /api/diagram', () => [200, payload()]);
+    console.log(JSON.stringify({ hidden: sec.hidden, lines: find(sec, e => e.tag === 'li').length }));
+    """)
+    assert out["hidden"] is True and out["lines"] == 0
+
+
+def test_a_hostile_table_name_in_the_since_list_is_text():
+    out = run(_since_payload("""[tnode('t1', '<img src=x onerror=alert(1)>', [col('t1.c1', 'c1')], { since: 'added' })]""") + """
+    const { panel, created } = await boot();
+    const sec = find(panel, e => (e.attrs.class || '') === 'since-section')[0];
+    console.log(JSON.stringify({ lines: find(sec, e => e.tag === 'li').map(e => e.textContent),
+      tags: created.map(e => e.tag), attrs: [].concat(...created.map(e => Object.values(e.attrs))) }));
+    """)
+    assert out["lines"] == ["◆ <img src=x onerror=alert(1)> (added)"]
+    assert "img" not in out["tags"]
+    assert not any("<" in a for a in out["attrs"])

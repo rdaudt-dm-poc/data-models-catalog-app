@@ -50,3 +50,7 @@ body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; background
 .legend-item.s-added { color: #1a7f37; }
 .legend-item.s-changed { color: #9a6700; }
 .legend-item.s-removed { color: #b42318; }
+/* Since your last save: a diamond in the text, plus a dotted underline (never colour alone). */
+.node .title.since, .col.since, .edge.since .elabel { text-decoration: underline dotted #0b5cad; text-underline-offset: 3px; }
+.col.since.s-removed { text-decoration: line-through underline dotted #0b5cad; }
+.side-row.since { color: #0b5cad; font-weight: 600; }

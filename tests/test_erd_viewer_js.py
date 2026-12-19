@@ -172,3 +172,20 @@ def test_clearing_user_positions_reaches_on_move_on_every_path():
     # The "Show" filter and a search that widens it keep user places (nothing to report);
     # a new layout and a model switch clear them and say so.
     assert out == {"scope": [], "layout": [0], "goto": [], "model": [0]}
+
+
+def test_a_since_mark_is_drawn_on_the_node_label_and_the_column_row():
+    out = run("""
+    const n = node('a');
+    n.since = 'changed'; n.columns[0].since = 'added';
+    const plain = node('b'); plain.since = 'bogus';
+    V.setDiagram({ title: 't', notes: [], models: [model([], { nodes: [n, plain], index: [{ id: 'a', name: 'a' }, { id: 'b', name: 'b' }] })] });
+    const texts = g => find(g, e => e.tag === 'text').map(e => e.textContent);
+    drawn()[0].fire('pointerdown', { clientX: 5, clientY: 5, pointerId: 1 }); svg().fire('pointerup', {});
+    console.log(JSON.stringify({ a: texts(drawn()[0]), b: texts(drawn()[1]),
+      side: find(root, e => /side/.test(e.attrs.class || '')).map(e => e.textContent).join('|') }));
+    """)
+    assert out["a"][0] == "◆ a"
+    assert out["a"][1].startswith("◆ ") and out["a"][1].endswith("c  int")
+    assert not any("◆" in t for t in out["b"])
+    assert "since your last save: changed" in out["side"]
