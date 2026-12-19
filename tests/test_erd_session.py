@@ -668,6 +668,21 @@ def test_diagram_without_a_since_side_has_no_since_keys(repo):
     assert "since" not in json.dumps(d) and d["notes"] == [] and s.since_files() == []
 
 
+def test_the_diagram_shows_why_there_is_no_since_side_without_touching_session_notes(repo, monkeypatch, tmp_path):
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    git(repo, "config", "user.email", ME)
+    git(repo, "checkout", "-q", "-b", "model/y")
+    Session(repo).edit(add(BUILD_ID, "Their Column"))
+    _commit_as(repo, OTHER, "theirs")
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    assert "no commit of yours on this branch yet." in s.diagram()["notes"]
+    assert s.diagram()["notes"].count("no commit of yours on this branch yet.") == 1
+    assert s.notes == []
+
+
 def test_since_files_lists_the_paths_changed_since(repo, monkeypatch, tmp_path):
     since_repo(repo, monkeypatch, tmp_path)
     s = Session(repo)

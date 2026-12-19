@@ -83,6 +83,12 @@ def test_over_limit_scope_without_allow_large_exits_2(repo, monkeypatch, capsys)
     assert capsys.readouterr().err.startswith("erd_editor: ")
 
 
+def test_unknown_since_ref_exits_2_with_the_message(repo, monkeypatch, capsys):
+    monkeypatch.setenv("DMC_MODELS_ROOT", str(repo))
+    assert erd_editor.main(["--since", "no-such-ref", "--no-browser"]) == 2
+    assert capsys.readouterr().err.strip().endswith("erd_editor: unknown ref: no-such-ref")
+
+
 def test_missing_models_folder_exits_2(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path / "absent"))
     assert erd_editor.main(["--no-browser"]) == 2

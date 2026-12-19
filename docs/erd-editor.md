@@ -38,6 +38,7 @@ listening, and opens your browser unless you pass `--no-browser`. Everything els
 | `--depth N` | Hops of neighbours around the selection, 0 to 3, default 1. Needs `--model` |
 | `--allow-large` | Accept more than 150 loaded tables. Needs `--model` |
 | `--base REF` | What changes are marked against. Default: the fork point from `origin/main`, else from `main` |
+| `--since REF` | A commit or ref: changes since it are marked ◆. Default: your own newest commit on the branch |
 | `--port N` | Port, 0 to 65535. Default 0: any free port |
 | `--no-browser` | Do not open the browser |
 

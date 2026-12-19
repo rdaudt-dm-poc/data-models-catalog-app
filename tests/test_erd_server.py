@@ -111,6 +111,13 @@ def test_scope_then_diagram_has_nodes(live):
     assert status == 200 and data["diagram"]["models"][0]["nodes"] and data["changed_files"] == []
 
 
+def test_payload_has_since_files(live):
+    client, _ = live
+    client.json("POST", "/api/scope", WHOLE)
+    status, data = client.json("GET", "/api/diagram")
+    assert status == 200 and isinstance(data["since_files"], list) and data["since_files"] == []
+
+
 def test_diagram_carries_the_detail_limit(live):
     client, _ = live
     _, scoped = client.json("POST", "/api/scope", WHOLE)

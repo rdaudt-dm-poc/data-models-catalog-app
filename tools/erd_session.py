@@ -275,7 +275,8 @@ class Session:
         """The diagram of the scope, with the session's own notes (base, layout) after the diagram's."""
         diagram = self._diagram()
         with self._lock:
-            extra = [n for n in self.notes if n not in (diagram.get("notes") or [])]
+            extra = [n for n in [*self.notes, self.since_note]
+                     if n and n not in (diagram.get("notes") or [])]
         return {**diagram, "notes": [*(diagram.get("notes") or []), *extra]} if extra else diagram
 
     def _diagram(self) -> dict:
