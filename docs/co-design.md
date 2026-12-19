@@ -39,19 +39,24 @@ the pull request branch. Design: `docs/superpowers/specs/2026-12-18-erd-co-desig
 ## What the diamond means
 
 A `◆` (with a dotted underline on names, so colour is not the only sign) marks a table,
-column or relationship that changed **since your own last commit on the branch**. The
+column or relationship that differs from **your own last commit on the branch**: what
+others pushed since, and your own edits in this session that you have not saved yet. The
 panel has a section `Since your last save` listing them. It is separate from the marks
 against `main` (`+ ~ -` and a warning sign), which stay as they are.
 
 How "since" is found (`tools/erd_since.py`): the newest commit after the fork point from
 `origin/main` (else `main`) whose author is `git config user.email`. What other people
-did after that commit is what you see. `--since REF` replaces it with any commit or ref.
+did after that commit is what you see, together with your own unsaved edits.
+`--since REF` replaces it with any commit or ref.
 
 Limits:
 
 - It is your own newest commit on the branch after the fork point. If git has no
   `user.email`, or you have no commit of your own on the branch, there are no marks and a
-  note says why.
+  note says why. If the branch has no commits after the fork point (for example you are
+  on `main`), there are no marks and no note.
+- The comparison is with the working files, so your own unsaved edits get a `◆` too, until
+  you save. A `◆` does not by itself mean someone else made the change.
 - A table, column or relationship removed since then is drawn as a ghost marked as
   removed since, so a rejection stays visible. Relationships (edges) removed since are
   not drawn as ghosts.

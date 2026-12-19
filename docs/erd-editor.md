@@ -45,8 +45,9 @@ listening, and opens your browser unless you pass `--no-browser`. Everything els
 With `--model` and no `--table` or `--area`, the whole model is loaded.
 
 Exit codes: 0 after Ctrl+C. 2 for a scope problem, a missing `models` folder, no models,
-a port out of range or in use, a `--since` ref that does not exist, or a bad flag combination; the reason is on stderr,
-prefixed `erd_editor:` (a bad flag gets the usage text).
+a port out of range or in use, a `--since` ref that does not exist, or a bad flag
+combination; the reason is on stderr, prefixed `erd_editor:` (a bad flag gets the usage
+text).
 
 ### Limits
 
@@ -102,7 +103,8 @@ filter always starts at "All loaded".
 - Deleting something that is still referenced (a table that another table has a
   relationship or dependency to) is refused; remove the reference first.
 - `◆` marks (and a dotted underline on the name) on tables, columns and relationships that
-  changed since your own newest commit on the branch, and a section `Since your last save`
+  differ from your own newest commit on the branch (what others pushed since, and your own
+  unsaved edits), and a section `Since your last save`
   that lists them; things removed since are drawn as ghosts, except relationships. With no
   `user.email` or no commit of your own there are none, and a note says why. See `docs/co-design.md`.
 - Two hand-off boxes (see below): `Open a draft pull request...` and `Save this session`

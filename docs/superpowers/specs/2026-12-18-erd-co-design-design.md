@@ -117,8 +117,8 @@ For where the "since" comparison comes from:
 ### 2. What the person sees
 
 - The existing marks (`+ ~ - ⚠` against `main`) stay. A second, visibly different
-  mark says "changed since last session" on the boxes and in the table list.
-- A panel section "Since last session" lists those changes, so the meeting can start
+  mark says "changed since your last save" on the boxes and in the table list.
+- A panel section "Since your last save" lists those changes, so the meeting can start
   from "here is what moved since we last met".
 - Rejecting something the proposal adds is done with the delete controls that exist.
   A changed value is edited back by hand; the form shows the `main` value next to it
@@ -130,7 +130,7 @@ For where the "since" comparison comes from:
   the pull request branch, using the models workflow."
 - The `co-design` skill handles it: verify identity and role, run `tools.preview`,
   fetch the branch and stop if it moved in a way that cannot be combined without
-  conflict (no force push), list the changes since last session, and ask the person
+  conflict (no force push), list the changes since your last save, and ask the person
   for a short reason on each removal or rejection and for explicit confirmation.
 - Then it commits only `models/` files with the `Co-design:` trailer, pushes to the PR
   branch, and posts one PR comment: kept, rejected, added, and the reasons.

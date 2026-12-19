@@ -55,10 +55,11 @@ not "branch" or "YAML".
    by its own process id. Do not do those differently here. Earlier saves to this pull request are
    already visible to everyone; edits not yet saved are not.
 
-   Explain the marks in plain words. A `◆` means "changed by someone else since
-   you last saved". The editor compares with the person's own last save on this
-   proposal. If there are no marks, nothing changed since their last save, or
-   this is their first time on it.
+   Explain the marks in plain words. A `◆` means "changed since you last saved,
+   by someone else or by you in this session". The editor compares with the
+   person's own last save on this proposal, so their own edits not yet saved
+   are marked too. If there are no marks, nothing changed since their last save,
+   or this is their first time on it.
 7. **While they work,** as step 4 of `erd-editor`: answer questions about the
    model, and edit the files as `model-change` describes if they ask you to.
 
