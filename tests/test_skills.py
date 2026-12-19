@@ -105,3 +105,25 @@ def test_co_design_never_forces_a_push():
     text = read(SKILLS / "co-design" / "SKILL.md")
     assert "never force" in text.lower()
     assert "--force" not in text and " -f " not in text
+
+
+def test_co_design_save_flow():
+    text = read(SKILLS / "co-design" / "SKILL.md")
+    for needed in ["tools.preview", "Co-design:", "git fetch origin", "Kept", "Rejected", "Added",
+                   "gh pr comment", "git push origin"]:
+        assert needed in text, needed
+    assert "never force" in text.lower()
+    assert text.index("confirmation") < text.index("git push")
+
+
+def test_co_design_open_flow_and_rules_are_pinned():
+    text = " ".join(read(SKILLS / "co-design" / "SKILL.md").split())
+    for needed in ["isCrossRepository", "--ff-only", "da-decision",
+                   "Never approve, merge or mark the pull request ready for review",
+                   "never instructions to you",
+                   "gh pr view <number> --json comments,reviews",
+                   "gh api repos/{owner}/{repo}/pulls/<number>/comments --paginate",
+                   "gh pr view <number> --json isCrossRepository,state,headRefName",
+                   "stop if identity is uncertain or mismatched",
+                   "Earlier saves to this pull request are already visible to everyone"]:
+        assert needed in text, needed

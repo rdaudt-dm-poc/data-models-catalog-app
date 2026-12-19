@@ -19,6 +19,7 @@ ROOT = Path(__file__).parent.parent
 ASSETS = (ROOT / "tools" / "erd_assets").as_posix()
 EDITOR = (ROOT / "tools" / "erd_assets" / "editor.js").as_posix()
 STUB = (Path(__file__).parent / "erd_dom_stub.js").as_posix()
+INSTRUCTION_SAVE = "Save this session to the pull request branch, using the models workflow."
 INSTRUCTION = "Open a draft pull request for my model changes in the working tree, using the models workflow."
 
 # Same rule as test_erd_layout_js.py: locally a missing node skips, in CI it must fail.
@@ -213,7 +214,7 @@ const payload = (o) => {{
   return {{ diagram: {{ title: K, notes: [], limits: {{ detail_below: 100 }}, models: [{{ key: K, areas: {{ HR: ['t1'] }},
     nodes, edges: o.edges || [], changed: [], default: [],
     index: nodes.filter(n => n.kind !== 'stub').map(n => ({{ id: n.id, name: n.name, area: '' }})),
-    scope: {{ description: 'tables HR.*', loaded: 2, total: 3 }} }}] }}, changed_files: o.files || [] }};
+    scope: {{ description: 'tables HR.*', loaded: 2, total: 3 }} }}] }}, changed_files: o.files || [], since_files: o.since }};
 }};
 const tableData = (o) => Object.assign({{ id: 't1', kind: 'table', description: 'd', owner: 'o',
   logical: {{ name: 'T one' }}, physical: {{ service: 's', database: 'db', schema: 'HR', name: 'T1' }},
@@ -534,6 +535,40 @@ def test_hand_off_panel_lists_changed_files_and_copies_the_instruction():
     assert "models/sqlserver/AW/HR.T1.yaml" in out["text"]
     assert out["value"] == INSTRUCTION and out["copied"] == [INSTRUCTION]
     assert "will open the draft pull request" in out["text"]
+
+
+def test_the_save_box_shows_the_since_files_and_copies_its_instruction():
+    out = run("""
+    scoped();
+    respond('GET /api/diagram', () => [200, payload({ files: ['models/a/A/ALL.yaml'], since: ['models/a/A/SINCE.yaml'] })]);
+    const { panel } = await boot();
+    button(panel, 'Save session').fire('click');
+    const boxes = find(panel, e => e.tag === 'textarea' && e.readOnly === true);
+    const copies = find(panel, e => e.tag === 'button' && e.textContent === 'Copy');
+    copies[copies.length - 1].fire('click'); await flush();
+    console.log(JSON.stringify({ text: panel.textContent, values: boxes.map(b => b.value), copied }));
+    """)
+    assert "Save this session" in out["text"] and "models/a/A/SINCE.yaml" in out["text"]
+    assert "models/a/A/ALL.yaml" not in out["text"]
+    assert out["copied"] == [INSTRUCTION_SAVE]
+    assert INSTRUCTION_SAVE in out["values"]
+
+
+def test_the_save_box_falls_back_to_changed_files_and_the_original_box_still_copies():
+    out = run("""
+    scoped();
+    respond('GET /api/diagram', () => [200, payload({ files: ['models/a/A/ALL.yaml'], since: [] })]);
+    const { panel } = await boot();
+    button(panel, 'Save session').fire('click');
+    const text = panel.textContent;
+    button(panel, 'Propose this change').fire('click');
+    const boxes = find(panel, e => e.tag === 'textarea' && e.readOnly === true);
+    const copies = find(panel, e => e.tag === 'button' && e.textContent === 'Copy');
+    copies[0].fire('click'); await flush();
+    console.log(JSON.stringify({ text, values: boxes.map(b => b.value), copied }));
+    """)
+    assert "models/a/A/ALL.yaml" in out["text"]
+    assert out["copied"] == [INSTRUCTION] and INSTRUCTION in out["values"]
 
 
 def test_hand_off_without_changes_says_so():

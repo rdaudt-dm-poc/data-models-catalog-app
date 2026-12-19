@@ -12,6 +12,7 @@
   var CLASSIFICATIONS = ["public", "internal", "confidential", "pii", "unclassified"];
   var CARDINALITIES = ["one-to-one", "one-to-many", "many-to-one", "many-to-many"];
   var INSTRUCTION = "Open a draft pull request for my model changes in the working tree, using the models workflow.";
+  var INSTRUCTION_SAVE = "Save this session to the pull request branch, using the models workflow.";
   var DEBOUNCE = 400;
   var PK_HINT = "part of the key (combined with other key columns)";
   var PREFIX = { added: "+", changed: "~", renamed: "~", removed: "−" };
@@ -108,7 +109,7 @@
   }
 
   var api = { editFromField: editFromField, mergeConflicts: mergeConflicts, createEditQueue: createEditQueue,
-              CLASSIFICATIONS: CLASSIFICATIONS, CARDINALITIES: CARDINALITIES, INSTRUCTION: INSTRUCTION };
+              CLASSIFICATIONS: CLASSIFICATIONS, CARDINALITIES: CARDINALITIES, INSTRUCTION: INSTRUCTION, INSTRUCTION_SAVE: INSTRUCTION_SAVE };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.ErdEditor = api;
   if (typeof document === "undefined" || !document.getElementById("panel")) return;
@@ -212,7 +213,8 @@
     buttons.appendChild(button("Change scope", function () {
       leaveForm(function () { closeForm("Choose a table to edit it."); showStart(); });
     }));
-    buttons.appendChild(button("Propose this change", function () { toggleHandoff(); }));
+    buttons.appendChild(button("Propose this change", function () { toggleHandoff(ui.proposeBox); }));
+    buttons.appendChild(button("Save session", function () { toggleHandoff(ui.saveBox); }));
     head.appendChild(ui.modelTitle);
     head.appendChild(ui.scopeLine);
     head.appendChild(buttons);
@@ -225,10 +227,17 @@
     ui.layoutNote.setAttribute("role", "status");
     show(ui.layoutNote, false);
     ui.main.appendChild(ui.layoutNote);
-    ui.handoff = el("div", "handoff");
-    show(ui.handoff, false);
+    ui.handoff = el("div", "handoff-area");
     ui.main.appendChild(ui.handoff);
-    buildHandoff();
+    ui.proposeBox = buildHandoff("Propose this change", INSTRUCTION,
+      "Paste it to the assistant: it will open the draft pull request.",
+      function () { return arr(S.payload && S.payload.changed_files); });
+    ui.saveBox = buildHandoff("Save this session", INSTRUCTION_SAVE,
+      "Paste it to the assistant: it will save the session to the pull request.",
+      function () {
+        var since = arr(S.payload && S.payload.since_files);
+        return since.length ? since : arr(S.payload && S.payload.changed_files);
+      });
 
     var tables = el("div", "tables");
     tables.appendChild(el("h3", null, "Tables"));
@@ -1384,16 +1393,28 @@
   }
 
   // ---- hand-off ---------------------------------------------------------------------------
-  function buildHandoff() {
-    var box = ui.handoff;
-    box.appendChild(el("h3", null, "Propose this change"));
-    ui.files = el("div", "files");
-    box.appendChild(ui.files);
+  // Each box is independent: opening one does not close the other.
+  function buildHandoff(title, instruction, note, getFiles) {
+    var box = el("div", "handoff");
+    show(box, false);
+    ui.handoff.appendChild(box);
+    box.appendChild(el("h3", null, title));
+    var files = el("div", "files");
+    box.appendChild(files);
+    box.renderFiles = function () {
+      clear(files);
+      var list = getFiles();
+      if (!list.length) { files.appendChild(el("p", null, "no changes yet")); return; }
+      files.appendChild(el("p", null, "Changed files:"));
+      var ul = el("ul", "file-list");
+      list.forEach(function (f) { ul.appendChild(el("li", null, str(f))); });
+      files.appendChild(ul);
+    };
     var text = el("textarea", "instruction");
     text.setAttribute("aria-label", "Instruction for the assistant");
     text.setAttribute("rows", "3");
     text.readOnly = true;
-    text.value = INSTRUCTION;
+    text.value = instruction;
     box.appendChild(labelled("Instruction for the assistant", text));
     var status = el("span", "msg");
     status.setAttribute("aria-live", "polite");
@@ -1403,27 +1424,22 @@
       try {
         var clip = typeof navigator !== "undefined" && navigator.clipboard;
         if (!clip || typeof clip.writeText !== "function") { fallback(); return; }
-        clip.writeText(INSTRUCTION).then(function () { status.textContent = "Copied."; }, fallback);
+        clip.writeText(instruction).then(function () { status.textContent = "Copied."; }, fallback);
       } catch (e) { fallback(); }
     }));
     actions.appendChild(button("Close", function () { show(box, false); }));
     actions.appendChild(status);
     box.appendChild(actions);
-    box.appendChild(el("p", null, "Paste it to the assistant: it will open the draft pull request."));
+    box.appendChild(el("p", null, note));
+    return box;
   }
   function renderHandoff() {
-    clear(ui.files);
-    var files = arr(S.payload && S.payload.changed_files);
-    if (!files.length) { ui.files.appendChild(el("p", null, "no changes yet")); return; }
-    ui.files.appendChild(el("p", null, "Changed files:"));
-    var ul = el("ul", "file-list");
-    files.forEach(function (f) { ul.appendChild(el("li", null, str(f))); });
-    ui.files.appendChild(ul);
+    [ui.proposeBox, ui.saveBox].forEach(function (b) { if (b && !b.hidden) b.renderFiles(); });
   }
-  function toggleHandoff() {
-    var on = ui.handoff.hidden;
-    if (on) renderHandoff();
-    show(ui.handoff, on);
+  function toggleHandoff(box) {
+    var on = box.hidden;
+    if (on) box.renderFiles();
+    show(box, on);
   }
 
   // ---- start ------------------------------------------------------------------------------
