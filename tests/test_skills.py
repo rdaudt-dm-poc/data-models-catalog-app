@@ -7,7 +7,7 @@ import yaml
 ROOT = Path(__file__).parent.parent
 AUTHORING_DIR = ROOT / "authoring"
 SKILLS = AUTHORING_DIR / "skills"
-AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session", "recent-activity", "erd-editor"]
+AUTHORING = ["model-change", "impact-preview", "model-review", "open-model-pr", "da-decision", "start-session", "recent-activity", "erd-editor", "co-design"]
 RULES = [r["id"] for r in yaml.safe_load((ROOT / "standards" / "rules.yaml").read_text(encoding="utf-8"))]
 
 
@@ -91,3 +91,17 @@ def test_erd_editor_skill_runs_the_command_and_waits_for_the_url_line():
 
 def test_model_change_offers_the_editor():
     assert "`erd-editor`" in read(SKILLS / "model-change" / "SKILL.md")
+
+
+def test_co_design_skill_opens_the_pr_in_the_editor():
+    text = read(SKILLS / "co-design" / "SKILL.md")
+    for needed in ["gh pr checkout", "python -m tools.erd_editor", "open-model-pr", "erd-editor",
+                   "config/people.yaml"]:
+        assert needed in text, needed
+    assert text.index("gh pr checkout") < text.index("python -m tools.erd_editor")
+
+
+def test_co_design_never_forces_a_push():
+    text = read(SKILLS / "co-design" / "SKILL.md")
+    assert "never force" in text.lower()
+    assert "--force" not in text and " -f " not in text

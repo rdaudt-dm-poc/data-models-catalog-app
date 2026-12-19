@@ -33,6 +33,7 @@ merge remains in force.
 |---|---|
 | Add, change, drop or rename a table, view, column or relationship | `model-change` |
 | See or edit tables and relationships on a diagram (the ERD editor) | `erd-editor` |
+| Review or change an existing proposal together with a DA or a project member | `co-design` |
 | Know who or what a change affects | `impact-preview` |
 | Check a change the way the AI reviewer will | `model-review` |
 | Send a change for review | `open-model-pr` |
