@@ -1,6 +1,7 @@
 # Co-design of a model proposal in the ERD editor
 
-Status: draft, waiting for approval. Date: 2026-12-18.
+Status: approved and built (stages 1-2), 2026-12-18. Stage 3 is open. Corrected after
+building: "since" is the author-based rule below, not a trailer.
 
 ## Intent
 
@@ -87,9 +88,12 @@ For how the session is saved:
 
 For where the "since" comparison comes from:
 
-- **Commit trailer (chosen).** Each saved session is a commit whose message ends with
-  `Co-design: <date>`. "Since last session" is the newest such commit on the branch.
-  Everyone sees the same thing, and it survives clones. Costs nothing outside git.
+- **Own newest commit (chosen).** "Since" is the newest commit after the fork point from
+  `origin/main` (else `main`) authored by `git config user.email`: what others did since
+  I last saved. A trailer-based rule (newest commit with a `Co-design:` trailer) was
+  considered first and dropped: it shows nothing to the person who opens the proposal
+  after the other person saved. The trailer is still written on saved sessions, as a
+  record. Everything comes from commits and survives clones.
 - **Per-person "last seen" kept in the git folder** (like the layout file). Personal,
   not shared; useful between meetings but confusing in a meeting. Possible later as
   a second marker.
@@ -104,8 +108,9 @@ For where the "since" comparison comes from:
   to the PR branch (`gh pr checkout`), reads the PR's comments for context, and
   starts the editor on the PR's model through the existing `erd-editor` steps.
 - The editor gets one new flag, `--since REF`. Without it, the default is the newest
-  commit on the checked-out branch whose message has a `Co-design:` trailer, and with
-  none, there are no since-marks. `--base` is unchanged (against `main`).
+  commit after the fork point authored by `git config user.email`; with no `user.email`
+  or no commit of your own, there are no since-marks and a note says why. An unknown
+  ref exits 2. `--base` is unchanged (against `main`).
 - The session reads both bases once at start, like `--base` today. `erd_data` computes
   the since-marks the same way as the base marks (tables, columns, relationships).
 
@@ -150,7 +155,8 @@ The guarded save button (approach B), built only if the pasted line proves clums
 
 ## My calls (the user can change these)
 
-- The "since" marker is a `Co-design:` trailer on commits, not a tag or a label.
+- "Since" is the author's own newest commit (see Approaches); saved sessions still carry
+  a `Co-design:` trailer as a record.
 - Opening needs a clean working tree or the person's agreement to switch; no
   worktree support in stage 1.
 - Decision reasons are asked for removals and rejections only, not for every change.
@@ -160,7 +166,7 @@ The guarded save button (approach B), built only if the pasted line proves clums
 
 ## Left to the builder
 
-- How the editor finds the trailer commit, and the exact mark styling.
+- The exact mark styling (built as `◆` with a dotted underline).
 - Whether "revert this to `main`" per element fits in stage 1 or 2.
 - How the skill combines a moved branch with local changes (rebase or merge), within
   the rule that a force push and a silent overwrite are never allowed.
@@ -171,6 +177,8 @@ The guarded save button (approach B), built only if the pasted line proves clums
 
 ## Stages
 
-1. `--since`, the since-marks and panel list, the `co-design` skill (open only).
+1. `--since` (own newest commit), the since-marks and panel list, the `co-design` skill
+   (open only). Built.
 2. Save through the assistant: second hand-off box, commit with trailer, push, PR note.
+   Built.
 3. Optional guarded save button.

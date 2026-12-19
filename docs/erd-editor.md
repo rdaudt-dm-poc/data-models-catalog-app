@@ -45,7 +45,7 @@ listening, and opens your browser unless you pass `--no-browser`. Everything els
 With `--model` and no `--table` or `--area`, the whole model is loaded.
 
 Exit codes: 0 after Ctrl+C. 2 for a scope problem, a missing `models` folder, no models,
-a port out of range or in use, or a bad flag combination; the reason is on stderr,
+a port out of range or in use, a `--since` ref that does not exist, or a bad flag combination; the reason is on stderr,
 prefixed `erd_editor:` (a bad flag gets the usage text).
 
 ### Limits
@@ -101,7 +101,12 @@ filter always starts at "All loaded".
   cover. It is saved the same way as the form, and the same checks apply.
 - Deleting something that is still referenced (a table that another table has a
   relationship or dependency to) is refused; remove the reference first.
-- The hand-off box (see below).
+- `◆` marks (and a dotted underline on the name) on tables, columns and relationships that
+  changed since your own newest commit on the branch, and a section `Since your last save`
+  that lists them; things removed since are drawn as ghosts, except relationships. With no
+  `user.email` or no commit of your own there are none, and a note says why. See `docs/co-design.md`.
+- Two hand-off boxes (see below): `Open a draft pull request...` and `Save this session`
+  with a `Save session` button.
 
 An edit that would make the model fail its structure checks is refused with a message
 and not written.
@@ -176,6 +181,14 @@ Copy button:
 Paste it to the assistant. It runs the preview and the impact check, agrees the design
 with you and asks for your confirmation before it publishes anything (skills
 `model-change`, `impact-preview`, `open-model-pr`).
+
+A second box, `Save this session` (button `Save session`), copies this line:
+
+    Save this session to the pull request branch, using the models workflow.
+
+The skill `co-design` then commits the session, fetches and rebases, asks for your
+confirmation, pushes to the pull request branch (never a force push) and posts one
+comment. See `docs/co-design.md`.
 
 ## Security
 
