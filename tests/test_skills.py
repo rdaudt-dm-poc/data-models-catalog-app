@@ -113,7 +113,12 @@ def test_co_design_save_flow():
                    "gh pr comment", "git push origin"]:
         assert needed in text, needed
     assert "never force" in text.lower()
-    assert text.index("confirmation") < text.index("git push")
+    section = text[text.index("## Save the session"):]
+    assert section.index("confirmation") < section.index("git push")
+    for needed in ["git rebase --abort", "git add models/"]:
+        assert needed in section, needed
+    assert section.index("git add models/") < section.index("git fetch origin")
+    assert section.index("git fetch origin") < section.index("git push")
 
 
 def test_co_design_open_flow_and_rules_are_pinned():

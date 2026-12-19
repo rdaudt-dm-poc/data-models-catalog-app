@@ -25,7 +25,7 @@ not "branch" or "YAML".
 ## Open it
 
 1. **Who is asking.** Verify the person's GitHub login and Git identity, and look
-   up their role in `config/people.yaml`, exactly as `open-model-pr` does, and stop if identity is uncertain or mismatched.
+   up their role in `config/people.yaml`, exactly as `open-model-pr` does; stop if identity is uncertain or mismatched.
    Both a data architect and a project team member may use this skill.
 2. **Find the proposal.** From a number, run `gh pr view <number>`. From a
    description ("the customer address proposal"), run `gh pr list` and confirm
@@ -72,18 +72,23 @@ Do this when the person says they are done, or asks to save. Go in this order.
 2. **Check the diagram.** Run `.venv/Scripts/python -m tools.preview` (on macOS
    and Linux `.venv/bin/python`). If it reports that a model file is invalid,
    stop, explain it in plain words and offer to fix it first.
-3. **See whether others saved meanwhile.** Run `git fetch origin`. If the
-   proposal's branch moved, run `git pull --rebase` only when it applies without
-   conflict. Otherwise stop, keep the working tree as it is, and say in plain
-   words why. Never force push.
-4. **Tell them what changed.** List the changes since the last save in plain
+3. **Tell them what changed.** List the changes since the last save in plain
    words. For each removal, and each rejection (a change someone else proposed
    that the person undid), ask for a short reason.
-5. **Confirm.** Ask for explicit confirmation to save, then recheck identity.
-6. **Save.** Commit only files under `models/`, with a message whose last line is
-   `Co-design: <YYYY-MM-DD>`, then run `git push origin <branch>` (no force).
-7. **Tell the others.** Post ONE pull request comment with `gh pr comment`, with
-   the headings `Kept`, `Rejected` and `Added`, and the reasons under them.
+4. **Save it on this computer first.** Stage only files under `models/`
+   explicitly (`git add models/`), leaving any other change untouched, and commit
+   them with a message whose last line is `Co-design: <YYYY-MM-DD>`. This commit
+   is local and can be undone; nothing is published yet.
+5. **See whether others saved meanwhile.** Run `git fetch origin`. If the
+   proposal's branch moved, run `git rebase origin/<branch>` and nothing else. If
+   it conflicts, run `git rebase --abort` (it restores the local commit exactly),
+   keep the work, say in plain words why it could not be combined, and stop.
+   Never force push.
+6. **Confirm.** Ask for explicit confirmation to publish the save, then recheck
+   identity.
+7. **Publish.** Run `git push origin <branch>` (no force). Then post ONE pull
+   request comment with `gh pr comment`, with the headings `Kept`, `Rejected` and
+   `Added`, and the reasons under them.
 8. **Report.** Say in plain words what was saved and where. Never mark the pull
    request ready, approve or merge it. If the push or the comment fails, say so
    and keep the work; nothing is lost.
