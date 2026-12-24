@@ -191,6 +191,20 @@ def build_manifests(catalog: dict, models: dict[str, dict], areas: dict | None =
     }}
 
 
+def leaving_areas(models: dict[str, dict], manifest: dict) -> list[tuple[str, str]]:
+    """(source id, target id) of every foreign key whose two ends share no subject area.
+
+    View dependencies are not counted: a view reads from many areas by nature.
+    """
+    areas_of: dict[str, set[str]] = {}
+    for area, ids in manifest["subject_areas"].items():
+        for identifier in ids:
+            areas_of.setdefault(identifier, set()).add(area)
+    return [(model["id"], relationship["to"])
+            for model in models.values() for relationship in model.get("relationships", [])
+            if not areas_of.get(model["id"], set()) & areas_of.get(relationship["to"], set())]
+
+
 def build_lineage(catalogs: list[dict], synthetic: dict, generated_at) -> dict:
     """View dependencies (real) followed by hand-defined edges and consumers (synthetic)."""
     known, edges = set(), set()
