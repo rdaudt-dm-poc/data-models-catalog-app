@@ -10,6 +10,7 @@ import yaml
 from tests.gitutil import git
 
 import tools.erd_scope as erd_scope
+import tools.erd_session as erd_session
 from tools.erd_edit import EditError
 from tools.erd_scope import ScopeNeedsConfirmation
 from tools.erd_session import Session
@@ -623,3 +624,145 @@ def test_renaming_a_scoped_table_is_not_a_deletion(repo):
     after = s.diagram()
     assert "the table you deleted" not in after.get("problem", "")
     assert any(n["name"] == "HumanResources.Department" for m in after["models"] for n in m["nodes"])
+
+
+# --- since: what others changed after my last commit ---
+
+ME = "me@example.com"
+OTHER = "other@example.com"
+
+
+def _commit_as(root, email, message):
+    git(root, "add", "-A")
+    git(root, "-c", f"user.email={email}", "commit", "-q", "--allow-empty", "-m", message)
+
+
+def since_repo(repo, monkeypatch, tmp_path, other_edit=None):
+    """Branch model/x: my commit, then another author's commit that runs other_edit (default: a new column)."""
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    git(repo, "config", "user.email", ME)
+    git(repo, "checkout", "-q", "-b", "model/x")
+    _commit_as(repo, ME, "mine")
+    Session(repo).edit(other_edit or add(BUILD_ID, "Their Column"))
+    _commit_as(repo, OTHER, "theirs")
+    return repo
+
+
+def test_diagram_marks_what_others_changed_since_my_last_commit(repo, monkeypatch, tmp_path):
+    since_repo(repo, monkeypatch, tmp_path)
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    d = s.diagram()
+    node = table(d, BUILD_ID)
+    assert node["since"] == "changed"
+    assert [c["since"] for c in node["columns"] if c["name"] == "Their Column"] == ["added"]
+    assert d["models"][0]["since"]["count"] >= 2
+
+
+def test_diagram_without_a_since_side_has_no_since_keys(repo):
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    d = s.diagram()
+    assert "since" not in json.dumps(d) and d["notes"] == [] and s.since_files() == []
+
+
+def test_the_diagram_shows_why_there_is_no_since_side_without_touching_session_notes(repo, monkeypatch, tmp_path):
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    git(repo, "config", "user.email", ME)
+    git(repo, "checkout", "-q", "-b", "model/y")
+    Session(repo).edit(add(BUILD_ID, "Their Column"))
+    _commit_as(repo, OTHER, "theirs")
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    assert "no commit of yours on this branch yet." in s.diagram()["notes"]
+    assert s.diagram()["notes"].count("no commit of yours on this branch yet.") == 1
+    assert s.notes == []
+
+
+def test_since_files_lists_the_paths_changed_since(repo, monkeypatch, tmp_path):
+    since_repo(repo, monkeypatch, tmp_path)
+    s = Session(repo)
+    assert s.since_files() == [BUILD]
+    s.edit(add(SHIFT_ID, "Mine Too"))
+    assert s.since_files() == [SHIFT, BUILD]
+
+
+def test_a_scope_that_matches_nothing_at_the_since_commit_still_loads(repo, monkeypatch, tmp_path):
+    since_repo(repo, monkeypatch, tmp_path, other_edit=WIDGET_ADD)
+    s = Session(repo)
+    real = erd_session.build_diagram
+
+    def build(base, files, **kw):  # the since side raises what a scope with no match at that commit raises
+        if base is s._since:
+            raise erd_scope.ScopeEmpty("nothing matches HumanResources.Widget*")
+        return real(base, files, **kw)
+
+    monkeypatch.setattr(erd_session, "build_diagram", build)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget*"], "depth": 0})
+    d = s.diagram()
+    assert "problem" not in d and any(n["name"].endswith("Widget") for m in d["models"] for n in m["nodes"])
+    assert '"since"' not in json.dumps(d)
+    assert any(n.startswith("Changes since your last save could not be marked: ") and n.endswith(".")
+               for n in d["notes"])
+    assert len([n for n in s.diagram()["notes"] if n.startswith("Changes since")]) == 1
+    monkeypatch.setattr(erd_session, "build_diagram", real)
+    s.set_scope({"model": MODEL, "tables": ["HumanResources.Widget*"], "depth": 0})
+    assert not [n for n in s.diagram()["notes"] if n.startswith("Changes since")]
+
+
+def test_invalid_yaml_at_the_since_commit_is_a_note_not_an_error(repo, monkeypatch, tmp_path):
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    git(repo, "config", "user.email", ME)
+    git(repo, "checkout", "-q", "-b", "model/x")
+    (repo / SHIFT).write_text("a: [\n", encoding="utf-8")
+    _commit_as(repo, ME, "mine, broken")
+    (repo / SHIFT).write_bytes((repo / SHIFT).read_bytes().replace(b"a: [", b"a: []"))
+    git(repo, "checkout", "-q", "main", "--", SHIFT)
+    _commit_as(repo, OTHER, "theirs, fixed")
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    d = s.diagram()
+    assert "problem" not in d and '"since"' not in json.dumps(d)
+    assert any(n.startswith("Changes since your last save could not be marked") for n in d["notes"])
+
+
+def test_unknown_since_ref_raises_value_error(repo):
+    with pytest.raises(ValueError):
+        Session(repo, since_ref="no-such-ref")
+
+
+def test_session_does_not_run_git_write_commands(repo, monkeypatch, tmp_path):
+    since_repo(repo, monkeypatch, tmp_path)
+    calls = []
+    real = subprocess.run
+
+    def recording(argv, *a, **kw):
+        calls.append(list(argv))
+        return real(argv, *a, **kw)
+
+    monkeypatch.setattr(subprocess, "run", recording)
+    s = Session(repo)
+    s.set_scope(WHOLE)
+    s.diagram()
+    s.since_files()
+    assert calls
+    banned = {"add", "commit", "push", "switch", "checkout", "branch", "pull", "merge", "rebase", "reset",
+              "tag", "stash"}
+    for argv in calls:
+        assert argv[0] == "git"
+        rest, subs = argv[1:], []
+        while rest:
+            if rest[0] == "-c":
+                rest = rest[2:]
+            elif rest[0].startswith("-"):
+                rest = rest[1:]
+            else:
+                subs.append(rest[0])
+                break
+        assert subs and not set(subs) & banned, argv

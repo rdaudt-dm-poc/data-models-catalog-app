@@ -305,7 +305,8 @@ class _Handler(BaseHTTPRequestHandler):
         session = self.server.session
         # A copy: the Session's cached diagram is shared and must not gain page-only keys.
         diagram = {**session.diagram(), "limits": {"detail_below": erd_scope.DETAIL_BELOW}}
-        out = {"diagram": diagram, "changed_files": session.changed_files()}
+        out = {"diagram": diagram, "changed_files": session.changed_files(),
+               "since_files": session.since_files()}
         if diagram.get("problem"):
             out["problem"] = diagram["problem"]
         return out

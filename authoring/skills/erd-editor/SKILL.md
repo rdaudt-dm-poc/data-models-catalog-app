@@ -7,7 +7,8 @@ description: Use when someone asks to open, show or edit the data models in the 
 
 The ERD editor is a diagram in the browser where the person sees tables and
 relationships and edits them directly. It is optional: they can always keep
-working only with you. Use plain words: say "diagram" and "your change", not
+working only with you. For a pull request that already exists, use `co-design`
+instead. Use plain words: say "diagram" and "your change", not
 "branch" or "YAML".
 
 ## 1. Get onto a branch for this change

@@ -43,6 +43,10 @@ The `erd-preview` workflow (planned for the models repository, see
 change what it runs. Mention that in the release note when a release changes
 `tools/erd_*`.
 
+Changes to the skills in `authoring/` (for example `co-design`) and to `tools/erd_*`
+reach the models repository only with the pin move. After it, people run
+`scripts/bootstrap` again to get them.
+
 ## Cutover release (one time: the move to the platform layout)
 
 The models repository moves from `models/<database>/<schema>/<name>.yaml` to

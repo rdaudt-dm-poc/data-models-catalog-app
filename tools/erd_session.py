@@ -20,9 +20,10 @@ import threading
 from pathlib import Path
 
 from tools.check_parse import parse_errors
-from tools.erd_data import build_diagram
+from tools.erd_data import build_diagram, merge_since
 from tools.erd_edit import EditError, apply_edit
 from tools.erd_scope import Scope, ScopeEmpty, ScopeError
+from tools.erd_since import find_since
 from tools.impact import LINEAGE
 from tools import yamlio
 from tools.layout import load_manifests, load_models, model_dir, platform_of, table_files
@@ -124,7 +125,7 @@ def _lineage():
 
 
 class Session:
-    def __init__(self, root: Path, base_ref: str | None = None):
+    def __init__(self, root: Path, base_ref: str | None = None, since_ref: str | None = None):
         self.root = Path(root)
         self.notes: list[str] = []
         self._lock = threading.RLock()
@@ -135,6 +136,8 @@ class Session:
         except OSError:
             self._seen = {}
         self._base = self._read_base(base_ref)
+        self.since_note = ""
+        self._since = self._read_since(base_ref, since_ref)
         self._problems: dict[str, list[str]] = {}  # content hash -> problems (empty: clean)
         self._built: tuple | None = None  # (hash, scope, diagram)
         self._last_good: dict | None = None
@@ -156,6 +159,18 @@ class Session:
                     return {p: _lf(t) for p, t in files.items()}
         self.notes.append("No base branch found: changes are marked against the working files at start.")
         return dict(self._seen)
+
+    def _read_since(self, base_ref: str | None, since_ref: str | None) -> dict[str, str] | None:
+        """The files at my newest commit since the fork (or at since_ref); None when there is none."""
+        sha, note = find_since(self.root, base_ref, since_ref)  # ValueError for an unknown since_ref
+        self.since_note = note  # why there is no since side, for the caller to show; not a diagram note
+        if sha is None:
+            return None
+        files = _git_files(self.root, sha)
+        if files is None:
+            self._note("Changes since your last save could not be read.")
+            return None
+        return {p: _lf(t) for p, t in files.items()}
 
     # -- working files ------------------------------------------------------
 
@@ -245,14 +260,23 @@ class Session:
             self._deleted.clear()
 
     def _build(self, files: dict[str, str], scope: Scope | None) -> dict:
-        return build_diagram(self._base, files, lineage=self._lineage,
-                             title=(scope.model if scope else "") or "", scope=scope)
+        title = (scope.model if scope else "") or ""
+        diagram = build_diagram(self._base, files, lineage=self._lineage, title=title, scope=scope)
+        if self._since is None:
+            return diagram
+        try:
+            since = build_diagram(self._since, files, lineage=None, title=title, scope=scope)
+            return merge_since(diagram, since)
+        except Exception as error:  # the marks are extra: the diagram stands without them
+            note = f"Changes since your last save could not be marked: {str(error)[:120] or type(error).__name__}."
+            return {**diagram, "notes": [*(diagram.get("notes") or []), note]}
 
     def diagram(self) -> dict:
         """The diagram of the scope, with the session's own notes (base, layout) after the diagram's."""
         diagram = self._diagram()
         with self._lock:
-            extra = [n for n in self.notes if n not in (diagram.get("notes") or [])]
+            extra = [n for n in [*self.notes, self.since_note]
+                     if n and n not in (diagram.get("notes") or [])]
         return {**diagram, "notes": [*(diagram.get("notes") or []), *extra]} if extra else diagram
 
     def _diagram(self) -> dict:
@@ -499,6 +523,15 @@ class Session:
         if files is None:
             return []
         return sorted(p for p in files.keys() | self._base.keys() if files.get(p) != self._base.get(p))
+
+    def since_files(self) -> list[str]:
+        """Paths whose text differs from the since side; [] when there is none or the tree cannot be read."""
+        if self._since is None:
+            return []
+        files, _ = self._try_read()
+        if files is None:
+            return []
+        return sorted(p for p in files.keys() | self._since.keys() if files.get(p) != self._since.get(p))
 
     # -- layout -------------------------------------------------------------
 

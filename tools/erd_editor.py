@@ -2,7 +2,7 @@
 
 Prints one stdout line, `ERD editor: http://127.0.0.1:<port>/`, once the port is
 bound; everything else goes to stderr. Exit 0 after Ctrl+C, 2 for a bad scope, a
-missing models folder, no models, or a port that is out of range or in use.
+missing models folder, no models, an unknown --since ref, or a port that is out of range or in use.
 
 main(argv, on_server=None): on_server(server) is called with the ErdServer after the
 URL line is printed and before serving starts; tests use it to stop the server with
@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None, on_server=None) -> int:
     parser.add_argument("--depth", type=int)
     parser.add_argument("--allow-large", action="store_true")
     parser.add_argument("--base")
+    parser.add_argument("--since")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args(argv)
@@ -51,7 +52,10 @@ def main(argv: list[str] | None = None, on_server=None) -> int:
     if warning:
         print(warning, file=sys.stderr)
 
-    session = Session(root, base_ref=args.base)
+    try:
+        session = Session(root, base_ref=args.base, since_ref=args.since)
+    except ValueError as error:
+        return _fail(str(error))
     if not session.models():
         return _fail(f"no models found in {root}")
     preselected = bool(args.model)

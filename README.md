@@ -51,6 +51,8 @@ The assistant's skills are in `authoring/skills/`:
   editor with a form and YAML panel on the left and a live diagram on the right. It
   saves model files and never runs git writes; the assistant opens the pull request.
   Optional. See `docs/erd-editor.md`.
+- **Co-design** (a data architect and a project member working one proposal in the editor
+  over several sessions): skill `co-design`, `--since` marks. See `docs/co-design.md`.
 
 ## Recording a decision
 

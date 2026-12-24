@@ -31,6 +31,11 @@
   // ---- small helpers -------------------------------------------------------------------
   function statusOf(s) { return STATUS_CLASS.hasOwnProperty(s) ? s : "unchanged"; }
   function prefixOf(s) { return PREFIX[statusOf(s)]; }
+  // Changes since the person's last save: a text marker (never colour alone) before the label.
+  var SINCE = { added: true, changed: true, removed: true, renamed: true };
+  function sinceOf(x) { return x && SINCE.hasOwnProperty(x.since) ? x.since : ""; }
+  function sinceMark(x) { return sinceOf(x) ? "\u25c6 " : ""; }
+  function sinceClass(x) { return sinceOf(x) ? " since" : ""; }
 
   function make(tag, attrs, text, svg) {
     var e = svg ? document.createElementNS(NS, tag) : document.createElement(tag);
@@ -54,11 +59,11 @@
 
   // ---- node geometry -------------------------------------------------------------------
   function columnLabel(c) {
-    return prefixOf(c.status) + (c.pk ? "PK " : "") + c.name + (c.nullable ? "?" : "") + "  " + c.type;
+    return sinceMark(c) + prefixOf(c.status) + (c.pk ? "PK " : "") + c.name + (c.nullable ? "?" : "") + "  " + c.type;
   }
   function titleLabel(n) {
     var breaking = (n.marks || []).some(function (m) { return m.breaking; });
-    return (breaking ? "\u26a0" : "") + prefixOf(n.status) + n.name;
+    return sinceMark(n) + (breaking ? "\u26a0" : "") + prefixOf(n.status) + n.name;
   }
   function fullSize(n) {
     var longest = titleLabel(n).length + 2;
@@ -107,14 +112,14 @@
                          transform: "translate(" + p.x + " " + p.y + ")" });
     var h = drawnHeight(n, full);
     g.appendChild(svgEl("rect", { "class": "box", width: p.w, height: h, rx: 4 }));
-    g.appendChild(svgEl("text", { "class": "title", x: PAD, y: 18 }, titleLabel(n)));
+    g.appendChild(svgEl("text", { "class": "title" + sinceClass(n), x: PAD, y: 18 }, titleLabel(n)));
     if (n.kind === "stub") {
       g.appendChild(svgEl("text", { "class": "col stublabel", x: PAD, y: HEAD_H + 14 }, "outside scope"));
     } else if (showColumns(n)) {
       g.appendChild(svgEl("line", { "class": "rule", x1: 0, y1: HEAD_H, x2: p.w, y2: HEAD_H }));
       (n.columns || []).forEach(function (c, i) {
         var cs = statusOf(c.status);
-        g.appendChild(svgEl("text", { "class": "col " + STATUS_CLASS[cs], x: PAD, y: HEAD_H + 14 + i * ROW_H },
+        g.appendChild(svgEl("text", { "class": "col " + STATUS_CLASS[cs] + sinceClass(c), x: PAD, y: HEAD_H + 14 + i * ROW_H },
                             columnLabel(c)));
       });
     }
@@ -131,7 +136,7 @@
 
   function drawEdge(e) {
     var a = state.pos[e.from], b = state.pos[e.to], st = statusOf(e.status);
-    var cls = "edge " + STATUS_CLASS[st] + (e.kind === "depends_on" ? " dep" : "");
+    var cls = "edge " + STATUS_CLASS[st] + (e.kind === "depends_on" ? " dep" : "") + sinceClass(e);
     var g = svgEl("g", { "class": cls });
     if (e.from === e.to) {
       var x = a.x + a.w, y = a.y + 6;
@@ -154,7 +159,7 @@
     }
     var tip = (e.kind === "depends_on" ? "depends on" : (e.cardinality || ""));
     var mid = svgEl("text", { "class": "elabel", x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 3 },
-                    (prefixOf(e.status) + " " + tip).trim());
+                    (sinceMark(e) + prefixOf(e.status) + " " + tip).trim());
     g.appendChild(mid);
     return g;
   }
@@ -263,6 +268,7 @@
     if (!n) return;
     ui.side.appendChild(div("side-title", titleLabel(n)));
     ui.side.appendChild(div("side-sub", n.kind + " \u00b7 " + n.status));
+    if (sinceOf(n)) ui.side.appendChild(div("side-row since", "\u25c6 since your last save: " + sinceOf(n)));
     ui.side.appendChild(div("side-head", "Changes"));
     if (!(n.marks || []).length) ui.side.appendChild(div("side-row", "none"));
     (n.marks || []).forEach(function (m) {
