@@ -28,6 +28,32 @@ def load_prefixes(path: Path = DATABASES_FILE) -> dict[str, str]:
 
 
 PREFIXES = load_prefixes()
+
+AREAS_FILE = Path(__file__).with_name("subject_areas.yaml")
+
+
+def load_subject_areas(path: Path = AREAS_FILE) -> dict[str, dict]:
+    """Database -> {"areas": {area: [schema.name]}, "shared": {area: [schema.name]}}, from subject_areas.yaml.
+
+    Every object has one home area. A shared object must have a home area and may be
+    listed in other areas. A broken file is a ValueError.
+    """
+    declared = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    name = Path(path).name
+    for database, entry in declared.items():
+        areas, shared = entry.get("areas") or {}, entry.get("shared") or {}
+        entry["areas"], entry["shared"] = areas, shared
+        homes: dict[str, str] = {}
+        for area, objects in areas.items():
+            for obj in objects:
+                if obj in homes:
+                    raise ValueError(f"{name}: {database}: {obj} is in two home areas, {homes[obj]} and {area}")
+                homes[obj] = area
+        for area, objects in shared.items():
+            for obj in objects:
+                if obj not in homes:
+                    raise ValueError(f"{name}: {database}: {obj} is shared into {area} but has no home area")
+    return declared
 PLATFORM = "sqlserver"
 SERVICE = "local-sqlserver"  # placeholder until the OpenMetadata service name is known
 
@@ -135,18 +161,33 @@ def build_models(catalog: dict, logical_names: dict[str, str]) -> dict[str, dict
     return models
 
 
-def build_manifests(catalog: dict, models: dict[str, dict]) -> dict[str, dict]:
-    """Map of manifest path -> manifest: the model's objects grouped into subject areas."""
+def build_manifests(catalog: dict, models: dict[str, dict], areas: dict | None = None) -> dict[str, dict]:
+    """Map of manifest path -> manifest: the model's objects grouped into subject areas.
+
+    `areas` is the database's entry from subject_areas.yaml. Without it, or for an object it
+    does not list, the area is the schema (Warehouse for a *DW2019 database).
+    """
     database = catalog["database"]
     warehouse = database.endswith("DW2019")
-    areas: dict[str, list[str]] = {}
+    by_name = {f"{m['physical']['schema']}.{m['physical']['name']}": m["id"] for m in models.values()}
+    configured = (areas or {}).get("areas", {}), (areas or {}).get("shared", {})
+    unknown = sorted({o for part in configured for objects in part.values() for o in objects} - set(by_name))
+    if unknown:
+        raise ValueError(f"subject_areas.yaml names objects that {database} does not have: {', '.join(unknown)}")
+    grouped: dict[str, set[str]] = {}
+    listed = set()
+    for part in configured:
+        for area, objects in part.items():
+            grouped.setdefault(area, set()).update(by_name[o] for o in objects)
+            listed.update(by_name[o] for o in objects)
     for model in models.values():
-        area = "Warehouse" if warehouse else model["physical"]["schema"]
-        areas.setdefault(area, []).append(model["id"])
+        if model["id"] not in listed:
+            area = "Warehouse" if warehouse else model["physical"]["schema"]
+            grouped.setdefault(area, set()).add(model["id"])
     return {f"models/{PLATFORM}/{database}/model.yaml": {
         "platform": PLATFORM,
         "prefix": PREFIXES[database],
-        "subject_areas": {area: sorted(ids) for area, ids in sorted(areas.items())},
+        "subject_areas": {area: sorted(ids) for area, ids in sorted(grouped.items())},
     }}
 
 

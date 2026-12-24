@@ -17,7 +17,9 @@ from pathlib import Path
 import yaml
 
 from tools.extract import catalog
-from tools.extract.build import PREFIXES, build_lineage, build_manifests, build_models, dump_yaml
+from tools.extract.build import (
+    PREFIXES, build_lineage, build_manifests, build_models, dump_yaml, load_subject_areas,
+)
 from tools.paths import APP_ROOT, models_root
 from tools.validate import model_errors
 
@@ -35,11 +37,12 @@ def main() -> int:
     names = yaml.safe_load((HERE / "logical_names.yaml").read_text(encoding="utf-8"))
     synthetic = json.loads((HERE / "synthetic_lineage.json").read_text(encoding="utf-8"))
 
+    areas = load_subject_areas()
     catalogs = [catalog.read(server, database) for database in PREFIXES]
     files = {}
     for each in catalogs:
         models = build_models(each, names)
-        manifests = build_manifests(each, models)
+        manifests = build_manifests(each, models, areas.get(each["database"]))
         files.update({path: dump_yaml(item) for path, item in {**models, **manifests}.items()})
         kinds = [model["kind"] for model in models.values()]
         print(f"{each['database']}: {kinds.count('table')} tables, {kinds.count('view')} views")
