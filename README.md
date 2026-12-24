@@ -10,6 +10,13 @@ This repository is managed like ordinary software: a pull request and the
 `tool-tests` check, no data architect approval. See `CLAUDE.md`. Releases and pin
 moves: `docs/releasing.md`.
 
+## User guides
+
+- **Project team members:** [`docs/user-guide-team.md`](docs/user-guide-team.md) - draft a
+  change and send it for review, with the assistant or without it.
+- **Data architects:** [`docs/user-guide-da.md`](docs/user-guide-da.md) - review, decide,
+  record a decision and co-design, with the assistant or without it.
+
 ## Run it
 
 You need Python 3.12.
@@ -82,7 +89,7 @@ explained opens an issue. To see what the log says about the AI review:
 | `schema/`, `lineage/`, `config/people.yaml` | The `model.yaml` manifest schema, view dependencies and links, and who is a data architect |
 | `authoring/` | What the assistant gets in the models repository: `CLAUDE.md`, `skills/`, the pull request template |
 | `tests/` | Tests. `tests/fixtures/models/` is a sample copy of the models, for tests only |
-| `docs/` | Design, release steps, ERD viewer and editor, demo setup and test results |
+| `docs/` | The two user guides, design, release steps, ERD viewer and editor, demo setup and test results |
 
 Models live in the models repository as `models/<platform>/<model>/<file>.yaml` with a
 `model.yaml` per model. `python -m tools.extract` regenerates them from SQL Server.
