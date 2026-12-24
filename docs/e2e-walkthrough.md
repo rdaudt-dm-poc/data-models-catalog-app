@@ -22,12 +22,10 @@ predict, not a guarantee.
 
 ## Read this first
 
-- **Do not use the seeded scenarios yet.** The `seed/s01` to `seed/s09` branches and the
-  `git cherry-pick origin/seed/...` commands in `docs/demo-script.md` are still in the
-  old layout (`models/<Database>/<Schema>/...`). Use only the live prompts below until
-  the seeds are re-cut.
-- **Do not use the demo script's reset recipe.** Its `demo-baseline` tag holds the old
-  layout, so it would undo the migration. Use the reset in section 6.
+- The `seed/` branches and the reset in `docs/demo-script.md` work on the current
+  layout and baseline. This guide uses live prompts; use the seeds if you want
+  repeatable failures.
+- Starting from a clean demo: see section 6 (`scripts/reload-demo`).
 - `rdaudt` is a member of the `data-architects` team, which the code-owner review
   requires.
 - This guide covers setup, then two rounds: a clean additive change (round 1) and a
@@ -333,20 +331,16 @@ Wait for the checks app to answer **Recorded** before closing the pull request. 
 
 ## 6. Reset afterwards
 
-Both rounds change `main`. In the DA clone, reset the models to the migration merge
-(`e97435e`, the platform-prefixed ids).
+Both rounds change `main`. In the DA clone, restore the models to the baseline: the
+AdventureWorks models as extracted (tag `demo-baseline-<date>`, newest one).
 
 Run in: **DA window**
 
-    git fetch origin
-    git switch -c demo/reset-run1 origin/main
-    git rm -r -q models
-    git checkout e97435e -- models
-    git commit -m "Reset models after the test run"
-    git push -u origin HEAD
-    gh pr create --base main --title "Reset models after the test run" --body "Justification: removes the test changes."
+    git fetch --tags origin
+    scripts/reload-demo.ps1 --pr
 
-Then in **Chrome**, comment `/decision self-merge` with a reason (and a line per
+The script refuses if the working tree is not clean. It pushes a `demo/reload-<date>`
+branch and opens the pull request. Then in **Chrome**, comment `/decision self-merge` with a reason (and a line per
 finding, if the reply asks), and merge through the bypass. Delete only the `model/` and
 `demo/` branches you created.
 

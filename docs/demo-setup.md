@@ -134,8 +134,8 @@ In the DA clone:
     git branch -r --list "origin/seed/*"
 
 Expected: the repository tests pass (they check the workflow files and the
-layout), all 126 model files validate, the metrics print, and nine `seed/` branches
-are listed. The app's own tests run in the app repository, not here.
+layout), all 128 model files validate (126 tables and views, two manifests), the
+metrics print, and nine `seed/` branches are listed. The app's own tests run in the app repository, not here.
 The metrics already count earlier test pull requests; the demo script shows how
 to leave them out.
 

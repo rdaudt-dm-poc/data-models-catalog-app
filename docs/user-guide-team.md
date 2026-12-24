@@ -30,6 +30,18 @@ It checks out the app under `.app/` at the commit `app.pin` names, creates `.ven
 installs the app's requirements. Never edit anything under `.app/`. On macOS and Linux
 the interpreter is `.venv/bin/python` instead of `.venv/Scripts/python`.
 
+## Start from fresh data
+
+To explore with a clean copy of the two AdventureWorks databases (as extracted, in the
+current format), run in your clone of the models repository, with no uncommitted
+changes:
+
+    scripts/reload-demo.ps1
+
+(`scripts/reload-demo.sh` on macOS and Linux.) It makes a local branch
+`demo/reload-<date>` with `models/` restored from the newest `demo-baseline-*` tag.
+Nothing is pushed. To go back to it later, run it again.
+
 ## How a change travels
 
 1. You draft it on a branch named `model/<short-topic>`.
