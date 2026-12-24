@@ -1,0 +1,76 @@
+# Subject areas for the extracted models, one entry per database.
+# areas:  each object belongs to exactly one home area (<schema>.<name>).
+# shared: hub objects also listed in other areas, so a diagram shows the tables
+#         its foreign keys point to. A shared object must have a home area.
+# In the DW model a dimension serves several facts: its first area is its home and
+# the others are listed under shared.
+# An object in neither list gets the default area (the schema, or Warehouse for
+# a *DW2019 database). Areas are business terms in Title Case.
+AdventureWorks2019:
+  areas:
+    People & Contacts: [Person.BusinessEntity, Person.Person, Person.BusinessEntityContact, Person.ContactType,
+      Person.EmailAddress, Person.Password, Person.PersonPhone, Person.PhoneNumberType, Person.vAdditionalContactInfo]
+    Addresses & Geography: [Person.Address, Person.AddressType, Person.BusinessEntityAddress, Person.StateProvince,
+      Person.CountryRegion, Person.vStateProvinceCountryRegion]
+    Human Resources: [HumanResources.Department, HumanResources.Employee, HumanResources.EmployeeDepartmentHistory,
+      HumanResources.EmployeePayHistory, HumanResources.Shift, HumanResources.vEmployee, HumanResources.vEmployeeDepartment,
+      HumanResources.vEmployeeDepartmentHistory]
+    Recruiting: [HumanResources.JobCandidate, HumanResources.vJobCandidate, HumanResources.vJobCandidateEducation,
+      HumanResources.vJobCandidateEmployment]
+    Product Catalog: [Production.Product, Production.ProductCategory, Production.ProductSubcategory, Production.ProductModel,
+      Production.ProductDescription, Production.ProductModelProductDescriptionCulture, Production.Culture,
+      Production.UnitMeasure, Production.ProductCostHistory, Production.ProductListPriceHistory, Production.ProductReview,
+      Production.vProductAndDescription, Production.vProductModelCatalogDescription]
+    Product Media & Documents: [Production.ProductPhoto, Production.ProductProductPhoto, Production.Illustration,
+      Production.ProductModelIllustration, Production.Document, Production.ProductDocument]
+    Manufacturing & Inventory: [Production.BillOfMaterials, Production.WorkOrder, Production.WorkOrderRouting,
+      Production.Location, Production.ScrapReason, Production.ProductInventory, Production.TransactionHistory,
+      Production.TransactionHistoryArchive, Production.vProductModelInstructions]
+    Purchasing: [Purchasing.Vendor, Purchasing.ProductVendor, Purchasing.PurchaseOrderHeader, Purchasing.PurchaseOrderDetail,
+      Purchasing.ShipMethod, Purchasing.vVendorWithAddresses, Purchasing.vVendorWithContacts]
+    Customers: [Sales.Customer, Sales.Store, Sales.vIndividualCustomer, Sales.vPersonDemographics, Sales.vStoreWithAddresses,
+      Sales.vStoreWithContacts, Sales.vStoreWithDemographics]
+    Sales Orders: [Sales.SalesOrderHeader, Sales.SalesOrderDetail, Sales.SalesOrderHeaderSalesReason,
+      Sales.SalesReason, Sales.ShoppingCartItem, Sales.SpecialOffer, Sales.SpecialOfferProduct]
+    Sales Force & Territories: [Sales.SalesPerson, Sales.SalesPersonQuotaHistory, Sales.SalesTerritory,
+      Sales.SalesTerritoryHistory, Sales.vSalesPerson, Sales.vSalesPersonSalesByFiscalYears]
+    Currency, Tax & Payment: [Sales.Currency, Sales.CurrencyRate, Sales.CountryRegionCurrency, Sales.SalesTaxRate,
+      Sales.CreditCard, Sales.PersonCreditCard]
+    System & Audit: [dbo.AWBuildVersion, dbo.DatabaseLog, dbo.ErrorLog]
+  shared:
+    Addresses & Geography: [Person.BusinessEntity, Sales.SalesTerritory]
+    Human Resources: [Person.Person]
+    Recruiting: [HumanResources.Employee]
+    Product Media & Documents: [HumanResources.Employee, Production.Product, Production.ProductModel]
+    Manufacturing & Inventory: [Production.Product, Production.UnitMeasure]
+    Purchasing: [HumanResources.Employee, Person.BusinessEntity, Production.Product, Production.UnitMeasure]
+    Customers: [Person.BusinessEntity, Person.Person, Sales.SalesPerson, Sales.SalesTerritory]
+    Sales Orders: [Person.Address, Production.Product, Sales.SalesPerson, Sales.SalesTerritory, Sales.Customer,
+      Sales.CreditCard, Sales.CurrencyRate, Purchasing.ShipMethod]
+    Sales Force & Territories: [HumanResources.Employee, Person.CountryRegion]
+    Currency, Tax & Payment: [Person.CountryRegion, Person.Person, Person.StateProvince]
+AdventureWorksDW2019:
+  areas:
+    Administration: [dbo.AdventureWorksDWBuildVersion, dbo.DatabaseLog]
+    Call Center: [dbo.DimDate, dbo.FactCallCenter]
+    Currency Rates: [dbo.DimCurrency, dbo.FactCurrencyRate, dbo.NewFactCurrencyRate]
+    Customer Survey: [dbo.DimCustomer, dbo.DimGeography, dbo.DimSalesTerritory, dbo.FactSurveyResponse]
+    Data Mining: [dbo.ProspectiveBuyer, dbo.vAssocSeqLineItems, dbo.vAssocSeqOrders, dbo.vDMPrep, dbo.vTargetMail,
+      dbo.vTimeSeries]
+    Finance: [dbo.DimAccount, dbo.DimDepartmentGroup, dbo.DimOrganization, dbo.DimScenario, dbo.FactFinance]
+    Internet Sales: [dbo.DimProduct, dbo.DimProductCategory, dbo.DimProductSubcategory, dbo.DimPromotion,
+      dbo.DimSalesReason, dbo.FactInternetSales, dbo.FactInternetSalesReason]
+    Product Descriptions: [dbo.FactAdditionalInternationalProductDescription]
+    Product Inventory: [dbo.FactProductInventory]
+    Reseller Sales: [dbo.DimEmployee, dbo.DimReseller, dbo.FactResellerSales]
+    Sales Quota: [dbo.FactSalesQuota]
+  shared:
+    Currency Rates: [dbo.DimDate]
+    Customer Survey: [dbo.DimDate]
+    Finance: [dbo.DimCurrency, dbo.DimDate]
+    Internet Sales: [dbo.DimCurrency, dbo.DimCustomer, dbo.DimDate, dbo.DimGeography, dbo.DimSalesTerritory]
+    Product Descriptions: [dbo.DimDate, dbo.DimProduct, dbo.DimProductCategory, dbo.DimProductSubcategory]
+    Product Inventory: [dbo.DimDate, dbo.DimProduct, dbo.DimProductCategory, dbo.DimProductSubcategory]
+    Reseller Sales: [dbo.DimCurrency, dbo.DimDate, dbo.DimGeography, dbo.DimProduct, dbo.DimProductCategory,
+      dbo.DimProductSubcategory, dbo.DimPromotion, dbo.DimSalesTerritory]
+    Sales Quota: [dbo.DimDate, dbo.DimEmployee, dbo.DimSalesTerritory]

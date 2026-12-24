@@ -1,6 +1,13 @@
 """Read tables and views from SQL Server catalog views. SELECT statements only."""
 
-import pyodbc
+
+class ExtractError(Exception):
+    """The catalog could not be read. The message says what to do about it."""
+
+
+NEEDS = ("Extraction needs a Windows login with read access to the database, the ODBC Driver 17 for SQL Server "
+         "and pyodbc (`pip install -r requirements-extract.txt`). To explore the models without SQL Server, "
+         "run scripts/reload-demo in the models repository.")
 
 # Only the objects the sample database shipped with: anything created later was
 # added locally and does not belong in a public repository.
@@ -61,6 +68,17 @@ ORDER BY 1, 2, 3, 4
 
 
 def read(server: str, database: str) -> dict:
+    try:
+        import pyodbc
+    except ImportError as error:
+        raise ExtractError(f"pyodbc is not installed. {NEEDS}") from error
+    try:
+        return _read(pyodbc, server, database)
+    except pyodbc.Error as error:
+        raise ExtractError(f"cannot read {database} on {server}: {error}. {NEEDS}") from error
+
+
+def _read(pyodbc, server: str, database: str) -> dict:
     connection = pyodbc.connect(
         f"Driver={{ODBC Driver 17 for SQL Server}};Server={server};Database={database};"
         "Trusted_Connection=yes;ApplicationIntent=ReadOnly",

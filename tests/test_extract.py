@@ -224,3 +224,90 @@ def test_databases_file_with_a_bad_entry_is_refused(tmp_path, text, message):
     path.write_text(text, encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         load_prefixes(path)
+
+
+# --- subject areas from tools/extract/subject_areas.yaml -------------------------------
+
+from tools.extract.build import leaving_areas, load_subject_areas  # noqa: E402
+
+AREAS = {
+    "areas": {"Orders": ["Sales.SalesOrderHeader", "Sales.vOrders"], "Addresses": ["Sales.Address"]},
+    "shared": {"Orders": ["Sales.Address"]},
+}
+
+
+def area_ids(areas, catalog=CATALOG):
+    models = build_models(catalog, {})
+    manifest = build_manifests(catalog, models, areas)
+    return next(iter(manifest.values()))["subject_areas"]
+
+
+def test_manifest_uses_configured_subject_areas():
+    assert area_ids(AREAS)["Orders"] == [
+        "sqlserver.aw2019.sales.address", "sqlserver.aw2019.sales.sales_order_header",
+        "sqlserver.aw2019.sales.v_orders"]
+    assert area_ids(AREAS)["Addresses"] == ["sqlserver.aw2019.sales.address"]
+
+
+def test_object_missing_from_the_areas_file_gets_a_default_area_not_dropped():
+    listed = {a for ids in area_ids(AREAS).values() for a in ids}
+    # AddressNote is in the catalog but in neither "areas" nor "shared"
+    assert "sqlserver.aw2019.sales.address_note" in listed
+    assert "sqlserver.aw2019.sales.address_note" in area_ids(AREAS)["Sales"]
+
+
+def test_areas_file_naming_an_unknown_object_is_refused():
+    wrong = {"areas": {"Orders": ["Sales.NoSuchTable"]}, "shared": {}}
+
+    with pytest.raises(ValueError, match="Sales.NoSuchTable"):
+        area_ids(wrong)
+
+
+def test_shared_objects_appear_in_their_extra_areas_and_keep_one_home():
+    areas = area_ids(AREAS)
+    home = [name for name, ids in AREAS["areas"].items() if "Sales.Address" in ids]
+
+    assert home == ["Addresses"]
+    assert "sqlserver.aw2019.sales.address" in areas["Orders"]
+    assert "sqlserver.aw2019.sales.address" in areas["Addresses"]
+
+
+def test_load_subject_areas_refuses_an_object_with_two_home_areas(tmp_path):
+    path = tmp_path / "areas.yaml"
+    path.write_text("AdventureWorks2019:\n  areas:\n    A: [Sales.X]\n    B: [Sales.X]\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Sales.X"):
+        load_subject_areas(path)
+
+
+def test_load_subject_areas_refuses_sharing_an_object_that_has_no_home(tmp_path):
+    path = tmp_path / "areas.yaml"
+    path.write_text("AdventureWorks2019:\n  areas:\n    A: [Sales.X]\n  shared:\n    A: [Sales.Y]\n",
+                    encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Sales.Y"):
+        load_subject_areas(path)
+
+
+def test_committed_subject_areas_are_well_formed():
+    declared = load_subject_areas()
+    aw = declared["AdventureWorks2019"]
+    homes = [name for names in aw["areas"].values() for name in names]
+
+    assert len(homes) == len(set(homes)) == 91
+    assert len(aw["areas"]) == 13
+    assert set(declared) == {"AdventureWorks2019", "AdventureWorksDW2019"}
+
+
+def test_check_reports_foreign_keys_that_leave_their_area(models):
+    separate = {"areas": {"Orders": ["Sales.SalesOrderHeader"],
+                          "Addresses": ["Sales.Address", "Sales.AddressNote"]}, "shared": {}}
+    shared = {**separate, "shared": {"Orders": ["Sales.Address"]}}
+
+    def leaving(areas):
+        manifest = next(iter(build_manifests(CATALOG, models, areas).values()))
+        return leaving_areas(models, manifest)
+
+    assert leaving(separate) == [
+        ("sqlserver.aw2019.sales.sales_order_header", "sqlserver.aw2019.sales.address")] * 2
+    assert leaving(shared) == []

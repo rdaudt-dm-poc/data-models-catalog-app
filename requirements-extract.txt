@@ -1,2 +1,2 @@
--r requirements.txt
+# Only for python -m tools.extract (Windows, ODBC Driver 17 for SQL Server).
 pyodbc==5.5.0
