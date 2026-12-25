@@ -192,40 +192,45 @@ The models repository holds two extracted SQL Server models as the demo data: `A
 
 ```mermaid
 sequenceDiagram
-  participant U as Person
-  participant A as Assistant
-  participant W as Working tree
+  participant U as Project team member
+  participant A as Local AI assistant
+  participant W as Local working tree
   participant G as GitHub (models repo)
-  participant C as CI
+  participant C as GitHub Actions (AI-powered)
   participant D as Data architect
-  participant T as Telegram (demo only)
-  U->>A: describes a need
+  U->>A: 𝟭 𝗗𝗿𝗮𝗳𝘁: describes a need
   A->>W: edits models/ (skill model-change)
-  A->>U: shows design and impact (impact-preview, tools.preview)
-  U->>A: confirms
+  A->>U: 𝟮 𝗣𝗿𝗲𝘃𝗶𝗲𝘄: shows design and impact (impact-preview, tools.preview)
+  A->>W: 𝟯 𝗗𝗲𝘀𝗰𝗿𝗶𝗯𝗲: writes the PR body (pull_request_template.md)
+  U->>A: 𝟰 𝗦𝘂𝗯𝗺𝗶𝘁: confirms
   A->>G: branch model/<topic>, push, draft PR (open-model-pr)
-  G->>C: pull_request_target
-  C-->>T: PR opened or pushed (DA inbox)
+  G->>C: 𝟱 𝗔𝘂𝘁𝗼𝗺𝗮𝘁𝗲𝗱 𝗿𝗲𝘃𝗶𝗲𝘄: pull_request_target
+  C-->>D: notification: PR opened or pushed
   C-->>G: model-schema, standards, ai-review, labels, impact comment, ERD preview
-  C-->>T: AI review verdict (DA and Member inboxes)
-  D->>G: approve / reject / /decision comment
-  C-->>T: DA review or comment (Member inbox)
-  G->>G: merge (gated)
-  C-->>T: merged (Member inbox)
+  C-->>D: notification: AI review verdict
+  C-->>U: notification: AI review verdict
+  D->>G: 𝟲 𝗗𝗲𝗰𝗶𝘀𝗶𝗼𝗻: approve / reject / /decision comment
+  C-->>U: notification: DA review or comment
+  G->>G: 𝟳 𝗠𝗲𝗿𝗴𝗲 𝗮𝗻𝗱 𝗹𝗼𝗴: merge (gated)
+  C-->>U: notification: merged
   C-->>G: decision log line on decision-log branch
 ```
 
-1. **Draft.** The person describes a need in business words. The `model-change` skill settles the
+Each numbered step below is marked in the diagram: the first message of a step carries its number
+and name in bold. Solid arrows
+are actions; dashed arrows are automated results and notifications.
+
+1. **Draft.** The project team member describes a need in business words. The `model-change` skill settles the
    platform, reads the rules and nearby models, asks one question at a time with a proposed default,  and edits `models/` only. It does not invent business meaning.
 2. **Preview.** `python -m tools.preview` validates, runs the rules, classifies the change and
-   renders impact. A change that fails `model-schema` is not ready; blocking findings may go forward  only if the person knowingly accepts that the PR cannot pass.
+   renders impact. A change that fails `model-schema` is not ready; blocking findings may go forward  only if the project team member knowingly accepts that the PR cannot pass.
 3. **Describe.** The PR body follows `pull_request_template.md`: summary, change classes, and a  `Justification:` line for anything dropped, renamed, narrowed or tightened that is used downstream (feeds I-01); `Closes #N` when it answers a request.
 4. **Submit.** `open-model-pr` verifies identity (expected login equals the `gh` login and the
    remote URL's user; stops on any mismatch), moves work to `model/<topic>` from up-to-date
-   `origin/main`, commits only the change's files, shows the person the change and impact, warns that submission publishes to the public repository, **asks for explicit confirmation**, rechecks identity, then pushes and opens a draft PR. It never reports success until the remote PR exists.
+   `origin/main`, commits only the change's files, shows the project team member the change and impact, warns that submission publishes to the public repository, **asks for explicit confirmation**, rechecks identity, then pushes and opens a draft PR. It never reports success until the remote PR exists.
 5. **Automated review** (section 7). Findings are advice; blocking findings keep the PR from passing.
    In the demo, Telegram messages (the dashed arrows, section 7.4) tell each side when to act.
-6. **Decision.** A DA other than the author approves, rejects, or records a `/decision`.
+6. **Decision.** A data architect (DA) other than the author approves, rejects, or records a `/decision`.
 7. **Merge and log.** Every merged or closed PR adds a line to `decisions.jsonl` on `decision-log`.
 
 ## 7. Continuous integration (models repository)
