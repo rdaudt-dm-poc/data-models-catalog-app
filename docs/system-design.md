@@ -1,3 +1,5 @@
+> Superseded by [system-design.html](system-design.html), which is now the source of truth. This file is kept for reference and is no longer updated.
+
 # Data models catalog: system design
 
 Status as of 2026-12-24: app `v0.9.0`, models repository pinned to it (`app.pin`).

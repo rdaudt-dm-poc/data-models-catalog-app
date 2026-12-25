@@ -218,3 +218,8 @@ def test_filterable_tables_marked():
         m = re.compile(r"<table[^>]*>").search(html, start)
         assert m and "data-filterable" in m.group(0), f"first table in {sid} is not filterable"
         assert "<thead>" in html[m.end():m.end() + 20], sid
+
+
+def test_markdown_is_marked_superseded():
+    first = next(l for l in MARKDOWN.read_text(encoding="utf-8").splitlines() if l.strip())
+    assert "system-design.html" in first and "Superseded" in first
