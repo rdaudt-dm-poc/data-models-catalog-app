@@ -42,6 +42,11 @@ changes:
 `demo/reload-<date>` with `models/` restored from the newest `demo-baseline-*` tag.
 Nothing is pushed. To go back to it later, run it again.
 
+The script stops, and changes nothing, if you have uncommitted changes, files under
+`models/` that are not committed, or no `demo-baseline-*` tag (run `git fetch --tags`).
+Commit or stash your work first. To restore an older baseline: `--tag <name>`. Your
+branches are not touched, so a change you drafted earlier is still on its own branch.
+
 ## How a change travels
 
 1. You draft it on a branch named `model/<short-topic>`.
@@ -194,6 +199,7 @@ own `git config user.email`: the marks that show the other person's changes depe
 
 | What you see | What it means |
 |---|---|
+| `reload-demo` refuses | Uncommitted changes, untracked files under `models/`, or no baseline tag. Commit or stash, `git fetch --tags`, run it again |
 | `model-schema` fails | A file is not valid for its platform or `model.yaml`. Read the check's summary; fix the file. Not mergeable until fixed |
 | `standards` fails | A blocking rule is violated by your change. The comment names the rule id; see `RULES.md`. A rule that seems wrong for your case: say so in the pull request, the DA decides |
 | `ai-review` fails | Findings with ids (F1, F2 ...). Fix and push. Three failures bring in a DA |
