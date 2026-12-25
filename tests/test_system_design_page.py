@@ -182,3 +182,30 @@ def test_text_equivalent_matches_messages():
     html = PAGE.read_text(encoding="utf-8")
     sec = html[html.index('<section id="s6">'):html.index('<section id="s7">')]
     assert sec.count("data-msg=") == len(life_of_change()["messages"])
+
+
+FLOW_BLOCKS = ("data-context", "data-erd-editor")
+
+
+def test_flow_data_valid():
+    info = load_page()
+    for name in FLOW_BLOCKS:
+        d = info.json_blocks[name]
+        ids = [n["id"] for n in d["nodes"]]
+        assert len(ids) == len(set(ids)), name
+        groups = {g["id"] for g in d.get("groups", [])}
+        for n in d["nodes"]:
+            assert n["detail"].strip() and n["label"].strip(), n
+            assert n["section"] in info.ids, n
+            assert n.get("group", None) is None or n["group"] in groups, n
+        for e in d["edges"]:
+            assert e["from"] in ids and e["to"] in ids, e
+
+
+def test_flow_text_equivalent_matches_edges():
+    html = PAGE.read_text(encoding="utf-8")
+    info = load_page()
+    for name in FLOW_BLOCKS:
+        m = re.search(rf'<details class="textual" data-flow="{name}">(.*?)</details>', html, re.S)
+        assert m, name
+        assert m.group(1).count("data-edge=") == len(info.json_blocks[name]["edges"]), name

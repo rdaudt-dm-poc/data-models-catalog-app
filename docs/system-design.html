@@ -68,6 +68,19 @@ pre:hover .copy, .copy:focus { opacity:1; }
 #s6 ol > li.current { background:var(--panel); border-left:3px solid var(--accent); padding-left:.5rem; margin-left:-.7rem; }
 #s6 ol > li { cursor:pointer; }
 details.textual { font-size:.88rem; margin:.4rem 0 1rem; } details.textual ol { margin:.4rem 0; padding-left:1.3rem; } details.textual li { cursor:default; }
+.fl-wrap { margin:.5rem 0; }
+.fl svg { width:100%; height:auto; display:block; }
+.fl .grp { fill:none; stroke:var(--line); stroke-dasharray:4 4; } .fl .grp-label { fill:var(--muted); font-size:12px; }
+.fl .node rect { fill:var(--panel); stroke:var(--line); stroke-width:1.2; } .fl .node.store rect { stroke-dasharray:5 3; }
+.fl .node { cursor:pointer; } .fl .node:hover rect, .fl .node:focus rect { stroke:var(--accent); } .fl .node:focus { outline:none; }
+.fl .node.sel rect { stroke:var(--accent); stroke-width:2.2; }
+.fl .node .t1 { fill:var(--fg); font-size:12.5px; font-weight:600; } .fl .node .t2 { fill:var(--muted); font-size:11px; }
+.fl .tipshape { fill:var(--muted); }
+.fl .edge .arrow { stroke:var(--muted); stroke-width:1.3; fill:none; } .fl .edge .elabel { fill:var(--muted); font-size:11px; paint-order:stroke; stroke:var(--bg); stroke-width:4px; stroke-linejoin:round; }
+.fl.focused .edge, .fl.focused .node:not(.sel):not(.nb) { opacity:.22; }
+.fl .edge.on .arrow { stroke:var(--accent); stroke-width:1.8; } .fl .edge.on .elabel { fill:var(--fg); }
+.fl-panel { border:1px solid var(--line); border-radius:4px; padding:.6rem .8rem; margin-top:.5rem; background:var(--panel); font-size:.92rem; min-height:3.2rem; }
+.fl-panel h4 { margin:0 0 .2rem; font-size:.95rem; } .fl-panel p { margin:.2rem 0; } .fl-hint { color:var(--muted); }
 figure.widget { margin:1.2rem 0; }
 @media (min-width: 1100px) { figure.widget { margin-left:-4rem; margin-right:-4rem; } }
 @media (max-width: 900px) {
@@ -223,6 +236,8 @@ read from <code>main</code>, never from the pull request, so a change cannot gra
 <section id="s3">
 <h2>3. System context and repositories<a class="anchor" href="#s3" aria-label="Link to section 3"></a></h2>
 <figure class="widget"><div data-widget="flow" data-source="data-context" aria-label="System context diagram"></div><noscript><p>System context diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
+<details class="textual" data-flow="data-context"><summary>Text version of the diagram</summary><ul><li data-edge="0">ERD editor sends to Clone of models repo (edits files)</li><li data-edge="1">Claude Code + skills sends to Clone of models repo (edits files)</li><li data-edge="2">Claude Code + skills sends to models repo (gh: push, draft PR)</li><li data-edge="3">models repo sends to Claude Code + skills (scripts/bootstrap: app.pin)</li><li data-edge="4">models repo sends to GitHub Actions (pull_request_target)</li><li data-edge="5">GitHub Actions sends to app repo (checks out app.pin sha)</li><li data-edge="6">GitHub Actions sends to gh-pages</li><li data-edge="7">GitHub Actions sends to decision-log branch</li></ul></details>
+
 <p>Two repositories, deliberately separate:</p>
 <ul>
 <li>
@@ -694,6 +709,8 @@ preview with the change drawn on the diagram. It never blocks a PR. The <code>er
 <h3>10.3 Editor (phase 2, local)<a class="anchor" href="#s10-3" aria-label="Link to section 10.3"></a></h3>
 <p>A single-user local web app: <code>python -m tools.erd_editor</code>. <strong>It edits the model files in the working tree and does nothing else</strong>: no git writes, no network except <code>127.0.0.1</code>.</p>
 <figure class="widget"><div data-widget="flow" data-source="data-erd-editor" aria-label="ERD editor data flow diagram"></div><noscript><p>ERD editor data flow diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
+<details class="textual" data-flow="data-erd-editor"><summary>Text version of the diagram</summary><ul><li data-edge="0">Browser page sends to erd_server (HTTP JSON + SSE)</li><li data-edge="1">erd_server sends to erd_session.Session</li><li data-edge="2">erd_session.Session sends to erd_edit.apply_edit</li><li data-edge="3">erd_session.Session sends to validate.model_errors</li><li data-edge="4">erd_session.Session sends to erd_data / erd_scope</li><li data-edge="5">erd_session.Session exchanges data with models/ files</li><li data-edge="6">erd_session.Session exchanges data with .git/erd-layout.json</li><li data-edge="7">erd_session.Session sends to git objects: base (read-only git)</li></ul></details>
+
 <p><strong>Server</strong> (<code>erd_server.py</code>): binds <code>127.0.0.1</code>. Routes:</p>
 <table>
 <thead>
@@ -904,6 +921,8 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </div>
 <!-- data -->
 <script type="application/json" id="data-life-of-change">{"participants": [{"id": "U", "label": "Project team member"}, {"id": "A", "label": "Local AI assistant"}, {"id": "W", "label": "Local working tree"}, {"id": "G", "label": "GitHub (models repo)"}, {"id": "C", "label": "GitHub Actions (AI-powered)"}, {"id": "D", "label": "Data architect"}], "steps": [{"n": 1, "title": "Draft", "anchor": "s6-step-1"}, {"n": 2, "title": "Preview", "anchor": "s6-step-2"}, {"n": 3, "title": "Describe", "anchor": "s6-step-3"}, {"n": 4, "title": "Submit", "anchor": "s6-step-4"}, {"n": 5, "title": "Automated review", "anchor": "s6-step-5"}, {"n": 6, "title": "Decision", "anchor": "s6-step-6"}, {"n": 7, "title": "Merge and log", "anchor": "s6-step-7"}], "messages": [{"step": 1, "from": "U", "to": "A", "text": "describes a need", "kind": "call"}, {"step": 1, "from": "A", "to": "W", "text": "edits models/ (skill model-change)", "kind": "call"}, {"step": 2, "from": "A", "to": "U", "text": "shows design and impact (impact-preview, tools.preview)", "kind": "call"}, {"step": 3, "from": "A", "to": "W", "text": "writes the PR body (pull_request_template.md)", "kind": "call"}, {"step": 4, "from": "U", "to": "A", "text": "confirms", "kind": "call"}, {"step": 4, "from": "A", "to": "G", "text": "branch model/\u003ctopic\u003e, push, draft PR (open-model-pr)", "kind": "call"}, {"step": 5, "from": "G", "to": "C", "text": "pull_request_target", "kind": "call"}, {"step": 5, "from": "C", "to": "D", "text": "PR opened or pushed", "kind": "notification"}, {"step": 5, "from": "C", "to": "G", "text": "model-schema, standards, ai-review, labels, impact comment, ERD preview", "kind": "result"}, {"step": 5, "from": "C", "to": "D", "text": "AI review verdict", "kind": "notification"}, {"step": 5, "from": "C", "to": "U", "text": "AI review verdict", "kind": "notification"}, {"step": 6, "from": "D", "to": "G", "text": "approve / reject / /decision comment", "kind": "call"}, {"step": 6, "from": "C", "to": "U", "text": "DA review or comment", "kind": "notification"}, {"step": 7, "from": "G", "to": "G", "text": "merge (gated)", "kind": "call"}, {"step": 7, "from": "C", "to": "U", "text": "merged", "kind": "notification"}, {"step": 7, "from": "C", "to": "G", "text": "decision log line on decision-log branch", "kind": "result"}]}</script>
+<script type="application/json" id="data-context">{"width": 780, "height": 420, "groups": [{"id": "local", "label": "User's machine", "x": 10, "y": 24, "w": 340, "h": 386}, {"id": "gh", "label": "GitHub", "x": 400, "y": 24, "w": 370, "h": 386}], "nodes": [{"id": "E", "label": "ERD editor", "sub": "127.0.0.1", "x": 95, "y": 110, "detail": "A single-user local web app (python -m tools.erd_editor), bound to 127.0.0.1. It edits the model files in the working tree and does nothing else: no git writes, no network except 127.0.0.1.", "section": "s10-3", "group": "local"}, {"id": "A", "label": "Claude Code + skills", "sub": ".app/authoring", "x": 255, "y": 110, "detail": "The modeling assistant, running in a clone of the models repository with the app's skills from .app/authoring. It edits models/ only and, after the person confirms, pushes a branch and opens a draft pull request with gh.", "section": "s9", "group": "local"}, {"id": "W", "label": "Clone of models repo", "sub": "models/ working tree", "x": 175, "y": 310, "detail": "The working tree on the user's machine: models/\u003cplatform\u003e/\u003cmodel\u003e/ files and the manifest per model. Both the assistant and the ERD editor write here.", "section": "s4-1", "group": "local", "w": 170}, {"id": "M", "label": "models repo", "sub": "data-models-catalog", "x": 520, "y": 110, "detail": "rdaudt-dm-poc/data-models-catalog: the models, workflows, rulesets, CODEOWNERS, app.pin, scripts/bootstrap, scripts/reload-demo, the demo seed branches and a thin CLAUDE.md.", "section": "s3", "group": "gh"}, {"id": "P", "label": "app repo", "sub": "data-models-catalog-app", "x": 700, "y": 110, "detail": "rdaudt-dm-poc/data-models-catalog-app: ordinary software (checks, review, impact, decisions, skills). A change needs a pull request and the tool-tests check. The models repository runs it at the commit app.pin names.", "section": "s3", "group": "gh", "w": 130}, {"id": "CI", "label": "GitHub Actions", "sub": "checks, AI review, routing, decisions, ERD preview", "x": 610, "y": 232, "detail": "Workflows in the models repository (all run on pull_request_target or issue_comment, so the trusted copy on main runs): model-schema, standards, review, routing, decisions, erd-preview. Each checks out the app at the app.pin sha.", "section": "s7", "group": "gh", "w": 200}, {"id": "PG", "label": "gh-pages", "sub": "pr/N/ previews", "x": 520, "y": 350, "detail": "Branch that holds ERD previews under pr/N/. The erd-preview publish job copies only comment.md and index.html to it.", "section": "s10-2", "group": "gh"}, {"id": "DL", "label": "decision-log branch", "x": 700, "y": 350, "detail": "Branch with decisions.jsonl: one line for every merged or closed pull request.", "section": "s8-2", "group": "gh", "w": 130}], "edges": [{"from": "E", "to": "W", "label": "edits files"}, {"from": "A", "to": "W", "label": "edits files"}, {"from": "A", "to": "M", "label": "gh: push, draft PR"}, {"from": "M", "to": "A", "label": "scripts/bootstrap: app.pin"}, {"from": "M", "to": "CI", "label": "pull_request_target", "anchor": "end"}, {"from": "CI", "to": "P", "label": "checks out app.pin sha", "anchor": "start"}, {"from": "CI", "to": "PG"}, {"from": "CI", "to": "DL"}]}</script>
+<script type="application/json" id="data-erd-editor">{"width": 780, "height": 400, "groups": [], "nodes": [{"id": "B", "label": "Browser page", "sub": "erd_assets JS", "x": 390, "y": 40, "detail": "The page served at / (JS from tools/erd_assets). It talks to the server over HTTP JSON and server-sent events.", "section": "s10-3"}, {"id": "S", "label": "erd_server", "sub": "ThreadingHTTPServer", "x": 390, "y": 125, "detail": "ThreadingHTTPServer bound to 127.0.0.1. Routes: /, /api/models, /api/scope, /api/diagram, /api/table, /api/edit, /api/layout, /api/events.", "section": "s10-3"}, {"id": "N", "label": "erd_session.Session", "x": 390, "y": 215, "detail": "Holds the file set, the scope, the base and a digest. An edit is applied, validated, snapshotted, written, and restored on any failure.", "section": "s10-3"}, {"id": "X", "label": "erd_edit.apply_edit", "sub": "pure", "x": 70, "y": 330, "detail": "Pure function: returns only the paths that change (text, or None for a delete).", "section": "s10-3", "w": 112}, {"id": "V", "label": "validate.model_errors", "x": 195, "y": 330, "detail": "Runs on the would-be file set. An edit that would make the model fail its structure checks is refused, not written.", "section": "s5", "w": 112}, {"id": "D", "label": "erd_data / erd_scope", "x": 320, "y": 330, "detail": "build_diagram turns base and head file sets into one diagram per model; erd_scope chooses which objects load (globs, subject areas, neighbour depth 0 to 3).", "section": "s10-1", "w": 112}, {"id": "F", "label": "models/ files", "x": 445, "y": 330, "detail": "The model files in the working tree: the only thing the editor changes.", "section": "s4-1", "w": 112, "kind": "store"}, {"id": "L", "label": ".git/erd-layout.json", "x": 570, "y": 330, "detail": "Table positions, per user and per clone, never tracked. Outside a git clone they live in memory only.", "section": "s10-3", "w": 112, "kind": "store"}, {"id": "G", "label": "git objects: base", "x": 695, "y": 330, "detail": "Read only, to find the base (fork point from origin/main, else main) that marks are drawn against.", "section": "s10-3", "w": 112, "kind": "store"}], "edges": [{"from": "B", "to": "S", "label": "HTTP JSON + SSE"}, {"from": "S", "to": "N"}, {"from": "N", "to": "X"}, {"from": "N", "to": "V"}, {"from": "N", "to": "D"}, {"from": "N", "to": "F", "both": true}, {"from": "N", "to": "L", "both": true}, {"from": "N", "to": "G", "label": "read-only git"}]}</script>
 <!-- scripts -->
 <script>
 (function () {
@@ -1178,6 +1197,90 @@ File names are checked for cross-platform safety (reserved characters, Windows d
       box.appendChild(s);
     }
     setStep(0);
+  });
+
+  // flow diagram: SD.register('flow', render); nodes carry x, y (centre), optional w, sub, group, kind
+  SD.register("flow", function (host, data) {
+    if (!data) { host.appendChild(el("p", null, "Diagram data is missing.")); return; }
+    var wrapEl = el("div", { "class": "fl-wrap" }), box = el("div", { "class": "fl" }), panel = el("div", { "class": "fl-panel", "aria-live": "polite" });
+    wrapEl.appendChild(box); wrapEl.appendChild(panel); host.appendChild(wrapEl);
+    var byId = {};
+    data.nodes.forEach(function (n) {
+      n.w = n.w || 150;
+      n.lines = wrap(n.label, Math.floor((n.w - 12) / 6.6));
+      n.subLines = n.sub ? wrap(n.sub, Math.floor((n.w - 12) / 5.8)) : [];
+      n.h = 14 + n.lines.length * 15 + n.subLines.length * 13;
+      byId[n.id] = n;
+    });
+    var rev = {};
+    data.edges.forEach(function (e) { if (!e.both) rev[e.from + ">" + e.to] = true; });
+    function clip(n, tx, ty) {
+      var dx = tx - n.x, dy = ty - n.y, hw = n.w / 2 + 2, hh = n.h / 2 + 2;
+      var t = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
+      return [n.x + dx * t, n.y + dy * t];
+    }
+    var s = svg("svg", { viewBox: "0 0 " + data.width + " " + data.height, role: "img", "aria-label": host.getAttribute("aria-label") + ". A text version follows." });
+    var defs = svg("defs");
+    ["fl-tip"].forEach(function (id) {
+      var mk = svg("marker", { id: id, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" });
+      mk.appendChild(svg("path", { d: "M0 0 L10 5 L0 10 z", "class": "tipshape" })); defs.appendChild(mk);
+    });
+    s.appendChild(defs);
+    (data.groups || []).forEach(function (g) {
+      s.appendChild(svg("rect", { x: g.x, y: g.y, width: g.w, height: g.h, rx: 8, "class": "grp" }));
+      s.appendChild(svg("text", { x: g.x + 12, y: g.y + 18, "class": "grp-label" }, g.label));
+    });
+    var edgeEls = [];
+    data.edges.forEach(function (e) {
+      var a = byId[e.from], b = byId[e.to], off = 0;
+      if (!e.both && rev[e.to + ">" + e.from]) off = 9;
+      var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len * off, ny = dx / len * off;
+      var p1 = clip(a, b.x + nx, b.y + ny), p2 = clip(b, a.x + nx, a.y + ny);
+      p1 = [p1[0] + nx, p1[1] + ny]; p2 = [p2[0] + nx, p2[1] + ny];
+      var g = svg("g", { "class": "edge" });
+      var line = svg("line", { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], "class": "arrow", "marker-end": "url(#fl-tip)" });
+      if (e.both) line.setAttribute("marker-start", "url(#fl-tip)");
+      g.appendChild(line);
+      if (e.label) {
+        var lx = (p1[0] + p2[0]) / 2 + (off ? nx * 1.8 : 0), ly = (p1[1] + p2[1]) / 2 + (off ? ny * 1.8 : -6);
+        g.appendChild(svg("text", { x: lx + (e.anchor === "end" ? -8 : e.anchor === "start" ? 8 : 0), y: ly + 3, "text-anchor": e.anchor || "middle", "class": "elabel" }, e.label));
+      }
+      s.appendChild(g); edgeEls.push({ e: e, el: g });
+    });
+    var nodeEls = {}, selected = null;
+    data.nodes.forEach(function (n) {
+      var g = svg("g", { "class": "node" + (n.kind === "store" ? " store" : ""), tabindex: "0", role: "button", "aria-label": n.label + (n.sub ? ", " + n.sub : "") });
+      g.appendChild(svg("rect", { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: n.kind === "store" ? 14 : 5 }));
+      var ty = n.y - n.h / 2 + 7;
+      n.lines.forEach(function (ln) { ty += 15; g.appendChild(svg("text", { x: n.x, y: ty - 3, "text-anchor": "middle", "class": "t1" }, ln)); });
+      n.subLines.forEach(function (ln) { ty += 13; g.appendChild(svg("text", { x: n.x, y: ty - 3, "text-anchor": "middle", "class": "t2" }, ln)); });
+      g.addEventListener("click", function () { select(selected === n.id ? null : n.id); });
+      g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(selected === n.id ? null : n.id); } });
+      s.appendChild(g); nodeEls[n.id] = g;
+    });
+    box.appendChild(s);
+    host.addEventListener("keydown", function (ev) { if (ev.key === "Escape") select(null); });
+    function select(id) {
+      selected = id;
+      box.classList.toggle("focused", !!id);
+      var near = {};
+      edgeEls.forEach(function (x) {
+        var on = !!id && (x.e.from === id || x.e.to === id);
+        x.el.classList.toggle("on", on);
+        if (on) { near[x.e.from] = near[x.e.to] = true; }
+      });
+      data.nodes.forEach(function (n) { nodeEls[n.id].classList.toggle("sel", n.id === id); nodeEls[n.id].classList.toggle("nb", !!near[n.id]); });
+      panel.textContent = "";
+      if (!id) { panel.appendChild(el("p", { "class": "fl-hint" }, "Select a component to see what it is and where it is described. Escape clears the selection.")); return; }
+      var n = byId[id], sec = document.getElementById(n.section), head = sec && sec.querySelector("h2, h3");
+      panel.appendChild(el("h4", null, n.label + (n.sub ? " (" + n.sub + ")" : "")));
+      panel.appendChild(el("p", null, n.detail));
+      if (head) {
+        var p = el("p"), a = el("a", { href: "#" + n.section }, "Section " + SD.headingText(head));
+        p.appendChild(a); panel.appendChild(p);
+      }
+    }
+    select(null);
   });
 
   // widgets: [data-widget] gets the parsed JSON of the block named by data-source
