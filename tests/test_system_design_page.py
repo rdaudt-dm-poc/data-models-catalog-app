@@ -134,3 +134,51 @@ def test_search_control_present():
     info = load_page()
     assert "search" in info.ids and "search-results" in info.ids
     assert "SD.search" in "\n".join(info.scripts)
+
+
+def safe_json_for_script(obj) -> str:
+    """The rule for data blocks: serialise, then escape <, > and & so a block can never close its tag."""
+    return (json.dumps(obj).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
+def life_of_change():
+    return load_page().json_blocks["data-life-of-change"]
+
+
+def test_life_of_change_data_valid():
+    info = load_page()
+    d = life_of_change()
+    parts = {p["id"] for p in d["participants"]}
+    assert parts == {"U", "A", "W", "G", "C", "D"}
+    assert [s["n"] for s in d["steps"]] == list(range(1, 8))
+    for m in d["messages"]:
+        assert m["from"] in parts and m["to"] in parts, m
+        assert m["step"] in {s["n"] for s in d["steps"]}, m
+        assert m["kind"] in ("call", "result", "notification"), m
+        assert m["text"].strip()
+    for s in d["steps"]:
+        assert any(m["step"] == s["n"] for m in d["messages"]), f"step {s['n']} has no message"
+        assert s["anchor"] in info.ids, s
+
+
+def test_section6_list_matches_steps():
+    html = PAGE.read_text(encoding="utf-8")
+    sec = html[html.index('<section id="s6">'):html.index('<section id="s7">')]
+    items = re.findall(r'<li id="(s6-step-\d)">\s*<strong>([^<]+?)\.?</strong>', sec)
+    assert [(i, t.strip(".").strip()) for i, t in items] == [
+        (s["anchor"], s["title"]) for s in life_of_change()["steps"]
+    ]
+
+
+def test_data_text_is_inert():
+    nasty = {"text": "</script><b>x & y"}
+    assert "<" not in safe_json_for_script(nasty) and json.loads(safe_json_for_script(nasty)) == nasty
+    html = PAGE.read_text(encoding="utf-8")
+    for m in re.finditer(r'<script type="application/json"[^>]*>(.*?)</script>', html, re.S):
+        assert "</" not in m.group(1) and "<" not in m.group(1)
+
+
+def test_text_equivalent_matches_messages():
+    html = PAGE.read_text(encoding="utf-8")
+    sec = html[html.index('<section id="s6">'):html.index('<section id="s7">')]
+    assert sec.count("data-msg=") == len(life_of_change()["messages"])

@@ -49,7 +49,27 @@ code { background:var(--code); padding:.1em .3em; border-radius:3px; font-size:.
 pre { position:relative; background:var(--code); padding:.8rem 1rem; overflow-x:auto; border-radius:4px; } pre code { background:none; padding:0; }
 .copy { position:absolute; top:.3rem; right:.3rem; font-size:.75rem; padding:.05rem .4rem; opacity:.0; }
 pre:hover .copy, .copy:focus { opacity:1; }
+.sq-wrap { margin:.5rem 0; }
+.sq-controls { display:flex; flex-wrap:wrap; gap:.4rem .9rem; align-items:center; font-size:.88rem; margin-bottom:.4rem; }
+.sq-controls label { display:inline-flex; gap:.3rem; align-items:center; cursor:pointer; }
+.sq-status { color:var(--muted); font-size:.88rem; min-height:1.4em; }
+.sq svg { width:100%; height:auto; display:block; font-family:inherit; }
+.sq .line { stroke:var(--line); stroke-width:1; stroke-dasharray:3 3; }
+.sq .head rect { fill:var(--panel); stroke:var(--line); } .sq .head text, .sq .lbl { fill:var(--fg); font-size:11.5px; }
+.sq .lbl { paint-order:stroke; stroke:var(--bg); stroke-width:4px; stroke-linejoin:round; }
+.sq .arrow { stroke:var(--fg); stroke-width:1.3; fill:none; }
+.sq .dashed .arrow { stroke-dasharray:5 4; }
+.sq .notification .arrow, .sq .notification .lbl { stroke-opacity:1; }
+.sq .notification .arrow { stroke:var(--accent); } .sq .notification .lbl { fill:var(--accent); }
+.sq .tip { fill:var(--fg); } .sq .notification .tip { fill:var(--accent); }
+.sq .msg { transition:opacity .15s; } .sq.focused .msg:not(.on), .sq.focused .stepmark:not(.on) { opacity:.18; }
+.sq .stepmark text { fill:var(--muted); font-size:11px; font-weight:700; } .sq .stepmark.on text { fill:var(--fg); }
+.sq .stepsep { stroke:var(--line); stroke-width:.6; }
+#s6 ol > li.current { background:var(--panel); border-left:3px solid var(--accent); padding-left:.5rem; margin-left:-.7rem; }
+#s6 ol > li { cursor:pointer; }
+details.textual { font-size:.88rem; margin:.4rem 0 1rem; } details.textual ol { margin:.4rem 0; padding-left:1.3rem; } details.textual li { cursor:default; }
 figure.widget { margin:1.2rem 0; }
+@media (min-width: 1100px) { figure.widget { margin-left:-4rem; margin-right:-4rem; } }
 @media (max-width: 900px) {
   #toc-toggle { display:inline-block; }
   #toc { display:none; position:fixed; top:2.9rem; left:0; bottom:0; z-index:9; background:var(--bg); border-right:1px solid var(--line); flex-basis:auto; width:18rem; max-height:none; }
@@ -408,22 +428,25 @@ Violations already on the base are never reported: only what a change introduces
 <section id="s6">
 <h2>6. Life of a model change<a class="anchor" href="#s6" aria-label="Link to section 6"></a></h2>
 <figure class="widget"><div data-widget="sequence" data-source="data-life-of-change" aria-label="Life of a model change, sequence diagram"></div><noscript><p>Life of a model change, sequence diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
+<details class="textual"><summary>Text version of the diagram</summary><ol><li data-msg="0" data-step="1">Step 1: Project team member sends Local AI assistant: describes a need</li><li data-msg="1" data-step="1">Step 1: Local AI assistant sends Local working tree: edits models/ (skill model-change)</li><li data-msg="2" data-step="2">Step 2: Local AI assistant sends Project team member: shows design and impact (impact-preview, tools.preview)</li><li data-msg="3" data-step="3">Step 3: Local AI assistant sends Local working tree: writes the PR body (pull_request_template.md)</li><li data-msg="4" data-step="4">Step 4: Project team member sends Local AI assistant: confirms</li><li data-msg="5" data-step="4">Step 4: Local AI assistant sends GitHub (models repo): branch model/&lt;topic&gt;, push, draft PR (open-model-pr)</li><li data-msg="6" data-step="5">Step 5: GitHub (models repo) sends GitHub Actions (AI-powered): pull_request_target</li><li data-msg="7" data-step="5">Step 5: GitHub Actions (AI-powered) notifies Data architect: PR opened or pushed</li><li data-msg="8" data-step="5">Step 5: GitHub Actions (AI-powered) returns GitHub (models repo): model-schema, standards, ai-review, labels, impact comment, ERD preview</li><li data-msg="9" data-step="5">Step 5: GitHub Actions (AI-powered) notifies Data architect: AI review verdict</li><li data-msg="10" data-step="5">Step 5: GitHub Actions (AI-powered) notifies Project team member: AI review verdict</li><li data-msg="11" data-step="6">Step 6: Data architect sends GitHub (models repo): approve / reject / /decision comment</li><li data-msg="12" data-step="6">Step 6: GitHub Actions (AI-powered) notifies Project team member: DA review or comment</li><li data-msg="13" data-step="7">Step 7: GitHub (models repo) sends itself: merge (gated)</li><li data-msg="14" data-step="7">Step 7: GitHub Actions (AI-powered) notifies Project team member: merged</li><li data-msg="15" data-step="7">Step 7: GitHub Actions (AI-powered) returns GitHub (models repo): decision log line on decision-log branch</li></ol></details>
+
 <p>Each numbered step below is marked in the diagram: the first message of a step carries its number
-and name in bold. Solid arrows
-are actions; dashed arrows are automated results and notifications.</p>
+and name in bold. Solid arrows are actions; dashed arrows are automated results and notifications.
+Use the buttons, the arrow keys or the numbered list to step through the flow, and the checkboxes to hide an
+actor or the notifications.</p>
 <ol>
-<li><strong>Draft.</strong> The project team member describes a need in business words. The <code>model-change</code> skill settles the
+<li id="s6-step-1"><strong>Draft.</strong> The project team member describes a need in business words. The <code>model-change</code> skill settles the
    platform, reads the rules and nearby models, asks one question at a time with a proposed default,  and edits <code>models/</code> only. It does not invent business meaning.</li>
-<li><strong>Preview.</strong> <code>python -m tools.preview</code> validates, runs the rules, classifies the change and
+<li id="s6-step-2"><strong>Preview.</strong> <code>python -m tools.preview</code> validates, runs the rules, classifies the change and
    renders impact. A change that fails <code>model-schema</code> is not ready; blocking findings may go forward  only if the project team member knowingly accepts that the PR cannot pass.</li>
-<li><strong>Describe.</strong> The PR body follows <code>pull_request_template.md</code>: summary, change classes, and a  <code>Justification:</code> line for anything dropped, renamed, narrowed or tightened that is used downstream (feeds I-01); <code>Closes #N</code> when it answers a request.</li>
-<li><strong>Submit.</strong> <code>open-model-pr</code> verifies identity (expected login equals the <code>gh</code> login and the
+<li id="s6-step-3"><strong>Describe.</strong> The PR body follows <code>pull_request_template.md</code>: summary, change classes, and a  <code>Justification:</code> line for anything dropped, renamed, narrowed or tightened that is used downstream (feeds I-01); <code>Closes #N</code> when it answers a request.</li>
+<li id="s6-step-4"><strong>Submit.</strong> <code>open-model-pr</code> verifies identity (expected login equals the <code>gh</code> login and the
    remote URL's user; stops on any mismatch), moves work to <code>model/&lt;topic&gt;</code> from up-to-date
    <code>origin/main</code>, commits only the change's files, shows the project team member the change and impact, warns that submission publishes to the public repository, <strong>asks for explicit confirmation</strong>, rechecks identity, then pushes and opens a draft PR. It never reports success until the remote PR exists.</li>
-<li><strong>Automated review</strong> (section 7). Findings are advice; blocking findings keep the PR from passing.
+<li id="s6-step-5"><strong>Automated review</strong> (section 7). Findings are advice; blocking findings keep the PR from passing.
    In the demo, Telegram messages (the dashed arrows, section 7.4) tell each side when to act.</li>
-<li><strong>Decision.</strong> A data architect (DA) other than the author approves, rejects, or records a <code>/decision</code>.</li>
-<li><strong>Merge and log.</strong> Every merged or closed PR adds a line to <code>decisions.jsonl</code> on <code>decision-log</code>.</li>
+<li id="s6-step-6"><strong>Decision.</strong> A data architect (DA) other than the author approves, rejects, or records a <code>/decision</code>.</li>
+<li id="s6-step-7"><strong>Merge and log.</strong> Every merged or closed PR adds a line to <code>decisions.jsonl</code> on <code>decision-log</code>.</li>
 </ol>
 
 </section>
@@ -879,6 +902,8 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </section>
 </main>
 </div>
+<!-- data -->
+<script type="application/json" id="data-life-of-change">{"participants": [{"id": "U", "label": "Project team member"}, {"id": "A", "label": "Local AI assistant"}, {"id": "W", "label": "Local working tree"}, {"id": "G", "label": "GitHub (models repo)"}, {"id": "C", "label": "GitHub Actions (AI-powered)"}, {"id": "D", "label": "Data architect"}], "steps": [{"n": 1, "title": "Draft", "anchor": "s6-step-1"}, {"n": 2, "title": "Preview", "anchor": "s6-step-2"}, {"n": 3, "title": "Describe", "anchor": "s6-step-3"}, {"n": 4, "title": "Submit", "anchor": "s6-step-4"}, {"n": 5, "title": "Automated review", "anchor": "s6-step-5"}, {"n": 6, "title": "Decision", "anchor": "s6-step-6"}, {"n": 7, "title": "Merge and log", "anchor": "s6-step-7"}], "messages": [{"step": 1, "from": "U", "to": "A", "text": "describes a need", "kind": "call"}, {"step": 1, "from": "A", "to": "W", "text": "edits models/ (skill model-change)", "kind": "call"}, {"step": 2, "from": "A", "to": "U", "text": "shows design and impact (impact-preview, tools.preview)", "kind": "call"}, {"step": 3, "from": "A", "to": "W", "text": "writes the PR body (pull_request_template.md)", "kind": "call"}, {"step": 4, "from": "U", "to": "A", "text": "confirms", "kind": "call"}, {"step": 4, "from": "A", "to": "G", "text": "branch model/\u003ctopic\u003e, push, draft PR (open-model-pr)", "kind": "call"}, {"step": 5, "from": "G", "to": "C", "text": "pull_request_target", "kind": "call"}, {"step": 5, "from": "C", "to": "D", "text": "PR opened or pushed", "kind": "notification"}, {"step": 5, "from": "C", "to": "G", "text": "model-schema, standards, ai-review, labels, impact comment, ERD preview", "kind": "result"}, {"step": 5, "from": "C", "to": "D", "text": "AI review verdict", "kind": "notification"}, {"step": 5, "from": "C", "to": "U", "text": "AI review verdict", "kind": "notification"}, {"step": 6, "from": "D", "to": "G", "text": "approve / reject / /decision comment", "kind": "call"}, {"step": 6, "from": "C", "to": "U", "text": "DA review or comment", "kind": "notification"}, {"step": 7, "from": "G", "to": "G", "text": "merge (gated)", "kind": "call"}, {"step": 7, "from": "C", "to": "U", "text": "merged", "kind": "notification"}, {"step": 7, "from": "C", "to": "G", "text": "decision log line on decision-log branch", "kind": "result"}]}</script>
 <!-- scripts -->
 <script>
 (function () {
@@ -1040,6 +1065,120 @@ File names are checked for cross-platform safety (reserved characters, Windows d
       if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); box.focus(); box.select(); }
     });
   }
+
+  // sequence diagram: SD.register('sequence', render); data shape is in docs/superpowers/plans
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  SD.svg = svg;
+  function wrap(text, max) {
+    var words = text.split(" "), lines = [], cur = "";
+    words.forEach(function (w) {
+      if (cur && (cur + " " + w).length > max) { lines.push(cur); cur = w; } else cur = cur ? cur + " " + w : w;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  SD.register("sequence", function (host, data) {
+    if (!data) { host.appendChild(el("p", null, "Diagram data is missing.")); return; }
+    var state = { step: 0, hidden: {}, notes: true };
+    var wrapEl = el("div", { "class": "sq-wrap" }), controls = el("div", { "class": "sq-controls" });
+    var prev = el("button", { type: "button" }, "Previous"), next = el("button", { type: "button" }, "Next"), all = el("button", { type: "button" }, "Show all");
+    controls.appendChild(prev); controls.appendChild(next); controls.appendChild(all);
+    var notesBox = el("input", { type: "checkbox", checked: "" });
+    var nl = el("label"); nl.appendChild(notesBox); nl.appendChild(document.createTextNode("Notifications")); controls.appendChild(nl);
+    var boxes = {};
+    data.participants.forEach(function (p) {
+      var cb = el("input", { type: "checkbox", checked: "" }), lb = el("label");
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(p.label)); controls.appendChild(lb); boxes[p.id] = cb;
+      cb.addEventListener("change", function () { state.hidden[p.id] = !cb.checked; draw(); });
+    });
+    var status = el("div", { "class": "sq-status", "aria-live": "polite" });
+    var box = el("div", { "class": "sq", tabindex: "0", role: "group", "aria-label": host.getAttribute("aria-label") + ". Arrow keys change the step." });
+    wrapEl.appendChild(controls); wrapEl.appendChild(status); wrapEl.appendChild(box); host.appendChild(wrapEl);
+
+    var steps = data.steps, byN = {}; steps.forEach(function (s) { byN[s.n] = s; });
+    function listItem(n) { return document.getElementById(byN[n].anchor); }
+    function setStep(n) {
+      state.step = Math.max(0, Math.min(steps.length, n));
+      steps.forEach(function (s) { var li = listItem(s.n); if (li) li.classList.toggle("current", s.n === state.step); });
+      draw();
+    }
+    prev.addEventListener("click", function () { setStep(state.step === 0 ? steps.length : state.step - 1); });
+    next.addEventListener("click", function () { setStep(state.step >= steps.length ? 1 : state.step + 1); });
+    all.addEventListener("click", function () { setStep(0); });
+    notesBox.addEventListener("change", function () { state.notes = notesBox.checked; draw(); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { e.preventDefault(); next.click(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); prev.click(); }
+      else if (e.key === "Escape") { all.click(); }
+    });
+    steps.forEach(function (s) {
+      var li = listItem(s.n);
+      if (li) li.addEventListener("click", function (e) { if (e.target.closest("a, code")) return; setStep(state.step === s.n ? 0 : s.n); });
+    });
+
+    function draw() {
+      var parts = data.participants.filter(function (p) { return !state.hidden[p.id]; });
+      var msgs = data.messages.filter(function (m) {
+        return !state.hidden[m.from] && !state.hidden[m.to] && (state.notes || m.kind !== "notification");
+      });
+      box.textContent = "";
+      box.classList.toggle("focused", state.step !== 0);
+      status.textContent = state.step === 0 ? "All steps shown." : "Step " + state.step + " of " + steps.length + ": " + byN[state.step].title + ".";
+      if (parts.length < 2) { box.appendChild(el("p", null, "Show at least two actors.")); return; }
+      var L = 100, W = 780, R = 10, top = 44, colW = (W - L - R) / parts.length, x = {};
+      parts.forEach(function (p, i) { x[p.id] = L + colW * (i + 0.5); });
+      var rows = [], y = top + 26, lastStep = null;
+      msgs.forEach(function (m) {
+        var span = Math.max(Math.abs(x[m.to] - x[m.from]), 190), lines = wrap(m.text, Math.floor(span / 6.1));
+        if (m.step !== lastStep && lastStep !== null) y += 8;
+        y += 6 + Math.max(lines.length, m.step !== lastStep ? 2 : 1) * 14;
+        rows.push({ m: m, lines: lines, y: y, first: m.step !== lastStep });
+        lastStep = m.step; y += 14;
+      });
+      var H = y + 20;
+      var s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Sequence diagram. A text version follows." });
+      var defs = svg("defs"), mk = svg("marker", { id: "sq-tip", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" });
+      mk.appendChild(svg("path", { d: "M0 0 L10 5 L0 10 z", "class": "tipshape", fill: "currentColor" })); defs.appendChild(mk); s.appendChild(defs);
+      parts.forEach(function (p) {
+        s.appendChild(svg("line", { x1: x[p.id], y1: top, x2: x[p.id], y2: H - 8, "class": "line" }));
+        var g = svg("g", { "class": "head" });
+        var lines = wrap(p.label, Math.floor((colW - 14) / 6.3)), hh = 8 + lines.length * 14;
+        g.appendChild(svg("rect", { x: x[p.id] - (colW - 8) / 2, y: top - hh, width: colW - 8, height: hh, rx: 4 }));
+        lines.forEach(function (ln, i) { g.appendChild(svg("text", { x: x[p.id], y: top - hh + 15 + i * 14, "text-anchor": "middle" }, ln)); });
+        s.appendChild(g);
+      });
+      rows.forEach(function (r, idx) {
+        var m = r.m, on = state.step === 0 || m.step === state.step;
+        if (r.first) {
+          var sm = svg("g", { "class": "stepmark" + (on ? " on" : "") });
+          if (idx > 0) sm.appendChild(svg("line", { x1: 6, x2: W - R, y1: r.y - r.lines.length * 14 - 8, y2: r.y - r.lines.length * 14 - 8, "class": "stepsep" }));
+          var sl = wrap(m.step + " " + byN[m.step].title, 14);
+          sl.forEach(function (ln, i) { sm.appendChild(svg("text", { x: 6, y: r.y - r.lines.length * 14 + 6 + i * 13 }, ln)); });
+          s.appendChild(sm);
+        }
+        var g = svg("g", { "class": "msg " + m.kind + (m.kind !== "call" ? " dashed" : "") + (on ? " on" : "") });
+        var x1 = x[m.from], x2 = x[m.to], mid = (x1 + x2) / 2, anchor = "middle";
+        if (m.from === m.to) {
+          g.appendChild(svg("path", { d: "M" + x1 + " " + (r.y - 8) + " h26 v16 h-24", "class": "arrow", "marker-end": "url(#sq-tip)" }));
+          mid = x1 + 34; anchor = "start";
+        } else {
+          g.appendChild(svg("line", { x1: x1, y1: r.y, x2: x2 + (x2 > x1 ? -1 : 1), y2: r.y, "class": "arrow", "marker-end": "url(#sq-tip)" }));
+        }
+        var t = svg("text", { x: mid, "text-anchor": anchor, "class": "lbl" });
+        r.lines.forEach(function (ln, i) { t.appendChild(svg("tspan", { x: mid, y: r.y - 6 - (r.lines.length - 1 - i) * 14 }, ln)); });
+        g.appendChild(t);
+        s.appendChild(g);
+      });
+      box.appendChild(s);
+    }
+    setStep(0);
+  });
 
   // widgets: [data-widget] gets the parsed JSON of the block named by data-source
   function startWidgets() {
