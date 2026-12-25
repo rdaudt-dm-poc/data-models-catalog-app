@@ -198,15 +198,20 @@ sequenceDiagram
   participant G as GitHub (models repo)
   participant C as CI
   participant D as Data architect
+  participant T as Telegram (demo only)
   U->>A: describes a need
   A->>W: edits models/ (skill model-change)
   A->>U: shows design and impact (impact-preview, tools.preview)
   U->>A: confirms
   A->>G: branch model/<topic>, push, draft PR (open-model-pr)
   G->>C: pull_request_target
+  C-->>T: PR opened or pushed (DA inbox)
   C-->>G: model-schema, standards, ai-review, labels, impact comment, ERD preview
+  C-->>T: AI review verdict (DA and Member inboxes)
   D->>G: approve / reject / /decision comment
+  C-->>T: DA review or comment (Member inbox)
   G->>G: merge (gated)
+  C-->>T: merged (Member inbox)
   C-->>G: decision log line on decision-log branch
 ```
 
@@ -219,6 +224,7 @@ sequenceDiagram
    remote URL's user; stops on any mismatch), moves work to `model/<topic>` from up-to-date
    `origin/main`, commits only the change's files, shows the person the change and impact, warns that submission publishes to the public repository, **asks for explicit confirmation**, rechecks identity, then pushes and opens a draft PR. It never reports success until the remote PR exists.
 5. **Automated review** (section 7). Findings are advice; blocking findings keep the PR from passing.
+   In the demo, Telegram messages (the dashed arrows, section 7.4) tell each side when to act.
 6. **Decision.** A DA other than the author approves, rejects, or records a `/decision`.
 7. **Merge and log.** Every merged or closed PR adds a line to `decisions.jsonl` on `decision-log`.
 
