@@ -149,6 +149,21 @@ you decide through the normal decision flow.
 
 Each person needs their own `git config user.email`. Details and limits: `docs/co-design.md`.
 
+## Reset the demo data
+
+The shared repository's `models/` can be put back to the AdventureWorks baseline (the
+extracted models, tag `demo-baseline-<date>`; newest wins):
+
+1. Clean working tree in your clone, then `git fetch --tags origin`.
+2. `scripts/reload-demo.ps1 --pr` (`.sh` elsewhere). It pushes `demo/reload-<date>` and
+   opens a pull request that restores `models/`.
+3. Comment `/decision self-merge` with a `reason:` line (and a disposition per finding, if
+   the reply asks), wait for "Recorded", and merge through the bypass.
+
+For a private copy, use `--local` instead: a local branch, nothing pushed. The seeded
+scenarios (`seed/` branches) and the reset after a demo run are in `docs/demo-script.md`.
+Refreshing the baseline from SQL Server: `docs/releasing.md`, "Lineage and extraction".
+
 ## Things only a DA changes
 
 - **The app pin** (`app.pin`): which version of the checks and rules the models repository
