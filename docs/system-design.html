@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data models catalog: system design</title>
+<style>
+/* styles */
+:root { color-scheme: light dark; --fg:#1b1f24; --bg:#fff; --muted:#59636e; --line:#d0d7de; --code:#f3f4f6; --link:#0550ae; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --bg:#0d1117; --muted:#9198a1; --line:#30363d; --code:#161b22; --link:#79c0ff; } }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+#content { max-width:72ch; margin:0 auto; padding:2rem 1rem 4rem; }
+h1 { font-size:1.8rem; } h2 { margin-top:2.5rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; }
+a { color:var(--link); }
+table { border-collapse:collapse; width:100%; font-size:.92rem; display:block; overflow-x:auto; }
+th,td { border:1px solid var(--line); padding:.35rem .6rem; text-align:left; vertical-align:top; }
+code { background:var(--code); padding:.1em .3em; border-radius:3px; font-size:.9em; }
+pre { background:var(--code); padding:.8rem 1rem; overflow-x:auto; border-radius:4px; } pre code { background:none; padding:0; }
+</style>
+</head>
+<body>
+<nav id="toc" aria-label="Contents"></nav>
+<main id="content">
+<h1>Data models catalog: system design</h1>
+<p>Status as of 2026-12-24: app <code>v0.9.0</code>, models repository pinned to it (<code>app.pin</code>).
+This document describes the system as built, then the parts that are planned or parked
+(section 14).
+Where a statement comes from a design document rather than from running code, it says so.
+Details that have their own document are summarised here and linked, not repeated:</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Releases and pin moves</td>
+<td><code>docs/releasing.md</code></td>
+</tr>
+<tr>
+<td>Adding a platform</td>
+<td><code>docs/adding-a-platform.md</code></td>
+</tr>
+<tr>
+<td>ERD viewer</td>
+<td><code>docs/erd-viewer.md</code></td>
+</tr>
+<tr>
+<td>ERD editor</td>
+<td><code>docs/erd-editor.md</code></td>
+</tr>
+<tr>
+<td>Co-design sessions</td>
+<td><code>docs/co-design.md</code></td>
+</tr>
+<tr>
+<td>User guides (team, data architects)</td>
+<td><code>docs/user-guide-team.md</code>, <code>docs/user-guide-da.md</code></td>
+</tr>
+<tr>
+<td>Decisions and the log</td>
+<td><code>docs/decisions-results.md</code>, <code>docs/superpowers/specs/2026-12-11-da-activity-alerts-and-log-design.md</code></td>
+</tr>
+<tr>
+<td>Demo, demo data and end-to-end walkthrough</td>
+<td><code>docs/demo-setup.md</code>, <code>docs/demo-script.md</code>, <code>docs/e2e-walkthrough.md</code>, <code>docs/demo-notifications.md</code></td>
+</tr>
+<tr>
+<td>Original design (Word)</td>
+<td><code>docs/data-model-as-code-poc-design.docx</code></td>
+</tr>
+</tbody>
+</table>
+
+<section id="s1">
+<h2>1. Purpose and principles</h2>
+<p><strong>Purpose.</strong> Hold an organisation's data models as files in git, so that a model change
+is a pull request: drafted with help, checked automatically, reviewed by an AI that
+only advises, and decided by a human data architect (DA).</p>
+<p><strong>Principles</strong> (each is visible in the code or the repository settings):</p>
+<ol>
+<li><strong>Models are code.</strong> One YAML file per table or view, one manifest per model, reviewed
+   in a pull request. Git history is the audit trail.</li>
+<li><strong>Checks advise, a person decides.</strong> Deterministic rules and the AI review produce
+   findings and a verdict. Only a DA approves. The assistant never approves or merges.</li>
+<li><strong>One definition of a rule.</strong> Rules exist only in <code>standards/rules.yaml</code>. Everything
+   else (docs, assistant guidance, reviewer prompt) is generated from it or reads it.</li>
+<li><strong>The enforcing code is pinned.</strong> The models repository runs the app at the exact commit
+   <code>app.pin</code> names. Changing what is enforced is itself a reviewed change.</li>
+<li><strong>Untrusted input is data.</strong> Pull request content (files, description, comments, names)
+   is never executed, never reaches a shell, and reaches the AI only as numbered text with no tools.</li>
+<li><strong>Platform-neutral core, platform-specific edges.</strong> What a model file may contain, how files
+   are named and what the assistant must know are per platform. SQL Server is the only
+   platform today.</li>
+<li><strong>Optional conveniences, never gates.</strong> The ERD viewer and editor help people see and
+   draft changes. Nothing requires them, and the editor never publishes.</li>
+</ol>
+<p><strong>Non-goals</strong> (as built): the system does not deploy DDL to a database, does not hold data,
+and is not a live metadata catalog. The extractor reads SQL Server structure when a DA runs it and writes files. It does not classify personal data: every extracted column is <code>unclassified</code>, and PII tags are expected to come from OpenMetadata later (tracked in models issue #113).</p>
+
+</section>
+<section id="s2">
+<h2>2. Actors and roles</h2>
+<table>
+<thead>
+<tr>
+<th>Actor</th>
+<th>Who</th>
+<th>What they do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project team member (<code>origin:project</code>)</td>
+<td>Business or delivery people who need a model change</td>
+<td>Describe a need to the assistant, agree the design, confirm submission. May use the ERD editor</td>
+</tr>
+<tr>
+<td>Data architect (DA, <code>origin:da</code>)</td>
+<td>Members of the <code>data-architects</code> team, listed as <code>da</code> in <code>config/people.yaml</code></td>
+<td>Review, approve or reject, record decisions, move the pin, approve standards changes, run the extractor</td>
+</tr>
+<tr>
+<td>Modeling assistant</td>
+<td>Claude Code running in a clone of the models repository, with the app's skills</td>
+<td>Drafts edits, previews impact, opens draft pull requests after confirmation</td>
+</tr>
+<tr>
+<td>AI reviewer</td>
+<td><code>claude</code> CLI in CI, no tools</td>
+<td>Advises on rules that need judgment</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>GitHub Actions plus a GitHub App</td>
+<td>Runs the checks, labels, comments, logs decisions</td>
+</tr>
+<tr>
+<td>App maintainer</td>
+<td>Anyone with write access to the app repository</td>
+<td>Changes the app by pull request; releases</td>
+</tr>
+</tbody>
+</table>
+<p>Roles come from the GitHub login via <code>config/people.yaml</code> (<code>login: da | project</code>). It is
+read from <code>main</code>, never from the pull request, so a change cannot grant itself a role.</p>
+
+</section>
+<section id="s3">
+<h2>3. System context and repositories</h2>
+<figure class="widget"><div data-widget="flow" data-source="data-context" aria-label="System context diagram"></div><noscript><p>System context diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
+<p>Two repositories, deliberately separate:</p>
+<ul>
+<li>
+<p><strong>App repository</strong> (<code>rdaudt-dm-poc/data-models-catalog-app</code>, this repo): ordinary software.
+  Merging needs a pull request and the <code>tool-tests</code> check (ruleset <code>app-main</code>: pull request required,   <code>tool-tests</code> required, no deletion, no force push, no bypass, so even docs-only changes run the full suite); no DA approval. Tagged releases (<code>v0.9.0</code> is the latest).  </p>
+</li>
+<li>
+<p><strong>Models repository</strong> (<code>rdaudt-dm-poc/data-models-catalog</code>): the models, workflows, rulesets,   <code>CODEOWNERS</code>, <code>app.pin</code>, <code>scripts/bootstrap</code>, <code>scripts/reload-demo</code> (section 4.7), the demo <code>seed/</code>  branches, and a thin <code>CLAUDE.md</code> that imports <code>.app/authoring/CLAUDE.md</code>.</p>
+</li>
+</ul>
+<p>Coupling is only <code>app.pin</code> (<code>repo</code>, <code>sha</code> as a full 40-hex id, optional <code>tag</code>). The tools find
+their data with <code>tools/paths.py</code>: <code>APP_ROOT</code> is where the code is; <code>models_root()</code> is
+<code>DMC_MODELS_ROOT</code>, else the git toplevel of the current directory, else <code>APP_ROOT</code>. Rules, schemas,
+people and lineage are read from the app checkout, and models and git history from the models root.</p>
+
+</section>
+<section id="s4">
+<h2>4. Data model</h2>
+
+<section id="s4-1">
+<h3>4.1 Layout in the models repository</h3>
+<pre><code>models/&lt;platform&gt;/&lt;Model&gt;/
+  model.yaml                  manifest
+  &lt;file-stem&gt;.yaml            one object per file (table or view)
+lineage/lineage.json          dependency edges (in the app; extractor writes it)
+</code></pre>
+<p>For SQL Server a model is one database and the file stem is <code>{schema}.{name}</code>
+(<code>Sales.Customer.yaml</code>), so same-named tables in different schemas coexist.</p>
+
+</section>
+<section id="s4-2">
+<h3>4.2 Object file (SQL Server)</h3>
+<p>Validated by <code>platforms/sqlserver/schema.json</code>. Required: <code>id</code>, <code>kind</code>, <code>description</code>,
+<code>physical</code>, <code>owner</code>, <code>attributes</code>. Optional: <code>logical</code> (business name), <code>keys</code>, <code>indexes</code>,
+<code>relationships</code>, <code>depends_on</code>, <code>sql</code> (for views).</p>
+<ul>
+<li><code>kind</code>: table or view.</li>
+<li><code>physical</code>: <code>service</code>, <code>database</code>, <code>schema</code>, <code>name</code>.</li>
+<li>Each attribute: <code>id</code>, <code>logical.name</code>, <code>description</code>, <code>physical.{name,type,nullable}</code>,
+  <code>classification</code> (for example <code>unclassified</code>, used by the personal-information rule).</li>
+<li>Relationships carry target, column pairs, cardinality, identifying flag.</li>
+</ul>
+
+</section>
+<section id="s4-3">
+<h3>4.3 Stable identity</h3>
+<p>Ids are <code>&lt;platform&gt;.&lt;prefix&gt;.&lt;namespace parts&gt;.&lt;object&gt;</code>, for example
+<code>sqlserver.aw2019.sales.currency</code>, with attribute ids appended and relationships as
+<code>&lt;platform&gt;.&lt;prefix&gt;.rel.&lt;table&gt;__&lt;target&gt;</code>. The <code>prefix</code> comes from <code>model.yaml</code>.
+Ids are <strong>not derived from physical names</strong>, so a rename keeps its id and diffs track
+identity, not text. Everything that compares two versions (<code>diff_classify</code>, <code>erd_data</code>,
+impact) matches by id.</p>
+
+</section>
+<section id="s4-4">
+<h3>4.4 Manifest (<code>model.yaml</code>)</h3>
+<p><code>platform</code> and <code>prefix</code> required; <code>subject_areas</code> maps an area name to object ids. Validated by <code>schema/manifest.schema.json</code>. Subject areas drive scoping in the ERD tools. <code>validate</code> refuses an area that lists an id which is not a table or view of the model, or lists one twice. An object may appear in several areas (hub tables are shared into the areas that refer to them).</p>
+
+</section>
+<section id="s4-5">
+<h3>4.5 Platforms</h3>
+<p>Each <code>platforms/&lt;id&gt;/</code> holds <code>platform.yaml</code> (<code>id</code>, <code>name</code>, <code>aliases</code>, <code>namespace</code>, <code>file_stem</code>), <code>schema.json</code> and <code>guidance.md</code>. <code>tools/platforms.py</code> loads them and offers <code>list</code>, <code>resolve TEXT</code> (used by the assistant to pick a platform from a person's words) and <code>guidance ID</code>. Rules can be limited to platforms (<code>T-01</code>, <code>T-02</code>: <code>sqlserver</code>).</p>
+
+</section>
+<section id="s4-6">
+<h3>4.6 Standards</h3>
+<p><code>standards/rules.yaml</code> defines 15 rules, each with an enforcement mode and severity:</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Rules (mode, severity)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Naming</td>
+<td>N-01 tables, N-02 columns, N-03 primary key, N-05 abbreviations and reserved words (deterministic, blocking); N-04 foreign keys (both, blocking); N-06 logical names (AI, advisory)</td>
+</tr>
+<tr>
+<td>Descriptions</td>
+<td>D-01 present (deterministic, blocking); D-02 meaningful (AI, advisory)</td>
+</tr>
+<tr>
+<td>Keys</td>
+<td>K-01 primary key present, K-02 relationships complete (deterministic, blocking)</td>
+</tr>
+<tr>
+<td>Types</td>
+<td>T-01 deprecated types (deterministic, blocking, SQL Server); T-02 yes/no attributes (both, advisory, SQL Server)</td>
+</tr>
+<tr>
+<td>Classification</td>
+<td>C-01 personal information (both, blocking)</td>
+</tr>
+<tr>
+<td>Impact</td>
+<td>I-01 breaking changes justified (both, blocking); I-02 dependent views updated (AI, blocking)</td>
+</tr>
+</tbody>
+</table>
+<p><code>standards/exceptions.yaml</code> lists standing exceptions as <code>{rule, element, reason}</code> where <code>element</code> is a stable id and <code>*</code> is a wildcard. <code>standards/RULES.md</code> is generated (<code>python -m tools.rules_md</code>). 
+Violations already on the base are never reported: only what a change introduces counts.</p>
+
+</section>
+<section id="s4-7">
+<h3>4.7 The demo data and its baseline</h3>
+<p>The models repository holds two extracted SQL Server models as the demo data: <code>AdventureWorks2019</code> (prefix <code>aw2019</code>, 91 objects: 71 tables and 20 views, in 13 subject areas) and <code>AdventureWorksDW2019</code> (prefix <code>awdw2019</code>, 35 objects: 30 tables and 5 views, in 11 areas). Every column is <code>unclassified</code>.</p>
+<ul>
+<li><strong>Extractor</strong> (<code>python -m tools.extract [SERVER] [--out DIR | --check]</code>): reads the catalog views   through <code>pyodbc</code> (Windows login, ODBC Driver 17, <code>requirements-extract.txt</code>, <code>ApplicationIntent=ReadOnly</code>),   reads all databases before it writes anything, and produces the model files, a <code>model.yaml</code> per model and <code>lineage/lineage.json</code>. <code>--check</code> writes nothing and reports what would change and how many
+  foreign keys leave their subject area; <code>--out DIR</code> writes to a scratch folder. Extraction is Windows-only for now.</li>
+<li><strong>Inputs</strong> in <code>tools/extract/</code>: <code>databases.yaml</code> (database to id prefix), <code>subject_areas.yaml</code> (each object's home area, plus <code>shared</code> hub objects also listed in other areas; objects not listed fall back to their schema, or <code>Warehouse</code> for <code>*DW2019</code>), <code>logical_names.yaml</code> (polished business names; the rest are generated from physical names) and <code>synthetic_lineage.json</code> (consumers and ETL past the views, flagged synthetic).</li>
+<li><strong>Baseline</strong>: the extracted models as merged, marked by an annotated tag <code>demo-baseline-&lt;date&gt;</code> in the models repository (latest <code>demo-baseline-2026-12-24</code>). The older <code>demo-baseline</code> tag holds an obsolete layout.</li>
+<li><strong>Reload</strong>: <code>scripts/reload-demo.ps1|.sh</code> restores <code>models/</code> from the newest <code>demo-baseline-*</code> tag (or <code>--tag</code>). <code>--local</code> (default) commits the restore on a new <code>demo/reload-&lt;date&gt;</code> branch and pushes nothing; <code>--pr</code> branches from <code>origin/main</code>, pushes and opens a pull request that a DA decides with <code>/decision self-merge</code>. It refuses on a dirty tree, untracked files under <code>models/</code>, a missing tag, or a repository that is not the models repository, and is idempotent.</li>
+<li><strong>Seeds</strong>: nine <code>seed/</code> branches (<code>s01</code>..<code>s07</code>, <code>s02-fix</code>, <code>s09</code>), each one commit on the baseline, give repeatable demo scenarios (<code>docs/demo-script.md</code>). They are cherry-picked onto a branch from <code>main</code>.</li>
+<li><code>tests/fixtures/models/</code> is a separate, test-only sample (91 tables) and is not refreshed by the extractor.</li>
+</ul>
+
+</section>
+</section>
+<section id="s5">
+<h2>5. Component catalog (app repository)</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>paths</code>, <code>yamlio</code>, <code>layout</code>, <code>platforms</code></td>
+<td>Locate files, load YAML safely (no code execution), map <code>{path: text}</code> to models, platform registry</td>
+</tr>
+<tr>
+<td><code>check_parse</code></td>
+<td>Load a base/head pair of file sets from git objects</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>Schema and integrity check of <strong>all</strong> model files at a commit (so a delete or rename cannot orphan a reference). Backs the <code>model-schema</code> check</td>
+</tr>
+<tr>
+<td><code>checks</code>, <code>standards</code></td>
+<td>One function per deterministic rule, registered by rule id; reports new findings only; I-01 also reads the PR body and lineage</td>
+</tr>
+<tr>
+<td><code>diff_classify</code></td>
+<td>Classifies a change by id: added, object added, breaking kinds and so on</td>
+</tr>
+<tr>
+<td><code>impact</code></td>
+<td>Who is downstream: lineage edges, ETL column mappings, and (for views) column names found in SQL. Renders the impact report; tells justified from unjustified breaks</td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>AI review: <code>prepare</code> builds the prompt, <code>extract</code> reads the model's stream, <code>finish</code> normalises, decides severity and verdict, and writes the check, comment and labels</td>
+</tr>
+<tr>
+<td><code>routing</code></td>
+<td>Labels (<code>origin:*</code>, <code>change:breaking|additive|other</code>) and DA reviewers to request</td>
+</tr>
+<tr>
+<td><code>decisions</code></td>
+<td>The <code>/decision</code> comment protocol, the decision log, bypass detection</td>
+</tr>
+<tr>
+<td><code>metrics</code></td>
+<td>Reads the decision log: how the AI review performed, by origin</td>
+</tr>
+<tr>
+<td><code>pin_review</code></td>
+<td>Explains what moving <code>app.pin</code> changes (compares app commits through the GitHub API)</td>
+</tr>
+<tr>
+<td><code>activity</code>, <code>session_status</code></td>
+<td>Read-only GitHub views for DAs (what happened lately) and for any session (branches, open PRs, CI state)</td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td>Local pre-PR check: validation, rules, change classes, impact. Everything CI runs except the AI review</td>
+</tr>
+<tr>
+<td><code>extract</code></td>
+<td>Regenerates SQL Server models and lineage from a live server; run by a DA (section 4.7)</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td><code>LineageProvider</code> interface and <code>FileLineage</code>, which reads <code>lineage/lineage.json</code></td>
+</tr>
+<tr>
+<td><code>migrate_layout</code></td>
+<td>One-time migration to the platform layout (history, <code>docs/releasing.md</code>)</td>
+</tr>
+<tr>
+<td><code>erd_*</code></td>
+<td>The ERD viewer and editor (section 10); <code>erd_since</code> finds the commit a co-design session compares against</td>
+</tr>
+</tbody>
+</table>
+
+</section>
+<section id="s6">
+<h2>6. Life of a model change</h2>
+<figure class="widget"><div data-widget="sequence" data-source="data-life-of-change" aria-label="Life of a model change, sequence diagram"></div><noscript><p>Life of a model change, sequence diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
+<p>Each numbered step below is marked in the diagram: the first message of a step carries its number
+and name in bold. Solid arrows
+are actions; dashed arrows are automated results and notifications.</p>
+<ol>
+<li><strong>Draft.</strong> The project team member describes a need in business words. The <code>model-change</code> skill settles the
+   platform, reads the rules and nearby models, asks one question at a time with a proposed default,  and edits <code>models/</code> only. It does not invent business meaning.</li>
+<li><strong>Preview.</strong> <code>python -m tools.preview</code> validates, runs the rules, classifies the change and
+   renders impact. A change that fails <code>model-schema</code> is not ready; blocking findings may go forward  only if the project team member knowingly accepts that the PR cannot pass.</li>
+<li><strong>Describe.</strong> The PR body follows <code>pull_request_template.md</code>: summary, change classes, and a  <code>Justification:</code> line for anything dropped, renamed, narrowed or tightened that is used downstream (feeds I-01); <code>Closes #N</code> when it answers a request.</li>
+<li><strong>Submit.</strong> <code>open-model-pr</code> verifies identity (expected login equals the <code>gh</code> login and the
+   remote URL's user; stops on any mismatch), moves work to <code>model/&lt;topic&gt;</code> from up-to-date
+   <code>origin/main</code>, commits only the change's files, shows the project team member the change and impact, warns that submission publishes to the public repository, <strong>asks for explicit confirmation</strong>, rechecks identity, then pushes and opens a draft PR. It never reports success until the remote PR exists.</li>
+<li><strong>Automated review</strong> (section 7). Findings are advice; blocking findings keep the PR from passing.
+   In the demo, Telegram messages (the dashed arrows, section 7.4) tell each side when to act.</li>
+<li><strong>Decision.</strong> A data architect (DA) other than the author approves, rejects, or records a <code>/decision</code>.</li>
+<li><strong>Merge and log.</strong> Every merged or closed PR adds a line to <code>decisions.jsonl</code> on <code>decision-log</code>.</li>
+</ol>
+
+</section>
+<section id="s7">
+<h2>7. Continuous integration (models repository)</h2>
+<p>All workflows run on <code>pull_request_target</code> (or <code>issue_comment</code>) so that secrets are available and the <strong>trusted copy on <code>main</code></strong> runs. None executes code from the pull request.</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Trigger</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model-schema</code></td>
+<td>PR to main</td>
+<td><code>tools.validate</code> on the PR head. Required check; no bypass</td>
+</tr>
+<tr>
+<td><code>standards</code></td>
+<td>PR to main</td>
+<td><code>tools.standards</code> base→head, deterministic rules, posts a check. Required</td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>PR to main (an edit that changes neither the description nor the base is ignored)</td>
+<td>Job <code>impact</code> writes the impact comment. Job <code>ai</code> runs the model. Job <code>publish</code> (holds the App key, never calls the model) writes the <code>ai-review</code> check, the comment and labels. Required check</td>
+</tr>
+<tr>
+<td><code>pr-routing</code></td>
+<td>PR to main</td>
+<td>Applies labels and requests DA reviewers</td>
+</tr>
+<tr>
+<td><code>decisions</code></td>
+<td>PR to main</td>
+<td>Records merged or closed PRs on <code>decision-log</code>; opens an issue for an unexplained bypass merge</td>
+</tr>
+<tr>
+<td><code>decision-reply</code></td>
+<td><code>issue_comment</code></td>
+<td>Answers <code>/decision</code> comments; comment text is read through the API, never a shell</td>
+</tr>
+<tr>
+<td><code>pin-review</code></td>
+<td>PR touching <code>app.pin</code></td>
+<td>Comments what the new app commits change, listing files that alter rules, checks or who decides first</td>
+</tr>
+<tr>
+<td><code>erd-preview</code></td>
+<td>PR opened, synchronized, reopened, closed</td>
+<td>Builds the ERD page for the PR, publishes under <code>gh-pages</code> at <code>pr/&lt;n&gt;/</code>, comments a link; cleans up on close; no preview for forks</td>
+</tr>
+<tr>
+<td><code>repo-tests</code></td>
+<td>PR touching <code>.github</code>, <code>app.pin</code>, <code>scripts</code>, <code>tests</code>, <code>CLAUDE.md</code>, <code>.gitignore</code></td>
+<td>The models repository's own tests (including <code>reload-demo</code>); read-only token, no secrets</td>
+</tr>
+<tr>
+<td><code>notify-pr</code>, <code>notify-review</code></td>
+<td>PR, review, comment and check events</td>
+<td>Demo only: Telegram messages to the DA and team inboxes. They change nothing about who reviews or merges (<code>docs/demo-notifications.md</code>)</td>
+</tr>
+</tbody>
+</table>
+
+<section id="s7-1">
+<h3>7.1 How a workflow gets the app</h3>
+<p>Every job reads <code>app.pin</code> <strong>from <code>main</code></strong>, validates <code>repo</code> as <code>owner/name</code> and <code>sha</code> as 40 hex
+characters, checks out that commit into <code>.app/</code>, installs <code>.app/requirements.txt</code>, sets
+<code>PYTHONPATH=.app</code> and <code>PYTHONSAFEPATH=1</code>, and asserts that <code>tools</code> imports from <code>.app</code>. The PR's own tree is data to read, never code to run.</p>
+
+</section>
+<section id="s7-2">
+<h3>7.2 The AI review</h3>
+<ul>
+<li>Prompt built by <code>tools.review prepare</code>: rule catalog (AI and both-mode rules), exceptions, platform guidance, PR description, diff classification, impact report, validator findings, and before and after text of each changed file. Every line that came from the PR is numbered so it cannot pass as an instruction.</li>
+<li>Run: <code>claude --print --bare --model claude-opus-5-5 --effort medium --max-budget-usd 1 --tools ""
+  --strict-mcp-config --disable-slash-commands --no-session-persistence</code> from an empty directory,
+  with a JSON schema for the output (<code>findings[]</code>, <code>observations[]</code>). <code>read_stream</code> rejects any run whose init message shows tools or MCP servers.</li>
+<li>Output is data. <code>finish</code> keeps only findings whose rule is in the catalog (others become
+  observations), clamps file and line, and <strong>sets severity and verdict itself</strong> from <code>rules.yaml</code>.
+  Verdict is <code>recommended</code> or <code>not_recommended</code>; no verdict (model failed, timeout, bad output) is a <strong>failed</strong> <code>ai-review</code> check, never a silent pass.</li>
+<li>Re-runs reuse the previous comment (matched by an HTML marker) so it is edited, not duplicated.</li>
+</ul>
+
+</section>
+<section id="s7-3">
+<h3>7.3 Labels and reviewers</h3>
+<p><code>routing.route</code> computes <code>origin:da|project</code> from the author's role, and <code>change:breaking</code>,
+<code>change:additive</code> or <code>change:other</code> from <code>diff_classify</code> (only when the files validate). It removes stale managed labels and asks the DAs other than the author to review (logins, because the App cannot request a team).</p>
+
+</section>
+<section id="s7-4">
+<h3>7.4 Demo notifications through Telegram</h3>
+<p>For the demo on one workstation only: the project team member and the DA hear about each step of a
+pull request in Telegram, so the two roles can be shown side by side. Full description and setup:
+<code>docs/demo-notifications.md</code>. It changes nothing about who reviews, approves or merges, and it is not part
+of the normal workflow.</p>
+<p><strong>Workflows</strong> (models repository, both run with <code>permissions: {}</code> and only send a message):</p>
+<ul>
+<li><code>notify-pr</code> (<code>pull_request_target</code> to <code>main</code>: opened, synchronize, closed). Pull requests opened by <code>rdaudt</code>
+  send nothing. Opened, new commits, or closed without merging go to the <strong>DA inbox</strong>; merged goes to the
+  <strong>Member inbox</strong>.</li>
+<li><code>notify-review</code> (<code>check_run</code>, <code>pull_request_review</code>, <code>issue_comment</code>). Three jobs: <code>ai</code> (the AI review
+  passed or found the change not compliant: both inboxes), <code>da</code> (a review or comment by <code>rdaudt</code> on someone
+  else's pull request: Member inbox) and <code>team</code> (a review or comment by anyone else: DA inbox).
+  <code>/decision</code> comments and bot comments are not sent.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Sent to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The team member opens a pull request, pushes new commits, comments or reviews, or closes without merging</td>
+<td>DA inbox</td>
+</tr>
+<tr>
+<td>The AI review passes (waiting for the DA) or finds the change not compliant</td>
+<td>DA inbox and Member inbox</td>
+</tr>
+<tr>
+<td>The DA approves, requests changes, reviews or comments</td>
+<td>Member inbox</td>
+</tr>
+<tr>
+<td>The DA merges</td>
+<td>Member inbox</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Nobody types in Telegram.</strong> It only shows messages and links. To catch up on what happened while away,
+the DA asks the assistant (skill <code>recent-activity</code>, backed by <code>tools.activity</code>), which reads GitHub itself,
+by default since the DA's last look. This is why there are no bot commands, webhooks or polling.</p>
+<p><strong>Set up once</strong> (the messages are sent by a bot you create; the models repository needs three secrets):</p>
+<ol>
+<li>In Telegram, send <code>/newbot</code> to BotFather and copy the token. Use a bot made only for this demo: a bot
+   another program already reads (such as the Claude Code Telegram plugin) would compete for its updates.</li>
+<li>Create two groups, <strong>DA inbox</strong> and <strong>Member inbox</strong>, add the bot to both, and send
+   <code>/start@&lt;bot username&gt;</code> in each.</li>
+<li>Get the two chat IDs (group ids are negative numbers):
+   <code>(Invoke-RestMethod "https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates").result.message.chat | Select-Object title, id -Unique</code></li>
+<li>As <code>rdaudt</code>, store the secrets in the models repository; each command asks for the value:
+   <code>gh secret set TELEGRAM_BOT_TOKEN</code>, <code>gh secret set CHAT_DA</code>, <code>gh secret set CHAT_MEMBER</code>
+   (each with <code>-R rdaudt-dm-poc/data-models-catalog</code>).</li>
+<li>Optional: open each group in its own Telegram Desktop window beside the matching role's window.</li>
+</ol>
+<p><strong>If no message arrives:</strong> open the Actions tab and read the <code>notify-pr</code> or <code>notify-review</code> run; a failed
+send shows Telegram's error. If <code>notify-pr</code> never runs, the organization's Actions event policy may be
+blocking <code>pull_request_target</code> (<code>docs/foundations-results.md</code>).</p>
+
+</section>
+</section>
+<section id="s8">
+<h2>8. Governance</h2>
+
+<section id="s8-1">
+<h3>8.1 Repository rules (models repository)</h3>
+<table>
+<thead>
+<tr>
+<th>Ruleset</th>
+<th>Applies to</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model-integrity</code></td>
+<td>default branch</td>
+<td>PR required (0 approvals); <code>model-schema</code> must pass; no deletion or force push; <strong>no bypass</strong></td>
+</tr>
+<tr>
+<td><code>review-gate</code></td>
+<td>default branch</td>
+<td>1 approving review, code owner required, stale reviews dismissed on push, last push approved by someone else; <code>standards</code> and <code>ai-review</code> required and up to date. Bypass: the DA team, <strong>pull request mode only</strong></td>
+</tr>
+<tr>
+<td><code>log-writers</code></td>
+<td><code>decision-log</code></td>
+<td>Only the GitHub App may create or update</td>
+</tr>
+<tr>
+<td><code>log-history</code></td>
+<td><code>decision-log</code></td>
+<td>No deletion, no force push; no bypass</td>
+</tr>
+</tbody>
+</table>
+<p><code>CODEOWNERS</code> is <code>* @rdaudt-dm-poc/data-architects</code>. In effect: <code>model-schema</code> can never be bypassed; <code>standards</code>, <code>ai-review</code> and the approval can be bypassed only by a DA through a pull request, and that bypass is recorded.</p>
+
+</section>
+<section id="s8-2">
+<h3>8.2 Decisions and the log</h3>
+<p>A DA comments on the PR:</p>
+<pre><code>/decision approve-with-exceptions
+F1: reject - reason
+F2: defer - #41
+reason: ...
+</code></pre>
+<p>Decisions are <code>approve</code>, <code>approve-with-exceptions</code>, <code>reject</code>, <code>self-merge</code>; a rejection may add <code>missed: &lt;rule&gt; &lt;file&gt;:&lt;line&gt; - ...</code> and <code>misread: F2 - ...</code>. <code>decisions.merge_kind</code> calls a merge <strong>normal</strong> when a DA other than the author approved the exact head commit and all required checks passed, otherwise <strong>bypass</strong>. <code>record</code> writes one JSON line per merged or closed PR (verdict of the merged commit only, decisions, change classes, impact, models) to <code>decision-log</code>. A bypass merge with no explanation opens an issue. <code>tools.metrics</code> turns the log into per-origin accuracy of the AI review (missed, misread).</p>
+
+</section>
+<section id="s8-3">
+<h3>8.3 Changing the app and the enforced behaviour</h3>
+<p>App changes merge freely. They take effect in the models repository only when a DA approves a PR that changes <code>app.pin</code>. <code>pin-review</code> explains such a move. Changes to <code>standards/</code>, <code>schema/</code>, <code>platforms/</code>, <code>lineage/</code> or <code>config/people.yaml</code> change what is enforced or who decides, and must say so in the app PR. Steps: <code>docs/releasing.md</code> (merge, tag, note the full sha, open a pin PR changing only <code>app.pin</code>).</p>
+
+</section>
+</section>
+<section id="s9">
+<h2>9. Authoring layer</h2>
+<p><code>authoring/</code> ships to the models repository through the pin.</p>
+<ul>
+<li><code>CLAUDE.md</code> (imported by the models repository's own <code>CLAUDE.md</code>): plain-words behaviour for
+  non-experts, handle git and YAML for them, agree design before editing, confirm before publishing, use only the current user's authenticated identity, never approve or merge, never post a <code>/decision</code>  without a DA's confirmation, edit nothing outside <code>models/</code> unless a DA asked.</li>
+<li><code>skills/</code>: <code>start-session</code>, <code>model-change</code>, <code>erd-editor</code>, <code>impact-preview</code>, <code>model-review</code> (predicts the CI review, after a commit), <code>open-model-pr</code>, <code>co-design</code> (a DA opens a pull request in the editor, and saves a session back to its branch), and for DAs <code>recent-activity</code> and <code>da-decision</code>.</li>
+<li><code>scripts/bootstrap(.ps1|.sh)</code> in the models repository checks out the app at the pin into <code>.app/</code>, creates <code>.venv</code> and installs the skills. Run again after each pin move; tools warn when <code>.app/</code> is not at the pinned commit.</li>
+<li><code>start-session</code> runs <code>tools.session_status</code> (JSON, read-only, never raises, exit 0) to sync, list open PRs and CI state, and suggest cleanup.</li>
+</ul>
+
+</section>
+<section id="s10">
+<h2>10. ERD tooling</h2>
+
+<section id="s10-1">
+<h3>10.1 Shared data path</h3>
+<p><code>erd_data.build_diagram</code> turns <code>{path: text}</code> file sets (base and head) into one diagram per model.
+Objects are matched by id; the head side wins for content and the base side supplies what the head lacks, so removed items remain as <code>removed</code> ghosts. Missing relationship targets become <strong>stubs</strong> (shown dashed, not counted). <code>erd_scope</code> chooses which objects load: table-name globs (<code>schema.name</code>, case-insensitive), subject areas, or the whole model, expanded by a neighbour depth of 0 to 3.
+Limits count loaded tables: ≤150 loads; 151–1,500 needs consent; &gt;1,500 refused; &gt;100 draws names only. <code>erd_html</code> renders a single self-contained page (embedded JSON, all names drawn as text, never markup). Assets are under <code>tools/erd_assets/</code>.</p>
+
+</section>
+<section id="s10-2">
+<h3>10.2 Viewer (phase 1, read-only)</h3>
+<p><code>python -m tools.erd_html</code> either browses the working tree or, given <code>BASE HEAD</code>, renders a PR
+preview with the change drawn on the diagram. It never blocks a PR. The <code>erd-preview</code> workflow runs the PR mode in an untrusted build job and a separate publish job that only copies <code>comment.md</code> and <code>index.html</code> (size-limited, marker line checked) to <code>gh-pages</code>.</p>
+
+</section>
+<section id="s10-3">
+<h3>10.3 Editor (phase 2, local)</h3>
+<p>A single-user local web app: <code>python -m tools.erd_editor</code>. <strong>It edits the model files in the working tree and does nothing else</strong>: no git writes, no network except <code>127.0.0.1</code>.</p>
+<figure class="widget"><div data-widget="flow" data-source="data-erd-editor" aria-label="ERD editor data flow diagram"></div><noscript><p>ERD editor data flow diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
+<p><strong>Server</strong> (<code>erd_server.py</code>): binds <code>127.0.0.1</code>. Routes:</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>GET</td>
+<td>The page</td>
+</tr>
+<tr>
+<td><code>/api/models</code></td>
+<td>GET</td>
+<td>Models with table counts</td>
+</tr>
+<tr>
+<td><code>/api/scope</code></td>
+<td>POST</td>
+<td>Choose or change what is loaded</td>
+</tr>
+<tr>
+<td><code>/api/diagram</code></td>
+<td>GET</td>
+<td>Current diagram (with marks against the base)</td>
+</tr>
+<tr>
+<td><code>/api/table</code></td>
+<td>GET</td>
+<td>One table's full detail for the form</td>
+</tr>
+<tr>
+<td><code>/api/edit</code></td>
+<td>POST</td>
+<td>One edit operation (validated, written, answer is the new state)</td>
+</tr>
+<tr>
+<td><code>/api/layout</code></td>
+<td>GET, PUT</td>
+<td>Table positions</td>
+</tr>
+<tr>
+<td><code>/api/events</code></td>
+<td>GET</td>
+<td>Server-sent events; the server polls the files once a second and signals changes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Session</strong> (<code>erd_session.Session</code>): holds the file set, the scope, the base and a digest. It reads
+git only to find the base (fork point from <code>origin/main</code>, else <code>main</code>) and where to keep layout. An edit is: <code>apply_edit</code> (pure; returns only the paths that change, text or <code>None</code> for delete) →
+<code>validate.model_errors</code> on the would-be file set → snapshot the touched files → write → on any failure restore the snapshot. An edit that would make the model fail its structure checks is refused, not written.</p>
+<p><strong>Edit operations</strong> (<code>erd_edit</code>): table fields, add/delete/rename/retype columns, primary key
+membership, relationships (add, change, retarget, delete), add table (optionally into a subject area,
+which also edits <code>model.yaml</code>), delete table (refused while referenced), and raw whole-file YAML.
+File names are checked for cross-platform safety (reserved characters, Windows device names, dots and spaces, length, and case-only collisions).</p>
+<p><strong>Behaviour contracts:</strong></p>
+<ul>
+<li>Form edits save about 0.4 s after typing stops; "Show YAML" saves on leaving the box.</li>
+<li>Files changed outside the editor are noticed within about a second; a conflicting unsaved field keeps the user's value and says so. A broken file on disk shows a Problem banner and keeps the last valid diagram.</li>
+<li>Marks (<code>+</code>, <code>~</code>, <code>-</code>, breaking sign) are against the base and cover structural changes only; a
+  description-only edit is not marked.</li>
+<li>Rewriting a file uses the repository's standard YAML style and <strong>drops comments</strong>; line endings are kept.</li>
+<li>Positions are per user and per clone in <code>git rev-parse --git-path erd-layout.json</code>, never tracked; outside a git clone they live in memory only.</li>
+<li>Handoff: the panel lists changed files and a ready sentence to give the assistant, which then runs
+  <code>model-change</code>, <code>impact-preview</code> and <code>open-model-pr</code>.</li>
+</ul>
+<p><strong>Co-design</strong> (v0.8.0, <code>docs/co-design.md</code>): a DA and a team member work one proposal in a live session.
+<code>python -m tools.erd_editor --model &lt;Model&gt; [--since REF]</code> additionally marks what changed <em>since</em> a reference commit (by default the newest commit by the current user after the fork point, found by <code>erd_since.find_since</code>; an unknown ref exits with code 2): changed, added and removed objects, including your own unsaved edits, and removed items drawn as ghosts. The payload carries <code>since_files</code>, and the Save box lists the files to commit. Saving is a git step done by the assistant (skill <code>co-design</code>): it commits locally before it rebases, then pushes to the pull request branch. The editor itself still writes no git.</p>
+<p><strong>Security of the local server:</strong> <code>Host</code> must be <code>127.0.0.1:&lt;port&gt;</code> or <code>localhost:&lt;port&gt;</code> (DNS rebinding); a request with <code>Origin</code> must match the page; a cross-site request is refused (403) except a top-level navigation to the page; writes must be <code>application/json</code> ≤ 1 MiB; no framing (<code>X-Frame-Options: DENY</code>, <code>frame-ancestors 'none'</code>); <code>Cross-Origin-Opener-Policy: same-origin</code>.</p>
+
+</section>
+</section>
+<section id="s11">
+<h2>11. Trust boundaries and security model</h2>
+<table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR content → CI</td>
+<td><code>pull_request_target</code> runs <code>main</code>'s workflow; the app is the pinned commit; PR files are parsed with a safe loader, never executed; fork PRs get no secrets-bearing jobs (<code>head.repo.full_name == github.repository</code>)</td>
+</tr>
+<tr>
+<td>PR content → AI</td>
+<td>Numbered text only; no tools, no MCP, no slash commands, no session persistence, budget cap; output validated against a schema and a rule catalog; severity and verdict computed outside the model</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>Model key only in the <code>ai</code> job (which has no App key); App key only in jobs that never call the model; <code>publish</code> in a protected <code>trusted</code> environment</td>
+</tr>
+<tr>
+<td>Who decides</td>
+<td>Role from <code>people.yaml</code> on <code>main</code>; approval by a DA who is not the author on the exact head commit; ruleset bypass only through a PR and recorded</td>
+</tr>
+<tr>
+<td>Assistant actions</td>
+<td>Identity verified before remote writes; explicit confirmation before publishing; never approve, merge or push to <code>main</code></td>
+</tr>
+<tr>
+<td>Decision log</td>
+<td>Writable only by the App; history cannot be rewritten</td>
+</tr>
+<tr>
+<td>Local editor</td>
+<td>127.0.0.1 only; Host/Origin/content-type rules; no git writes</td>
+</tr>
+</tbody>
+</table>
+
+</section>
+<section id="s12">
+<h2>12. Testing and quality</h2>
+<ul>
+<li>App: <code>pytest</code> (901 tests at v0.9.0) with <code>tests/fixtures/models/</code> (91-table AdventureWorks sample) and   <code>tests/gitutil.py</code> for temporary repositories. The extractor is tested with a faked catalog (no SQL Server needed). Test files cover every tool module; ERD page logic runs under Node with a small DOM stub (a missing <code>node</code> skips locally, fails in CI). Required check: <code>tool-tests</code>.</li>
+<li>Models repository: <code>repo-tests</code> for its scripts and workflow files (148 tests, including <code>reload-demo</code>).</li>
+<li>Not automated: the ERD page in a real browser (DOM, typing, drag). A manual run on 2026-12-14 found no failures in the flows listed in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code>; the narrow-window layout remains unchecked.</li>
+</ul>
+
+</section>
+<section id="s13">
+<h2>13. Known limits</h2>
+<ul>
+<li>Platforms: SQL Server only. A second platform needs <code>platforms/&lt;id&gt;/</code>, an extractor, and rules limited by <code>platforms</code>.</li>
+<li><code>lineage</code> comes from a file; the <code>LineageProvider</code> interface exists for a catalog-backed source. Past the views, consumers and ETL are synthetic and flagged so (5 of 102 edges at the last extraction).</li>
+<li>Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are never classified by it, so rule C-01 on a personal-data column needs a DA decision until OpenMetadata tags exist.</li>
+<li>A docs-only change in the app repository still runs the whole <code>tool-tests</code> suite (parked idea to skip it).</li>
+<li>Editor: about 1.5 s per edit on 91 tables (whole model reloaded each time); no retry after a failed
+  edit; duplicate column names are caught in exact case only; slow-connection and YAML-bomb hardening not done; a failed rollback can leave files half changed (documented, check <code>git status</code>). The full list is in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code>.</li>
+<li>Comments in model files are lost when the editor rewrites a file.</li>
+<li>A models folder nested in another git repository keeps its layout in the parent's <code>.git</code>.</li>
+</ul>
+
+</section>
+<section id="s14">
+<h2>14. Planned and parked</h2>
+
+<section id="s14-1">
+<h3>14.1 AI chat panel in the ERD editor (parked 2026-12-14, no approved design)</h3>
+<p><em>Idea (the user's):</em> the user states a requirement in a chat panel, the AI recommends a model change, the editor shows it on the diagram, and after approval the AI submits a draft PR, as in Claude Code today.</p>
+<p><em>Facts found:</em></p>
+<ul>
+<li>Reusable: validated and rolled-back <code>/api/edit</code>, file polling and redraw, SSE, the existing skills.</li>
+<li>Missing: a "proposed" state. The editor writes live; rejecting an AI change would otherwise mean
+  reverting real files, risky next to the user's own unsaved work.</li>
+<li>Conflict: submitting needs git writes and a push, which the editor promises never to do.</li>
+<li>No authentication beyond Host/Origin: a chat that can push needs a per-session token.</li>
+<li>Needs the Claude CLI and credentials on each machine. <code>review.py</code> runs the CLI with <strong>no</strong> tools, so a chat with tools is a different, riskier mode.</li>
+</ul>
+<p><em>Approaches:</em> A, a full agent in the panel (closest to Claude Code, weakest boundaries, hard to preview); B, structured proposals (the AI returns edits in the <code>/api/edit</code> vocabulary, applied to an in-memory copy, drawn with distinct marks, accepted through the same validated path, submit as a separate confirmed step reusing <code>open-model-pr</code>); C, a thin front for a real Claude Code session (least work, no preview before approval). Leaning B. The "never runs git write" promise would change to "only after the user confirms Submit, with the identity check".</p>
+
+</section>
+<section id="s14-2">
+<h3>14.2 Other parked items</h3>
+<p>Editor speed (memoise <code>yamlio.load</code>), retry after a failed edit, hardening items, and housekeeping are listed in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code> (untracked by choice).</p>
+
+</section>
+</section>
+<section id="s15">
+<h2>15. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DA</td>
+<td>Data architect: a person who may approve model changes</td>
+</tr>
+<tr>
+<td>Pin</td>
+<td><code>app.pin</code> in the models repository: the app commit CI runs</td>
+</tr>
+<tr>
+<td>Bypass</td>
+<td>A merge by a DA without the normal approval or required checks; always recorded, explained or flagged</td>
+</tr>
+<tr>
+<td>Stub</td>
+<td>A table referenced by a loaded table but not loaded; drawn dashed, read-only</td>
+</tr>
+<tr>
+<td>Base</td>
+<td>The commit the editor and viewer compare against (fork point from <code>origin/main</code>)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Which tables of a model the ERD page loads</td>
+</tr>
+<tr>
+<td>Stable id</td>
+<td>The id of an object or attribute that survives renames</td>
+</tr>
+</tbody>
+</table>
+</section>
+</main>
+</body>
+</html>
