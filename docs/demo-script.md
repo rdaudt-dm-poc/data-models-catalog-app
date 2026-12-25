@@ -185,7 +185,7 @@ under observations. If it does, say so: that is agreement rather than a miss.
 **DA:** **Request changes**, then comment:
 
     /decision reject
-    missed: K-02 models/sqlserver/AdventureWorks2019/Sales.CustomerNote.yaml:52 - A customer has many notes, so this is many-to-one
+    missed: K-02 models/sqlserver/AdventureWorks2019/Sales.CustomerNote.yaml:50 - A customer has many notes, so this is many-to-one
     reason: The cardinality must be fixed before merge.
 
 Close the pull request. **Log:** `reject` with one missed entry.
@@ -296,25 +296,24 @@ Scenario 9's pull request is counted too.
 
 ## Reset after a run
 
-Scenarios 1, 2, 5, 6 and 7 change `main`. In the DA clone:
+Scenarios 1, 2, 5, 6 and 7 change `main`. In the DA clone, with a clean working
+tree (`.ps1` on Windows, `.sh` elsewhere):
 
     git fetch --tags origin
-    git switch -c demo/reset-run1 origin/main
-    git rm -r -q models
-    git checkout demo-baseline -- models
-    git commit -m "Reset models after the demo"
-    git push -u origin HEAD
-    gh pr create --base main --title "Reset models after the demo" --body "Justification: removes the demo changes."
+    scripts/reload-demo.ps1 --pr
 
-Comment `/decision self-merge` with a reason (and a line per finding, if the
-reply asks), then merge through the bypass. Close any demo pull request still
+It restores `models/` from the newest `demo-baseline-*` tag (the AdventureWorks
+models as extracted, in the current format), pushes a `demo/reload-<date>` branch
+and opens the pull request. Comment `/decision self-merge` with a reason (and a
+line per finding, if the reply asks), then merge through the bypass. Close any demo pull request still
 open, and delete only the branches created for this demo, including its
 `demo/` and live `model/` branches. Keep the `seed/` branches and unrelated work.
 
 ## Say openly
 
 - Lineage past the views is made up, and flagged as synthetic.
-- Logical names are mostly generated; classifications are not loaded.
+- Logical names are mostly generated; every column is `unclassified`, because the PII
+  tags will come from OpenMetadata later.
 - The rules cite a made-up standard.
 - The Actions event policy did not stop an unlisted workflow
   (`docs/foundations-results.md`).

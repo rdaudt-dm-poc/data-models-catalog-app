@@ -155,6 +155,11 @@ Each person needs their own `git config user.email`. Details and limits: `docs/c
   runs. A pin pull request has the `pin-review` comment listing what the move changes (rules,
   checks, who decides). Approve only after reading it. After the merge everyone runs
   `scripts/bootstrap` again. Release steps: `docs/releasing.md`.
+- **The demo baseline:** the AdventureWorks models as extracted, tagged
+  `demo-baseline-<date>` in the models repository. `scripts/reload-demo --pr` resets the
+  shared demo to it through a pull request (decide it with `/decision self-merge`);
+  `--local` gives you a private copy. Refreshing the baseline from SQL Server (Windows
+  only): `docs/releasing.md`, "Lineage and extraction".
 - **Who is a DA:** `config/people.yaml` in the app repository.
 - **Rules and exceptions:** `standards/rules.yaml` and `standards/exceptions.yaml` in the app
   repository. A change there changes what is enforced: the app pull request must say so.

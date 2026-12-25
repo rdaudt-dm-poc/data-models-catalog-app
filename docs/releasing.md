@@ -155,6 +155,33 @@ produces two changes: a models pull request (reviewed as usual) and an app pull
 request for the lineage, then a pin move to include it. Lineage can lag the models
 between extractions.
 
+### Refresh the demo baseline
+
+Re-extract when the databases change, or the extraction rules do (a new standard, a
+new subject area, a changed extractor). The extraction runs on Windows only for now:
+it reads SQL Server with a Windows login through ODBC Driver 17, and needs
+`pip install -r requirements-extract.txt`.
+
+1. Look first, without writing: `python -m tools.extract <server> --check` reads the
+   databases and prints what would change, including how many foreign keys leave
+   their subject area (the target is 0; areas are in `tools/extract/subject_areas.yaml`).
+2. Write to a scratch folder: `python -m tools.extract <server> --out <dir>`. Compare it
+   with `models/` in the models repository (`diff -r --strip-trailing-cr`), then copy
+   what you want. Run `python -m tools.validate HEAD` and `python -m tools.standards
+   origin/main HEAD` there. Columns stay `unclassified`: PII tags will come from
+   OpenMetadata, not from the extraction.
+3. App pull request for `lineage/lineage.json`, release, then a models pull request
+   with the new models and the pin move (steps 1 to 3 above). A data architect approves
+   it; a finding that cannot be fixed gets a `/decision` with a deferral.
+4. After it merges, tag the merge commit in the models repository and push the tag:
+   `git tag -a demo-baseline-<date> -m "AdventureWorks, extracted <date>"`. The
+   newest `demo-baseline-*` tag is what `scripts/reload-demo` restores. Older
+   tags stay; the untagged-date `demo-baseline` holds the obsolete layout.
+
+Using the baseline: anyone starts fresh with `scripts/reload-demo --local` (a local
+branch, nothing pushed), and a data architect resets the shared demo with
+`scripts/reload-demo --pr` (a pull request). Both are in the models repository.
+
 The databases it reads, and the id prefix of each, are declared in
 `tools/extract/databases.yaml`. To extract a new database, add a line there
 (`<DatabaseName>: <prefix>`, lower snake_case, not used by another model on the

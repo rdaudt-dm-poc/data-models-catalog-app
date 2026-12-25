@@ -17,6 +17,16 @@ moves: `docs/releasing.md`.
 - **Data architects:** [`docs/user-guide-da.md`](docs/user-guide-da.md) - review, decide,
   record a decision and co-design, with the assistant or without it.
 
+## Start exploring with fresh data
+
+The models repository holds the two AdventureWorks databases as extracted, in the
+current format. To start (or start over) from that baseline, in a clone of it:
+
+    scripts/reload-demo.ps1          # Windows; .sh elsewhere. A local branch, nothing pushed
+
+A data architect resets the shared demo with `--pr`. Re-extracting from SQL Server
+(Windows only): `docs/releasing.md`, "Lineage and extraction".
+
 ## Run it
 
 You need Python 3.12.
