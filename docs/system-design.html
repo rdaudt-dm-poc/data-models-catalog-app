@@ -6,19 +6,58 @@
 <title>Data models catalog: system design</title>
 <style>
 /* styles */
-:root { color-scheme: light dark; --fg:#1b1f24; --bg:#fff; --muted:#59636e; --line:#d0d7de; --code:#f3f4f6; --link:#0550ae; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --bg:#0d1117; --muted:#9198a1; --line:#30363d; --code:#161b22; --link:#79c0ff; } }
+:root { color-scheme: light dark; --fg:#1b1f24; --bg:#fff; --muted:#59636e; --line:#d0d7de; --code:#f3f4f6; --link:#0550ae; --accent:#0969da; --panel:#f6f8fa; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fg:#e6edf3; --bg:#0d1117; --muted:#9198a1; --line:#30363d; --code:#161b22; --link:#79c0ff; --accent:#58a6ff; --panel:#161b22; color-scheme: dark; } }
+:root[data-theme="dark"] { --fg:#e6edf3; --bg:#0d1117; --muted:#9198a1; --line:#30363d; --code:#161b22; --link:#79c0ff; --accent:#58a6ff; --panel:#161b22; color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
-#content { max-width:72ch; margin:0 auto; padding:2rem 1rem 4rem; }
-h1 { font-size:1.8rem; } h2 { margin-top:2.5rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; }
 a { color:var(--link); }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:.2rem .6rem; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+#topbar { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:.75rem; padding:.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); }
+#topbar .brand { font-weight:600; }
+#topbar .spacer { flex:1; }
+#toc-toggle { display:none; }
+#layout { display:flex; align-items:flex-start; max-width:96rem; margin:0 auto; }
+#toc { position:sticky; top:3rem; flex:0 0 18rem; max-height:calc(100vh - 3rem); overflow-y:auto; padding:1rem; font-size:.88rem; }
+#toc ul { list-style:none; margin:0; padding:0; } #toc ul ul { margin:.1rem 0 .4rem .9rem; }
+#toc a { display:block; padding:.12rem .4rem; color:var(--muted); text-decoration:none; border-left:2px solid transparent; }
+#toc a:hover { color:var(--fg); }
+#toc a[aria-current="true"] { color:var(--fg); border-left-color:var(--accent); font-weight:600; }
+#content { flex:1; min-width:0; max-width:72ch; margin:0 auto; padding:1rem 1.5rem 4rem; }
+h1 { font-size:1.8rem; } h2 { margin-top:2.5rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; } h3 { margin-top:1.8rem; }
+h2, h3 { scroll-margin-top:3.5rem; }
+.anchor { margin-left:.4rem; text-decoration:none; opacity:0; font-weight:400; }
+.anchor::before { content:"#"; }
+h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity:1; }
 table { border-collapse:collapse; width:100%; font-size:.92rem; display:block; overflow-x:auto; }
 th,td { border:1px solid var(--line); padding:.35rem .6rem; text-align:left; vertical-align:top; }
 code { background:var(--code); padding:.1em .3em; border-radius:3px; font-size:.9em; }
-pre { background:var(--code); padding:.8rem 1rem; overflow-x:auto; border-radius:4px; } pre code { background:none; padding:0; }
+pre { position:relative; background:var(--code); padding:.8rem 1rem; overflow-x:auto; border-radius:4px; } pre code { background:none; padding:0; }
+.copy { position:absolute; top:.3rem; right:.3rem; font-size:.75rem; padding:.05rem .4rem; opacity:.0; }
+pre:hover .copy, .copy:focus { opacity:1; }
+figure.widget { margin:1.2rem 0; }
+@media (max-width: 900px) {
+  #toc-toggle { display:inline-block; }
+  #toc { display:none; position:fixed; top:2.9rem; left:0; bottom:0; z-index:9; background:var(--bg); border-right:1px solid var(--line); flex-basis:auto; width:18rem; max-height:none; }
+  body.toc-open #toc { display:block; }
+}
+@media print { #topbar, #toc, .copy, .anchor { display:none !important; } #content { max-width:none; } a { color:inherit; } }
 </style>
 </head>
 <body>
+<header id="topbar">
+<button id="toc-toggle" type="button" aria-expanded="false" aria-controls="toc">Contents</button>
+<span class="brand">System design</span>
+<span class="spacer"></span>
+<a href="system-design.md">Frozen Markdown copy</a>
+<button id="theme-toggle" type="button" aria-label="Theme: system">Theme: system</button>
+</header>
+<div id="layout">
 <nav id="toc" aria-label="Contents"></nav>
 <main id="content">
 <h1>Data models catalog: system design</h1>
@@ -75,7 +114,7 @@ Details that have their own document are summarised here and linked, not repeate
 </table>
 
 <section id="s1">
-<h2>1. Purpose and principles</h2>
+<h2>1. Purpose and principles<a class="anchor" href="#s1" aria-label="Link to section 1"></a></h2>
 <p><strong>Purpose.</strong> Hold an organisation's data models as files in git, so that a model change
 is a pull request: drafted with help, checked automatically, reviewed by an AI that
 only advises, and decided by a human data architect (DA).</p>
@@ -102,7 +141,7 @@ and is not a live metadata catalog. The extractor reads SQL Server structure whe
 
 </section>
 <section id="s2">
-<h2>2. Actors and roles</h2>
+<h2>2. Actors and roles<a class="anchor" href="#s2" aria-label="Link to section 2"></a></h2>
 <table>
 <thead>
 <tr>
@@ -149,7 +188,7 @@ read from <code>main</code>, never from the pull request, so a change cannot gra
 
 </section>
 <section id="s3">
-<h2>3. System context and repositories</h2>
+<h2>3. System context and repositories<a class="anchor" href="#s3" aria-label="Link to section 3"></a></h2>
 <figure class="widget"><div data-widget="flow" data-source="data-context" aria-label="System context diagram"></div><noscript><p>System context diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
 <p>Two repositories, deliberately separate:</p>
 <ul>
@@ -168,10 +207,10 @@ people and lineage are read from the app checkout, and models and git history fr
 
 </section>
 <section id="s4">
-<h2>4. Data model</h2>
+<h2>4. Data model<a class="anchor" href="#s4" aria-label="Link to section 4"></a></h2>
 
 <section id="s4-1">
-<h3>4.1 Layout in the models repository</h3>
+<h3>4.1 Layout in the models repository<a class="anchor" href="#s4-1" aria-label="Link to section 4.1"></a></h3>
 <pre><code>models/&lt;platform&gt;/&lt;Model&gt;/
   model.yaml                  manifest
   &lt;file-stem&gt;.yaml            one object per file (table or view)
@@ -182,7 +221,7 @@ lineage/lineage.json          dependency edges (in the app; extractor writes it)
 
 </section>
 <section id="s4-2">
-<h3>4.2 Object file (SQL Server)</h3>
+<h3>4.2 Object file (SQL Server)<a class="anchor" href="#s4-2" aria-label="Link to section 4.2"></a></h3>
 <p>Validated by <code>platforms/sqlserver/schema.json</code>. Required: <code>id</code>, <code>kind</code>, <code>description</code>,
 <code>physical</code>, <code>owner</code>, <code>attributes</code>. Optional: <code>logical</code> (business name), <code>keys</code>, <code>indexes</code>,
 <code>relationships</code>, <code>depends_on</code>, <code>sql</code> (for views).</p>
@@ -196,7 +235,7 @@ lineage/lineage.json          dependency edges (in the app; extractor writes it)
 
 </section>
 <section id="s4-3">
-<h3>4.3 Stable identity</h3>
+<h3>4.3 Stable identity<a class="anchor" href="#s4-3" aria-label="Link to section 4.3"></a></h3>
 <p>Ids are <code>&lt;platform&gt;.&lt;prefix&gt;.&lt;namespace parts&gt;.&lt;object&gt;</code>, for example
 <code>sqlserver.aw2019.sales.currency</code>, with attribute ids appended and relationships as
 <code>&lt;platform&gt;.&lt;prefix&gt;.rel.&lt;table&gt;__&lt;target&gt;</code>. The <code>prefix</code> comes from <code>model.yaml</code>.
@@ -206,17 +245,17 @@ impact) matches by id.</p>
 
 </section>
 <section id="s4-4">
-<h3>4.4 Manifest (<code>model.yaml</code>)</h3>
+<h3>4.4 Manifest (<code>model.yaml</code>)<a class="anchor" href="#s4-4" aria-label="Link to section 4.4"></a></h3>
 <p><code>platform</code> and <code>prefix</code> required; <code>subject_areas</code> maps an area name to object ids. Validated by <code>schema/manifest.schema.json</code>. Subject areas drive scoping in the ERD tools. <code>validate</code> refuses an area that lists an id which is not a table or view of the model, or lists one twice. An object may appear in several areas (hub tables are shared into the areas that refer to them).</p>
 
 </section>
 <section id="s4-5">
-<h3>4.5 Platforms</h3>
+<h3>4.5 Platforms<a class="anchor" href="#s4-5" aria-label="Link to section 4.5"></a></h3>
 <p>Each <code>platforms/&lt;id&gt;/</code> holds <code>platform.yaml</code> (<code>id</code>, <code>name</code>, <code>aliases</code>, <code>namespace</code>, <code>file_stem</code>), <code>schema.json</code> and <code>guidance.md</code>. <code>tools/platforms.py</code> loads them and offers <code>list</code>, <code>resolve TEXT</code> (used by the assistant to pick a platform from a person's words) and <code>guidance ID</code>. Rules can be limited to platforms (<code>T-01</code>, <code>T-02</code>: <code>sqlserver</code>).</p>
 
 </section>
 <section id="s4-6">
-<h3>4.6 Standards</h3>
+<h3>4.6 Standards<a class="anchor" href="#s4-6" aria-label="Link to section 4.6"></a></h3>
 <p><code>standards/rules.yaml</code> defines 15 rules, each with an enforcement mode and severity:</p>
 <table>
 <thead>
@@ -257,7 +296,7 @@ Violations already on the base are never reported: only what a change introduces
 
 </section>
 <section id="s4-7">
-<h3>4.7 The demo data and its baseline</h3>
+<h3>4.7 The demo data and its baseline<a class="anchor" href="#s4-7" aria-label="Link to section 4.7"></a></h3>
 <p>The models repository holds two extracted SQL Server models as the demo data: <code>AdventureWorks2019</code> (prefix <code>aw2019</code>, 91 objects: 71 tables and 20 views, in 13 subject areas) and <code>AdventureWorksDW2019</code> (prefix <code>awdw2019</code>, 35 objects: 30 tables and 5 views, in 11 areas). Every column is <code>unclassified</code>.</p>
 <ul>
 <li><strong>Extractor</strong> (<code>python -m tools.extract [SERVER] [--out DIR | --check]</code>): reads the catalog views   through <code>pyodbc</code> (Windows login, ODBC Driver 17, <code>requirements-extract.txt</code>, <code>ApplicationIntent=ReadOnly</code>),   reads all databases before it writes anything, and produces the model files, a <code>model.yaml</code> per model and <code>lineage/lineage.json</code>. <code>--check</code> writes nothing and reports what would change and how many
@@ -272,7 +311,7 @@ Violations already on the base are never reported: only what a change introduces
 </section>
 </section>
 <section id="s5">
-<h2>5. Component catalog (app repository)</h2>
+<h2>5. Component catalog (app repository)<a class="anchor" href="#s5" aria-label="Link to section 5"></a></h2>
 <table>
 <thead>
 <tr>
@@ -354,7 +393,7 @@ Violations already on the base are never reported: only what a change introduces
 
 </section>
 <section id="s6">
-<h2>6. Life of a model change</h2>
+<h2>6. Life of a model change<a class="anchor" href="#s6" aria-label="Link to section 6"></a></h2>
 <figure class="widget"><div data-widget="sequence" data-source="data-life-of-change" aria-label="Life of a model change, sequence diagram"></div><noscript><p>Life of a model change, sequence diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
 <p>Each numbered step below is marked in the diagram: the first message of a step carries its number
 and name in bold. Solid arrows
@@ -376,7 +415,7 @@ are actions; dashed arrows are automated results and notifications.</p>
 
 </section>
 <section id="s7">
-<h2>7. Continuous integration (models repository)</h2>
+<h2>7. Continuous integration (models repository)<a class="anchor" href="#s7" aria-label="Link to section 7"></a></h2>
 <p>All workflows run on <code>pull_request_target</code> (or <code>issue_comment</code>) so that secrets are available and the <strong>trusted copy on <code>main</code></strong> runs. None executes code from the pull request.</p>
 <table>
 <thead>
@@ -441,14 +480,14 @@ are actions; dashed arrows are automated results and notifications.</p>
 </table>
 
 <section id="s7-1">
-<h3>7.1 How a workflow gets the app</h3>
+<h3>7.1 How a workflow gets the app<a class="anchor" href="#s7-1" aria-label="Link to section 7.1"></a></h3>
 <p>Every job reads <code>app.pin</code> <strong>from <code>main</code></strong>, validates <code>repo</code> as <code>owner/name</code> and <code>sha</code> as 40 hex
 characters, checks out that commit into <code>.app/</code>, installs <code>.app/requirements.txt</code>, sets
 <code>PYTHONPATH=.app</code> and <code>PYTHONSAFEPATH=1</code>, and asserts that <code>tools</code> imports from <code>.app</code>. The PR's own tree is data to read, never code to run.</p>
 
 </section>
 <section id="s7-2">
-<h3>7.2 The AI review</h3>
+<h3>7.2 The AI review<a class="anchor" href="#s7-2" aria-label="Link to section 7.2"></a></h3>
 <ul>
 <li>Prompt built by <code>tools.review prepare</code>: rule catalog (AI and both-mode rules), exceptions, platform guidance, PR description, diff classification, impact report, validator findings, and before and after text of each changed file. Every line that came from the PR is numbered so it cannot pass as an instruction.</li>
 <li>Run: <code>claude --print --bare --model claude-opus-5-5 --effort medium --max-budget-usd 1 --tools ""
@@ -462,13 +501,13 @@ characters, checks out that commit into <code>.app/</code>, installs <code>.app/
 
 </section>
 <section id="s7-3">
-<h3>7.3 Labels and reviewers</h3>
+<h3>7.3 Labels and reviewers<a class="anchor" href="#s7-3" aria-label="Link to section 7.3"></a></h3>
 <p><code>routing.route</code> computes <code>origin:da|project</code> from the author's role, and <code>change:breaking</code>,
 <code>change:additive</code> or <code>change:other</code> from <code>diff_classify</code> (only when the files validate). It removes stale managed labels and asks the DAs other than the author to review (logins, because the App cannot request a team).</p>
 
 </section>
 <section id="s7-4">
-<h3>7.4 Demo notifications through Telegram</h3>
+<h3>7.4 Demo notifications through Telegram<a class="anchor" href="#s7-4" aria-label="Link to section 7.4"></a></h3>
 <p>For the demo on one workstation only: the project team member and the DA hear about each step of a
 pull request in Telegram, so the two roles can be shown side by side. Full description and setup:
 <code>docs/demo-notifications.md</code>. It changes nothing about who reviews, approves or merges, and it is not part
@@ -532,10 +571,10 @@ blocking <code>pull_request_target</code> (<code>docs/foundations-results.md</co
 </section>
 </section>
 <section id="s8">
-<h2>8. Governance</h2>
+<h2>8. Governance<a class="anchor" href="#s8" aria-label="Link to section 8"></a></h2>
 
 <section id="s8-1">
-<h3>8.1 Repository rules (models repository)</h3>
+<h3>8.1 Repository rules (models repository)<a class="anchor" href="#s8-1" aria-label="Link to section 8.1"></a></h3>
 <table>
 <thead>
 <tr>
@@ -571,7 +610,7 @@ blocking <code>pull_request_target</code> (<code>docs/foundations-results.md</co
 
 </section>
 <section id="s8-2">
-<h3>8.2 Decisions and the log</h3>
+<h3>8.2 Decisions and the log<a class="anchor" href="#s8-2" aria-label="Link to section 8.2"></a></h3>
 <p>A DA comments on the PR:</p>
 <pre><code>/decision approve-with-exceptions
 F1: reject - reason
@@ -582,13 +621,13 @@ reason: ...
 
 </section>
 <section id="s8-3">
-<h3>8.3 Changing the app and the enforced behaviour</h3>
+<h3>8.3 Changing the app and the enforced behaviour<a class="anchor" href="#s8-3" aria-label="Link to section 8.3"></a></h3>
 <p>App changes merge freely. They take effect in the models repository only when a DA approves a PR that changes <code>app.pin</code>. <code>pin-review</code> explains such a move. Changes to <code>standards/</code>, <code>schema/</code>, <code>platforms/</code>, <code>lineage/</code> or <code>config/people.yaml</code> change what is enforced or who decides, and must say so in the app PR. Steps: <code>docs/releasing.md</code> (merge, tag, note the full sha, open a pin PR changing only <code>app.pin</code>).</p>
 
 </section>
 </section>
 <section id="s9">
-<h2>9. Authoring layer</h2>
+<h2>9. Authoring layer<a class="anchor" href="#s9" aria-label="Link to section 9"></a></h2>
 <p><code>authoring/</code> ships to the models repository through the pin.</p>
 <ul>
 <li><code>CLAUDE.md</code> (imported by the models repository's own <code>CLAUDE.md</code>): plain-words behaviour for
@@ -600,23 +639,23 @@ reason: ...
 
 </section>
 <section id="s10">
-<h2>10. ERD tooling</h2>
+<h2>10. ERD tooling<a class="anchor" href="#s10" aria-label="Link to section 10"></a></h2>
 
 <section id="s10-1">
-<h3>10.1 Shared data path</h3>
+<h3>10.1 Shared data path<a class="anchor" href="#s10-1" aria-label="Link to section 10.1"></a></h3>
 <p><code>erd_data.build_diagram</code> turns <code>{path: text}</code> file sets (base and head) into one diagram per model.
 Objects are matched by id; the head side wins for content and the base side supplies what the head lacks, so removed items remain as <code>removed</code> ghosts. Missing relationship targets become <strong>stubs</strong> (shown dashed, not counted). <code>erd_scope</code> chooses which objects load: table-name globs (<code>schema.name</code>, case-insensitive), subject areas, or the whole model, expanded by a neighbour depth of 0 to 3.
 Limits count loaded tables: ≤150 loads; 151–1,500 needs consent; &gt;1,500 refused; &gt;100 draws names only. <code>erd_html</code> renders a single self-contained page (embedded JSON, all names drawn as text, never markup). Assets are under <code>tools/erd_assets/</code>.</p>
 
 </section>
 <section id="s10-2">
-<h3>10.2 Viewer (phase 1, read-only)</h3>
+<h3>10.2 Viewer (phase 1, read-only)<a class="anchor" href="#s10-2" aria-label="Link to section 10.2"></a></h3>
 <p><code>python -m tools.erd_html</code> either browses the working tree or, given <code>BASE HEAD</code>, renders a PR
 preview with the change drawn on the diagram. It never blocks a PR. The <code>erd-preview</code> workflow runs the PR mode in an untrusted build job and a separate publish job that only copies <code>comment.md</code> and <code>index.html</code> (size-limited, marker line checked) to <code>gh-pages</code>.</p>
 
 </section>
 <section id="s10-3">
-<h3>10.3 Editor (phase 2, local)</h3>
+<h3>10.3 Editor (phase 2, local)<a class="anchor" href="#s10-3" aria-label="Link to section 10.3"></a></h3>
 <p>A single-user local web app: <code>python -m tools.erd_editor</code>. <strong>It edits the model files in the working tree and does nothing else</strong>: no git writes, no network except <code>127.0.0.1</code>.</p>
 <figure class="widget"><div data-widget="flow" data-source="data-erd-editor" aria-label="ERD editor data flow diagram"></div><noscript><p>ERD editor data flow diagram: needs scripts. The same facts are listed below the diagram.</p></noscript></figure>
 <p><strong>Server</strong> (<code>erd_server.py</code>): binds <code>127.0.0.1</code>. Routes:</p>
@@ -696,7 +735,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </section>
 </section>
 <section id="s11">
-<h2>11. Trust boundaries and security model</h2>
+<h2>11. Trust boundaries and security model<a class="anchor" href="#s11" aria-label="Link to section 11"></a></h2>
 <table>
 <thead>
 <tr>
@@ -738,7 +777,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
 </section>
 <section id="s12">
-<h2>12. Testing and quality</h2>
+<h2>12. Testing and quality<a class="anchor" href="#s12" aria-label="Link to section 12"></a></h2>
 <ul>
 <li>App: <code>pytest</code> (901 tests at v0.9.0) with <code>tests/fixtures/models/</code> (91-table AdventureWorks sample) and   <code>tests/gitutil.py</code> for temporary repositories. The extractor is tested with a faked catalog (no SQL Server needed). Test files cover every tool module; ERD page logic runs under Node with a small DOM stub (a missing <code>node</code> skips locally, fails in CI). Required check: <code>tool-tests</code>.</li>
 <li>Models repository: <code>repo-tests</code> for its scripts and workflow files (148 tests, including <code>reload-demo</code>).</li>
@@ -747,7 +786,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
 </section>
 <section id="s13">
-<h2>13. Known limits</h2>
+<h2>13. Known limits<a class="anchor" href="#s13" aria-label="Link to section 13"></a></h2>
 <ul>
 <li>Platforms: SQL Server only. A second platform needs <code>platforms/&lt;id&gt;/</code>, an extractor, and rules limited by <code>platforms</code>.</li>
 <li><code>lineage</code> comes from a file; the <code>LineageProvider</code> interface exists for a catalog-backed source. Past the views, consumers and ETL are synthetic and flagged so (5 of 102 edges at the last extraction).</li>
@@ -761,10 +800,10 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
 </section>
 <section id="s14">
-<h2>14. Planned and parked</h2>
+<h2>14. Planned and parked<a class="anchor" href="#s14" aria-label="Link to section 14"></a></h2>
 
 <section id="s14-1">
-<h3>14.1 AI chat panel in the ERD editor (parked 2026-12-14, no approved design)</h3>
+<h3>14.1 AI chat panel in the ERD editor (parked 2026-12-14, no approved design)<a class="anchor" href="#s14-1" aria-label="Link to section 14.1"></a></h3>
 <p><em>Idea (the user's):</em> the user states a requirement in a chat panel, the AI recommends a model change, the editor shows it on the diagram, and after approval the AI submits a draft PR, as in Claude Code today.</p>
 <p><em>Facts found:</em></p>
 <ul>
@@ -779,13 +818,13 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
 </section>
 <section id="s14-2">
-<h3>14.2 Other parked items</h3>
+<h3>14.2 Other parked items<a class="anchor" href="#s14-2" aria-label="Link to section 14.2"></a></h3>
 <p>Editor speed (memoise <code>yamlio.load</code>), retry after a failed edit, hardening items, and housekeeping are listed in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code> (untracked by choice).</p>
 
 </section>
 </section>
 <section id="s15">
-<h2>15. Glossary</h2>
+<h2>15. Glossary<a class="anchor" href="#s15" aria-label="Link to section 15"></a></h2>
 <table>
 <thead>
 <tr>
@@ -826,5 +865,115 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </table>
 </section>
 </main>
+</div>
+<!-- scripts -->
+<script>
+(function () {
+  "use strict";
+  var SD = window.SD = {
+    widgets: {},
+    register: function (name, fn) { SD.widgets[name] = fn; }
+  };
+
+  // theme: system, light, dark
+  var root = document.documentElement, themeBtn = document.getElementById("theme-toggle");
+  var modes = ["system", "light", "dark"];
+  function applyTheme(mode) {
+    if (mode === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
+    themeBtn.textContent = "Theme: " + mode;
+    themeBtn.setAttribute("aria-label", "Theme: " + mode + ". Activate to change.");
+  }
+  var saved = null;
+  try { saved = localStorage.getItem("sd-theme"); } catch (e) {}
+  var mode = modes.indexOf(saved) >= 0 ? saved : "system";
+  applyTheme(mode);
+  themeBtn.addEventListener("click", function () {
+    mode = modes[(modes.indexOf(mode) + 1) % modes.length];
+    applyTheme(mode);
+    try { localStorage.setItem("sd-theme", mode); } catch (e) {}
+  });
+
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  SD.el = el;
+  SD.headingText = function (head) {
+    var c = head.cloneNode(true);
+    c.querySelectorAll(".anchor").forEach(function (a) { a.remove(); });
+    return c.textContent.trim();
+  };
+
+  // table of contents
+  function buildToc() {
+    var toc = document.getElementById("toc"), top = el("ul");
+    var current = null;
+    document.querySelectorAll("#content section").forEach(function (sec) {
+      var head = sec.querySelector(":scope > h2, :scope > h3");
+      if (!head) return;
+      var text = SD.headingText(head);
+      var li = el("li"), a = el("a", { href: "#" + sec.id }, text);
+      li.appendChild(a);
+      if (head.tagName === "H2") { current = el("ul"); li.appendChild(current); top.appendChild(li); }
+      else if (current) { current.appendChild(li); }
+    });
+    toc.appendChild(top);
+    var links = {};
+    toc.querySelectorAll("a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    if ("IntersectionObserver" in window) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var id = e.target.parentElement.id;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+          if (links[id]) links[id].setAttribute("aria-current", "true");
+        });
+      }, { rootMargin: "-56px 0px -75% 0px" });
+      document.querySelectorAll("#content section > h2, #content section > h3").forEach(function (h) { obs.observe(h); });
+    }
+    var tg = document.getElementById("toc-toggle");
+    tg.addEventListener("click", function () {
+      var open = document.body.classList.toggle("toc-open");
+      tg.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    toc.addEventListener("click", function (e) {
+      if (e.target.tagName === "A") { document.body.classList.remove("toc-open"); tg.setAttribute("aria-expanded", "false"); }
+    });
+  }
+
+  // copy buttons
+  function addCopyButtons() {
+    document.querySelectorAll("#content pre").forEach(function (pre) {
+      var b = el("button", { type: "button", "class": "copy", "aria-label": "Copy code" }, "Copy");
+      b.addEventListener("click", function () {
+        var code = pre.querySelector("code");
+        var txt = (code || pre).textContent;
+        function done() { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () {});
+        else { var ta = el("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); }
+      });
+      pre.appendChild(b);
+    });
+  }
+
+  // widgets: [data-widget] gets the parsed JSON of the block named by data-source
+  function startWidgets() {
+    document.querySelectorAll("[data-widget]").forEach(function (host) {
+      var fn = SD.widgets[host.getAttribute("data-widget")];
+      if (!fn) { host.appendChild(el("p", null, "This interactive element is not available.")); return; }
+      var data = null, srcId = host.getAttribute("data-source");
+      if (srcId) {
+        var block = document.getElementById(srcId);
+        try { data = block ? JSON.parse(block.textContent) : null; } catch (e) { data = null; }
+      }
+      fn(host, data);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () { buildToc(); addCopyButtons(); startWidgets(); });
+})();
+</script>
 </body>
 </html>

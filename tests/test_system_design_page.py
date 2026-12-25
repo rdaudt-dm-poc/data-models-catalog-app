@@ -110,3 +110,21 @@ def test_headings_match_markdown_titles():
         if m:
             wanted.append((("h2" if m.group(1) == "##" else "h3"), m.group(2).replace("`", "").strip()))
     assert load_page().headings == wanted
+
+
+def test_every_heading_has_an_anchor_link():
+    html = PAGE.read_text(encoding="utf-8")
+    for sid in expected_section_ids():
+        pattern = rf'<section id="{sid}">\s*<h[23]>[^<]*(?:<code>[^<]*</code>[^<]*)*<a class="anchor" href="#{sid}"'
+        assert re.search(pattern, html), f"no anchor link on the heading of {sid}"
+
+
+def test_shell_defines_widget_registry():
+    scripts = "\n".join(load_page().scripts)
+    assert "window.SD" in scripts and "register" in scripts
+    assert "data-widget" in scripts
+
+
+def test_shell_controls_present():
+    info = load_page()
+    assert "theme-toggle" in info.ids and "toc" in info.ids
