@@ -21,6 +21,15 @@ button:hover { border-color:var(--accent); }
 #topbar { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:.75rem; padding:.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); }
 #topbar .brand { font-weight:600; }
 #topbar .spacer { flex:1; }
+#search-box { position:relative; }
+#search { font:inherit; width:16rem; max-width:40vw; padding:.2rem .5rem; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:4px; }
+#search-results { position:absolute; top:2.2rem; left:0; width:30rem; max-width:90vw; max-height:70vh; overflow-y:auto; margin:0; padding:.3rem; list-style:none; background:var(--bg); border:1px solid var(--line); border-radius:4px; box-shadow:0 6px 18px rgba(0,0,0,.2); }
+#search-results a { display:block; padding:.3rem .5rem; text-decoration:none; color:var(--fg); border-radius:3px; }
+#search-results a:hover, #search-results a:focus { background:var(--panel); }
+#search-results .num { color:var(--muted); margin-right:.4rem; }
+#search-results .snip { display:block; color:var(--muted); font-size:.85rem; }
+#search-results .none { padding:.4rem .5rem; color:var(--muted); }
+mark { background:#ffd33d66; color:inherit; border-radius:2px; }
 #toc-toggle { display:none; }
 #layout { display:flex; align-items:flex-start; max-width:96rem; margin:0 auto; }
 #toc { position:sticky; top:3rem; flex:0 0 18rem; max-height:calc(100vh - 3rem); overflow-y:auto; padding:1rem; font-size:.88rem; }
@@ -53,6 +62,10 @@ figure.widget { margin:1.2rem 0; }
 <header id="topbar">
 <button id="toc-toggle" type="button" aria-expanded="false" aria-controls="toc">Contents</button>
 <span class="brand">System design</span>
+<div id="search-box">
+<input id="search" type="search" placeholder="Search (press /)" aria-label="Search the document" autocomplete="off">
+<ul id="search-results" aria-label="Search results" hidden></ul>
+</div>
 <span class="spacer"></span>
 <a href="system-design.md">Frozen Markdown copy</a>
 <button id="theme-toggle" type="button" aria-label="Theme: system">Theme: system</button>
@@ -958,6 +971,76 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     });
   }
 
+
+  // search: one entry per section, over that section's own text
+  var index = null;
+  function buildIndex() {
+    index = [];
+    document.querySelectorAll("#content section").forEach(function (sec) {
+      var c = sec.cloneNode(true);
+      c.querySelectorAll("section, .anchor, .copy, noscript").forEach(function (n) { n.remove(); });
+      var head = sec.querySelector(":scope > h2, :scope > h3");
+      index.push({ id: sec.id, title: SD.headingText(head), text: c.textContent.replace(/\s+/g, " ").trim() });
+    });
+  }
+  SD.search = function (query) {
+    var q = (query || "").trim().toLowerCase();
+    if (!q) return [];
+    if (!index) buildIndex();
+    var out = [];
+    index.forEach(function (e) {
+      var at = e.text.toLowerCase().indexOf(q), inTitle = e.title.toLowerCase().indexOf(q) >= 0;
+      if (at < 0 && !inTitle) return;
+      var from = Math.max(0, at - 40), snip = at < 0 ? e.text.slice(0, 90) : e.text.slice(from, at + q.length + 60);
+      out.push({ id: e.id, title: e.title, snippet: (from > 0 && at >= 0 ? "\u2026" : "") + snip + "\u2026" });
+    });
+    return out;
+  };
+  function markInto(node, text, q) {
+    var low = text.toLowerCase(), i = low.indexOf(q.toLowerCase());
+    if (i < 0) { node.appendChild(document.createTextNode(text)); return; }
+    node.appendChild(document.createTextNode(text.slice(0, i)));
+    node.appendChild(el("mark", null, text.slice(i, i + q.length)));
+    node.appendChild(document.createTextNode(text.slice(i + q.length)));
+  }
+  function wireSearch() {
+    var box = document.getElementById("search"), list = document.getElementById("search-results");
+    function close() { list.hidden = true; list.textContent = ""; }
+    function render() {
+      var q = box.value.trim();
+      list.textContent = "";
+      if (!q) { list.hidden = true; return; }
+      var res = SD.search(q);
+      list.hidden = false;
+      if (!res.length) { list.appendChild(el("li", { "class": "none" }, "No results")); return; }
+      res.forEach(function (r) {
+        var li = el("li"), a = el("a", { href: "#" + r.id });
+        var m = /^[\d.]+/.exec(r.title);
+        a.appendChild(el("span", { "class": "num" }, m ? m[0] : ""));
+        markInto(a, m ? r.title.slice(m[0].length).trim() : r.title, q);
+        var s = el("span", { "class": "snip" }); markInto(s, r.snippet, q); a.appendChild(s);
+        a.addEventListener("click", function () { close(); });
+        li.appendChild(a); list.appendChild(li);
+      });
+    }
+    box.addEventListener("input", render);
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { box.value = ""; close(); box.blur(); }
+      else if (e.key === "Enter") { var a = list.querySelector("a"); if (a) { a.click(); location.hash = a.getAttribute("href"); close(); } }
+      else if (e.key === "ArrowDown") { var f = list.querySelector("a"); if (f) { e.preventDefault(); f.focus(); } }
+    });
+    list.addEventListener("keydown", function (e) {
+      var a = document.activeElement;
+      if (e.key === "ArrowDown" && a.parentElement.nextElementSibling) { e.preventDefault(); a.parentElement.nextElementSibling.firstChild.focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); var p = a.parentElement.previousElementSibling; (p ? p.firstChild : box).focus(); }
+      else if (e.key === "Escape") { box.focus(); }
+    });
+    document.addEventListener("click", function (e) { if (!e.target.closest("#search-box")) close(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); box.focus(); box.select(); }
+    });
+  }
+
   // widgets: [data-widget] gets the parsed JSON of the block named by data-source
   function startWidgets() {
     document.querySelectorAll("[data-widget]").forEach(function (host) {
@@ -972,7 +1055,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { buildToc(); addCopyButtons(); startWidgets(); });
+  document.addEventListener("DOMContentLoaded", function () { buildToc(); addCopyButtons(); wireSearch(); startWidgets(); });
 })();
 </script>
 </body>

@@ -128,3 +128,9 @@ def test_shell_defines_widget_registry():
 def test_shell_controls_present():
     info = load_page()
     assert "theme-toggle" in info.ids and "toc" in info.ids
+
+
+def test_search_control_present():
+    info = load_page()
+    assert "search" in info.ids and "search-results" in info.ids
+    assert "SD.search" in "\n".join(info.scripts)
