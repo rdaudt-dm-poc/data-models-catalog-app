@@ -81,6 +81,9 @@ details.textual { font-size:.88rem; margin:.4rem 0 1rem; } details.textual ol { 
 .fl .edge.on .arrow { stroke:var(--accent); stroke-width:1.8; } .fl .edge.on .elabel { fill:var(--fg); }
 .fl-panel { border:1px solid var(--line); border-radius:4px; padding:.6rem .8rem; margin-top:.5rem; background:var(--panel); font-size:.92rem; min-height:3.2rem; }
 .fl-panel h4 { margin:0 0 .2rem; font-size:.95rem; } .fl-panel p { margin:.2rem 0; } .fl-hint { color:var(--muted); }
+table[data-filterable] th { cursor:pointer; user-select:none; } table[data-filterable] th[aria-sort="ascending"]::after { content:" \25B2"; font-size:.7em; } table[data-filterable] th[aria-sort="descending"]::after { content:" \25BC"; font-size:.7em; }
+.tbl-filter { display:block; margin:.6rem 0 .3rem; font:inherit; width:16rem; max-width:100%; padding:.2rem .5rem; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:4px; }
+.tbl-none td { color:var(--muted); font-style:italic; }
 figure.widget { margin:1.2rem 0; }
 @media (min-width: 1100px) { figure.widget { margin-left:-4rem; margin-right:-4rem; } }
 @media (max-width: 900px) {
@@ -360,7 +363,7 @@ Violations already on the base are never reported: only what a change introduces
 </section>
 <section id="s5">
 <h2>5. Component catalog (app repository)<a class="anchor" href="#s5" aria-label="Link to section 5"></a></h2>
-<table>
+<table data-filterable>
 <thead>
 <tr>
 <th>Module</th>
@@ -468,7 +471,7 @@ actor or the notifications.</p>
 <section id="s7">
 <h2>7. Continuous integration (models repository)<a class="anchor" href="#s7" aria-label="Link to section 7"></a></h2>
 <p>All workflows run on <code>pull_request_target</code> (or <code>issue_comment</code>) so that secrets are available and the <strong>trusted copy on <code>main</code></strong> runs. None executes code from the pull request.</p>
-<table>
+<table data-filterable>
 <thead>
 <tr>
 <th>Workflow</th>
@@ -712,7 +715,7 @@ preview with the change drawn on the diagram. It never blocks a PR. The <code>er
 <details class="textual" data-flow="data-erd-editor"><summary>Text version of the diagram</summary><ul><li data-edge="0">Browser page sends to erd_server (HTTP JSON + SSE)</li><li data-edge="1">erd_server sends to erd_session.Session</li><li data-edge="2">erd_session.Session sends to erd_edit.apply_edit</li><li data-edge="3">erd_session.Session sends to validate.model_errors</li><li data-edge="4">erd_session.Session sends to erd_data / erd_scope</li><li data-edge="5">erd_session.Session exchanges data with models/ files</li><li data-edge="6">erd_session.Session exchanges data with .git/erd-layout.json</li><li data-edge="7">erd_session.Session sends to git objects: base (read-only git)</li></ul></details>
 
 <p><strong>Server</strong> (<code>erd_server.py</code>): binds <code>127.0.0.1</code>. Routes:</p>
-<table>
+<table data-filterable>
 <thead>
 <tr>
 <th>Route</th>
@@ -878,7 +881,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </section>
 <section id="s15">
 <h2>15. Glossary<a class="anchor" href="#s15" aria-label="Link to section 15"></a></h2>
-<table>
+<table data-filterable>
 <thead>
 <tr>
 <th>Term</th>
@@ -1283,6 +1286,44 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     select(null);
   });
 
+  // tables: filter box and sortable headers on every <table data-filterable>
+  function enhanceTables() {
+    document.querySelectorAll("table[data-filterable]").forEach(function (t) {
+      var body = t.tBodies[0], heads = [].slice.call(t.tHead.rows[0].cells);
+      var rows = [].slice.call(body.rows), cols = heads.length;
+      var box = el("input", { type: "search", "class": "tbl-filter", placeholder: "Filter rows", "aria-label": "Filter rows of this table" });
+      t.parentNode.insertBefore(box, t);
+      var none = el("tr", { "class": "tbl-none", hidden: "" }), nc = el("td", { colspan: String(cols) }, "No matching rows");
+      none.appendChild(nc); body.appendChild(none);
+      function filter() {
+        var q = box.value.trim().toLowerCase(), shown = 0;
+        rows.forEach(function (r) {
+          var ok = !q || r.textContent.toLowerCase().indexOf(q) >= 0;
+          r.hidden = !ok; if (ok) shown++;
+        });
+        none.hidden = shown !== 0;
+      }
+      box.addEventListener("input", filter);
+      box.addEventListener("keydown", function (e) { if (e.key === "Escape") { box.value = ""; filter(); } });
+      heads.forEach(function (th, i) {
+        th.tabIndex = 0; th.setAttribute("role", "columnheader");
+        function sort() {
+          var dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+          heads.forEach(function (o) { o.removeAttribute("aria-sort"); });
+          th.setAttribute("aria-sort", dir);
+          var k = dir === "ascending" ? 1 : -1;
+          rows.sort(function (a, b) {
+            var x = a.cells[i].textContent.trim().toLowerCase(), y = b.cells[i].textContent.trim().toLowerCase();
+            return x < y ? -k : x > y ? k : 0;
+          });
+          rows.forEach(function (r) { body.insertBefore(r, none); });
+        }
+        th.addEventListener("click", sort);
+        th.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sort(); } });
+      });
+    });
+  }
+
   // widgets: [data-widget] gets the parsed JSON of the block named by data-source
   function startWidgets() {
     document.querySelectorAll("[data-widget]").forEach(function (host) {
@@ -1297,7 +1338,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { buildToc(); addCopyButtons(); wireSearch(); startWidgets(); });
+  document.addEventListener("DOMContentLoaded", function () { buildToc(); addCopyButtons(); wireSearch(); enhanceTables(); startWidgets(); });
 })();
 </script>
 </body>

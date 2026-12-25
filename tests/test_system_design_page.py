@@ -209,3 +209,12 @@ def test_flow_text_equivalent_matches_edges():
         m = re.search(rf'<details class="textual" data-flow="{name}">(.*?)</details>', html, re.S)
         assert m, name
         assert m.group(1).count("data-edge=") == len(info.json_blocks[name]["edges"]), name
+
+
+def test_filterable_tables_marked():
+    html = PAGE.read_text(encoding="utf-8")
+    for sid in ("s5", "s7", "s10-3", "s15"):
+        start = html.index(f'<section id="{sid}">')
+        m = re.compile(r"<table[^>]*>").search(html, start)
+        assert m and "data-filterable" in m.group(0), f"first table in {sid} is not filterable"
+        assert "<thead>" in html[m.end():m.end() + 20], sid
