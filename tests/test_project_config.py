@@ -57,3 +57,25 @@ def test_models_root_default(tmp_path, monkeypatch):
     write(tmp_path, GOOD)
     monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path))
     assert pc.is_da("alice") is True
+
+
+def _models_with(tmp_path, monkeypatch, people):
+    write(tmp_path, {**GOOD, "people": people})
+    monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path))
+
+
+def test_every_tool_takes_roles_from_the_models_repository(tmp_path, monkeypatch):
+    from tools import activity, decisions, routing, session_status
+    _models_with(tmp_path, monkeypatch, {"zed": "da", "yan": "project"})
+    for load in (routing.load_people, decisions.load_people, activity.load_people):
+        assert load() == {"zed": "da", "yan": "project"}
+    assert session_status.is_da("zed") is True
+    assert session_status.is_da("alice") is False  # listed only in the app's fallback file
+
+
+def test_tools_fall_back_to_the_app_file_without_a_project_file(tmp_path, monkeypatch):
+    from tools import activity, decisions, routing, session_status
+    monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path))
+    for load in (routing.load_people, decisions.load_people, activity.load_people):
+        assert load().get("alice") == "da"
+    assert session_status.is_da("alice") is True

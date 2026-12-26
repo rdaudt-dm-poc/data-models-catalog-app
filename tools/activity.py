@@ -14,6 +14,7 @@ from pathlib import Path
 
 import yaml
 
+from tools import project_config
 from tools.decisions import GitHubError, _gh
 from tools.paths import APP_ROOT, models_root
 
@@ -243,6 +244,10 @@ def current_login() -> str:
 
 # --- the command
 
+def load_people() -> dict[str, str]:
+    return project_config.people()
+
+
 def require_da(people: dict[str, str], login: str) -> None:
     if {k.lower(): v for k, v in people.items()}.get(login.lower()) != "da":
         raise PermissionError(f"{login} is not a data architect")
@@ -268,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", help="owner/name; default from the models repository's origin")
     args = parser.parse_args(argv)
 
-    people = yaml.safe_load((APP_ROOT / "config" / "people.yaml").read_text(encoding="utf-8"))
+    people = load_people()
     try:
         require_da(people, current_login())
     except PermissionError:
