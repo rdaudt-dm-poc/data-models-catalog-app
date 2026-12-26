@@ -229,6 +229,7 @@ def healthy(over=None):
         ("gh", "api", "repos/example-org/models"): (0, "{}"),
         ("gh", "api", "repos/example-org/app"): (0, "{}"),
         ("gh", "api", "orgs/example-org/teams/architects"): (0, "{}"),
+        ("gh", "api", "repos/example-org/models/environments/trusted"): (0, "{}"),
         ("gh", "api", "orgs/example-org/teams/architects/members", "--jq", ".[].login"): (0, "alice\n"),
         ("gh", "variable", "list", "-R", "example-org/models", "--json", "name"):
             (0, json.dumps([{"name": "APP_CLIENT_ID"}, {"name": "APP_SLUG"}])),
@@ -282,7 +283,8 @@ def test_telegram_secrets_are_required_only_when_enabled(tmp_path):
     (root / ".github/workflows").mkdir(parents=True)
     (root / ".github/workflows/notify-pr.yml").write_text("name: notify-pr\n", encoding="utf-8")
     found = [f for f in cf.check_github(root, gh(healthy())) if f.level == "error"]
-    assert {f.message.split()[-1] for f in found if "secret" in f.message} >= {"TELEGRAM_BOT_TOKEN", "CHAT_DA", "CHAT_MEMBER"}
+    text = " ".join(f.message for f in found if "secret" in f.message)
+    assert all(name in text for name in ("TELEGRAM_BOT_TOKEN", "CHAT_DA", "CHAT_MEMBER"))
 
 
 def test_no_value_ever_appears_in_a_fix(tmp_path):
@@ -306,7 +308,7 @@ from tests.test_github_defs import TEMPLATE as RULESET_TEMPLATE
 
 
 def with_rulesets(root, table, live_override=None):
-    d = root / "config/github/rulesets"
+    d = root / ".github/rulesets"
     d.mkdir(parents=True)
     (d / "review-gate.json").write_text(json.dumps(RULESET_TEMPLATE), encoding="utf-8")
     from tools import github_defs as gd
@@ -352,3 +354,27 @@ def test_render_rulesets_writes_files_with_real_ids(tmp_path):
     paths = cf.render_rulesets(root, gh(table), out)
     data = json.loads(paths[0].read_text())
     assert data["bypass_actors"][0]["actor_id"] == 42
+
+
+def test_keys_held_in_the_trusted_environment_count_as_set(tmp_path):
+    root = configured(tmp_path)
+    table = healthy({
+        ("gh", "secret", "list", "-R", "example-org/models", "--json", "name"): (0, "[]"),
+        ("gh", "secret", "list", "-R", "example-org/models", "--env", "trusted", "--json", "name"):
+            (0, json.dumps([{"name": "APP_PRIVATE_KEY"}, {"name": "ANTHROPIC_API_KEY"}])),
+    })
+    assert not [f for f in cf.check_github(root, gh(table)) if f.level == "error"]
+
+
+def test_a_missing_environment_is_an_error_with_a_create_command(tmp_path):
+    root = configured(tmp_path)
+    table = healthy({("gh", "api", "repos/example-org/models/environments/trusted"): (1, "")})
+    err = [f for f in cf.check_github(root, gh(table)) if f.level == "error"]
+    assert err and "environments/trusted" in err[0].fix
+
+
+def test_a_missing_secret_names_the_environment_in_its_fix(tmp_path):
+    root = configured(tmp_path)
+    table = healthy({("gh", "secret", "list", "-R", "example-org/models", "--json", "name"): (0, "[]")})
+    err = [f for f in cf.check_github(root, gh(table)) if "ANTHROPIC_API_KEY" in f.message]
+    assert err and "--env trusted" in err[0].fix

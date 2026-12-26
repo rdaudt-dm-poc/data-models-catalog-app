@@ -92,6 +92,7 @@ def diff(planned: dict[str, str], models: Path) -> str:
 # ---- checks ----
 
 PLACEHOLDERS = ("your-org", "your-da-login")
+ENVIRONMENT = "trusted"  # the environment the workflows holding the App key and the API key run in
 
 
 @dataclass
@@ -208,30 +209,34 @@ def check_github(models: Path, run: Run = _gh) -> list[Finding]:
                 out.append(Finding("ok", f"team {team}", f"{login} is a member"))
 
     scope = ["-R", f"{org}/{models_repo}"]
-    have_vars = _names(run(["gh", "variable", "list", *scope, "--json", "name"]))
-    for name in ("APP_CLIENT_ID", "APP_SLUG"):
-        if name in have_vars:
-            out.append(Finding("ok", "variables", f"{name} is set"))
-        else:
-            out.append(Finding("error", "variables", f"repository variable {name} is missing",
-                               f"gh variable set {name} -R {org}/{models_repo}"))
-    needed = ["APP_PRIVATE_KEY"]
+    env = ["--env", ENVIRONMENT]
+    if run(["gh", "api", f"repos/{org}/{models_repo}/environments/{ENVIRONMENT}"]).returncode != 0:
+        out.append(Finding("error", f"environment {ENVIRONMENT}", "the environment does not exist; the workflows that "
+                           "hold the App key and the API key run in it",
+                           f"gh api -X PUT repos/{org}/{models_repo}/environments/{ENVIRONMENT}"))
+    # name -> where the workflows read it: the trusted environment (or the repository), or the repository only
+    variables = {"APP_CLIENT_ID": True, "APP_SLUG": False}
+    secrets = {"APP_PRIVATE_KEY": True}
     if features.get("ai_review", True):
-        needed.append("ANTHROPIC_API_KEY")
+        secrets["ANTHROPIC_API_KEY"] = True
     if features.get("telegram"):
-        needed += ["TELEGRAM_BOT_TOKEN", "CHAT_DA", "CHAT_MEMBER"]
-    have_secrets = _names(run(["gh", "secret", "list", *scope, "--json", "name"]))
-    for name in needed:
-        if name in have_secrets:
-            out.append(Finding("ok", "secrets", f"{name} is set"))
-        else:
-            out.append(Finding("error", "secrets", f"repository secret {name}",
-                               f"gh secret set {name} -R {org}/{models_repo}   (it asks for the value)"))
+        secrets.update({"TELEGRAM_BOT_TOKEN": False, "CHAT_DA": False, "CHAT_MEMBER": False})
+    for kind, wanted, word in (("variable", variables, "variables"), ("secret", secrets, "secrets")):
+        in_repo = _names(run(["gh", kind, "list", *scope, "--json", "name"]))
+        in_env = _names(run(["gh", kind, "list", *scope, *env, "--json", "name"]))
+        for name, may_be_in_env in wanted.items():
+            if name in in_repo or (may_be_in_env and name in in_env):
+                out.append(Finding("ok", word, f"{name} is set"))
+                continue
+            place = (env if may_be_in_env else [])
+            tail = "   (it asks for the value)" if kind == "secret" else ""
+            out.append(Finding("error", word, f"repository {kind} {name}" + (f" (in the {ENVIRONMENT} environment)" if may_be_in_env else "") + " is missing",
+                               " ".join(["gh", kind, "set", name, *scope, *place]) + tail))
     out.extend(_check_rulesets(models, data, run))
     return out
 
 
-RULESET_DIR = "config/github/rulesets"
+RULESET_DIR = ".github/rulesets"
 
 
 def _context(data: dict, run: Run) -> dict | None:

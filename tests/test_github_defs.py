@@ -63,3 +63,10 @@ def test_team_commands_add_each_member():
     assert cmds[0].startswith("gh api -X POST orgs/example-org/teams") and "name=architects" in cmds[0]
     assert "gh api -X PUT orgs/example-org/teams/architects/memberships/alice -f role=member" in cmds
     assert "gh api -X PUT orgs/example-org/teams/architects/memberships/carol -f role=member" in cmds
+
+
+def test_parameters_github_adds_by_default_are_ignored():
+    got = live()
+    got["rules"][0]["parameters"]["allowed_merge_methods"] = ["merge", "squash"]
+    got["rules"][0]["parameters"]["required_reviewers"] = []
+    assert gd.ruleset_diff(got, gd.render_ruleset(TEMPLATE, CTX)) == []
