@@ -1,6 +1,6 @@
 """GitHub-side definitions kept as files: render a ruleset template and compare it with the live one.
 
-Templates live in the models repository (config/github/rulesets/*.json). Values that differ per
+Templates live in the models repository (.github/rulesets/*.json). Values that differ per
 organization are written as "{{name}}" and replaced from a context such as
 {"da_team_id": 42, "app_id": 7}. Nothing here calls GitHub or changes it.
 """
