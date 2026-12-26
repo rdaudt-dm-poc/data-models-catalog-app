@@ -27,6 +27,12 @@ with `scripts/configure`, set up the GitHub App, secrets and rulesets, and check
 - **Data architects:** [`docs/user-guide-da.md`](docs/user-guide-da.md) - review, decide,
   record a decision and co-design, with the assistant or without it.
 
+## System design
+
+[`docs/system-design.html`](docs/system-design.html) describes how the solution works: actors,
+repositories, data model, workflows, governance and the ERD tooling, with diagrams you can step
+through. It is a single page; open the file in a browser after cloning.
+
 ## Start exploring with fresh data
 
 The models repository holds the two AdventureWorks databases as extracted, in the
