@@ -6,10 +6,12 @@ ROOT = Path(__file__).resolve().parent.parent
 FORBIDDEN = ("rdaudt", "roquedaudt")
 ALLOWED_PATHS = (
     "tests/test_no_personal_identifiers.py",
-    "docs/demo-setup.md",  # the worked example: the demo's real accounts
+    "docs/demo-setup.md",  # worked examples: the demo's real accounts
+    "docs/demo-script.md",
+    "docs/e2e-walkthrough.md",
+    "docs/foundations-results.md",  # a record of what was verified for the demo
     "docs/system-design.md",  # frozen copy
     "docs/superpowers/",  # design history
-    "config/people.yaml",  # replaced in the task that adds the project example
 )
 
 

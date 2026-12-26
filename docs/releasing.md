@@ -1,7 +1,7 @@
 # Changing the app and getting it into the models repository
 
 The app (this repository) is ordinary software. The models repository
-(`rdaudt-dm-poc/data-models-catalog`) runs it at the exact commit its `app.pin`
+(`<org>/<models-repo>`) runs it at the exact commit its `app.pin`
 names, so a change here has no effect there until a data architect approves moving
 the pin.
 

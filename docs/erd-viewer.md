@@ -65,7 +65,7 @@ changed on a branch:
 
     python -m tools.erd_html main feat --out OUT/pr \
       --comment-out OUT/comment.md \
-      --url https://rdaudt-dm-poc.github.io/data-models-catalog/pr/42/
+      --url https://<org>.github.io/<models-repo>/pr/42/
 
 It loaded 3 of 91 objects ("changed + 1 hop") and wrote `OUT/pr/index.html`. With
 `--depth 2` it loaded 7. `--table`, `--area` and `--allow-large` are browse-mode flags
@@ -205,7 +205,7 @@ Up to 10 reasons are listed, each cut to 300 characters, and the text is made pl
 ## Publishing (models repository)
 
 The page is published by the `erd-preview.yml` workflow in the models repository
-(`rdaudt-dm-poc/data-models-catalog`). It is not in this repository, needs a pull
+(`<org>/<models-repo>`). It is not in this repository, needs a pull
 request there approved by a data architect, and runs this code only at the commit
 `app.pin` names. The workflow file is merged there; this section is the design and
 was not checked on a real pull request.
@@ -213,7 +213,7 @@ was not checked on a real pull request.
 - A build job with read-only permission runs this tool and uploads the page. A separate
   publish job, the only one with `contents: write`, runs no PR-supplied code and commits
   the page to the `gh-pages` branch as `pr/<n>/index.html`, rebuilt on each push.
-- The page is at `https://rdaudt-dm-poc.github.io/data-models-catalog/pr/<n>/`.
+- The page is at `https://<org>.github.io/<models-repo>/pr/<n>/`.
 - Pull requests from forks get no preview.
 - When a pull request closes (merged or not), the workflow deletes `pr/<n>/`, so
   nothing lingers or goes stale. The Pages root lists only open previews.

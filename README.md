@@ -3,12 +3,17 @@
 The app behind the data models catalog: the checks, the AI review, the impact
 report, the ERD viewer and editor, the decision log tools and the guidance for the
 modeling assistant. The models are in
-[data-models-catalog](https://github.com/rdaudt-dm-poc/data-models-catalog), which
+`<org>/<models-repo>`, which
 runs this code at the exact commit its `app.pin` names.
 
 This repository is managed like ordinary software: a pull request and the
 `tool-tests` check, no data architect approval. See `CLAUDE.md`. Releases and pin
 moves: `docs/releasing.md`.
+
+In these documents `<org>`, `<models-repo>`, `<app-repo>` and `<da-login>` stand for your GitHub
+organization, the two repository names and the login of a data architect. The demo's own accounts
+appear only in the worked-example documents (`docs/demo-setup.md`, `docs/demo-script.md`,
+`docs/e2e-walkthrough.md`).
 
 ## User guides
 
