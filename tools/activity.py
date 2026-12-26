@@ -12,11 +12,9 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import yaml
-
 from tools import project_config
 from tools.decisions import GitHubError, _gh
-from tools.paths import APP_ROOT, models_root
+from tools.paths import models_root
 
 FIRST_RUN_SPAN = timedelta(hours=24)
 PUSH_GAP = timedelta(minutes=10)

@@ -10,8 +10,6 @@ import argparse
 import json
 from pathlib import Path
 
-import yaml
-
 from tools import project_config
 from tools.check_parse import load_change
 from tools.diff_classify import BREAKING, classify
