@@ -111,8 +111,7 @@ figure.widget { margin:1.2rem 0; }
 <main id="content">
 <h1>Data models catalog: system design</h1>
 <p>Status as of 2026-12-24: app <code>v0.9.0</code>, models repository pinned to it (<code>app.pin</code>).
-This document describes the system as built, then the parts that are planned or parked
-(section 14).
+This document describes the system as built.
 Where a statement comes from a design document rather than from running code, it says so.
 Details that have their own document are summarised here and linked, not repeated:</p>
 <table>
@@ -846,6 +845,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 <ul>
 <li>Platforms: SQL Server only. A second platform needs <code>platforms/&lt;id&gt;/</code>, an extractor, and rules limited by <code>platforms</code>.</li>
 <li><code>lineage</code> comes from a file; the <code>LineageProvider</code> interface exists for a catalog-backed source. Past the views, consumers and ETL are synthetic and flagged so (5 of 102 edges at the last extraction).</li>
+<li>The lineage between AdventureWorks2019 and AdventureWorksDW2019 was created synthetically for demonstration purposes: SQL Server records no such dependency, so the five ETL edges from the source tables into the warehouse tables, and the two consumers (such as the Sales Overview report), come from <code>tools/extract/synthetic_lineage.json</code>. Impact reports that depend on them show a demonstration scenario, not discovered lineage.</li>
 <li>Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are never classified by it, so rule C-01 on a personal-data column needs a DA decision until OpenMetadata tags exist.</li>
 <li>A docs-only change in the app repository still runs the whole <code>tool-tests</code> suite (parked idea to skip it).</li>
 <li>Editor: about 1.5 s per edit on 91 tables (whole model reloaded each time); no retry after a failed
@@ -856,31 +856,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
 </section>
 <section id="s14">
-<h2>14. Planned and parked<a class="anchor" href="#s14" aria-label="Link to section 14"></a></h2>
-
-<section id="s14-1">
-<h3>14.1 AI chat panel in the ERD editor (parked 2026-12-14, no approved design)<a class="anchor" href="#s14-1" aria-label="Link to section 14.1"></a></h3>
-<p><em>Idea (the user's):</em> the user states a requirement in a chat panel, the AI recommends a model change, the editor shows it on the diagram, and after approval the AI submits a draft PR, as in Claude Code today.</p>
-<p><em>Facts found:</em></p>
-<ul>
-<li>Reusable: validated and rolled-back <code>/api/edit</code>, file polling and redraw, SSE, the existing skills.</li>
-<li>Missing: a "proposed" state. The editor writes live; rejecting an AI change would otherwise mean
-  reverting real files, risky next to the user's own unsaved work.</li>
-<li>Conflict: submitting needs git writes and a push, which the editor promises never to do.</li>
-<li>No authentication beyond Host/Origin: a chat that can push needs a per-session token.</li>
-<li>Needs the Claude CLI and credentials on each machine. <code>review.py</code> runs the CLI with <strong>no</strong> tools, so a chat with tools is a different, riskier mode.</li>
-</ul>
-<p><em>Approaches:</em> A, a full agent in the panel (closest to Claude Code, weakest boundaries, hard to preview); B, structured proposals (the AI returns edits in the <code>/api/edit</code> vocabulary, applied to an in-memory copy, drawn with distinct marks, accepted through the same validated path, submit as a separate confirmed step reusing <code>open-model-pr</code>); C, a thin front for a real Claude Code session (least work, no preview before approval). Leaning B. The "never runs git write" promise would change to "only after the user confirms Submit, with the identity check".</p>
-
-</section>
-<section id="s14-2">
-<h3>14.2 Other parked items<a class="anchor" href="#s14-2" aria-label="Link to section 14.2"></a></h3>
-<p>Editor speed (memoise <code>yamlio.load</code>), retry after a failed edit, hardening items, and housekeeping are listed in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code> (untracked by choice).</p>
-
-</section>
-</section>
-<section id="s15">
-<h2>15. Glossary<a class="anchor" href="#s15" aria-label="Link to section 15"></a></h2>
+<h2>14. Glossary<a class="anchor" href="#s14" aria-label="Link to section 14"></a></h2>
 <table data-filterable>
 <thead>
 <tr>

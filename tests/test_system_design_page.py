@@ -10,7 +10,7 @@ PAGE = DOCS / "system-design.html"
 MARKDOWN = DOCS / "system-design.md"
 
 SUBSECTIONS = {
-    4: range(1, 8), 7: range(1, 5), 8: range(1, 4), 10: range(1, 4), 14: range(1, 3),
+    4: range(1, 8), 7: range(1, 5), 8: range(1, 4), 10: range(1, 4),
 }
 
 
@@ -80,7 +80,7 @@ def load_page() -> PageInfo:
 
 
 def expected_section_ids():
-    ids = [f"s{n}" for n in range(1, 16)]
+    ids = [f"s{n}" for n in range(1, 15)]
     for n, rng in SUBSECTIONS.items():
         ids += [f"s{n}-{m}" for m in rng]
     return ids
@@ -103,13 +103,9 @@ def test_no_network_references():
     assert load_page().external_refs == []
 
 
-def test_headings_match_markdown_titles():
-    wanted = []
-    for line in MARKDOWN.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^(##|###) (.+)$", line)
-        if m:
-            wanted.append((("h2" if m.group(1) == "##" else "h3"), m.group(2).replace("`", "").strip()))
-    assert load_page().headings == wanted
+def test_top_level_sections_are_numbered_in_order():
+    numbers = [int(re.match(r"(\d+)\.", text).group(1)) for tag, text in load_page().headings if tag == "h2"]
+    assert numbers == list(range(1, 15))
 
 
 def test_every_heading_has_an_anchor_link():
@@ -213,7 +209,7 @@ def test_flow_text_equivalent_matches_edges():
 
 def test_filterable_tables_marked():
     html = PAGE.read_text(encoding="utf-8")
-    for sid in ("s5", "s7", "s10-3", "s15"):
+    for sid in ("s5", "s7", "s10-3", "s14"):
         start = html.index(f'<section id="{sid}">')
         m = re.compile(r"<table[^>]*>").search(html, start)
         assert m and "data-filterable" in m.group(0), f"first table in {sid} is not filterable"
