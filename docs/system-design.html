@@ -31,19 +31,21 @@ button:hover { border-color:var(--accent); }
 #search-results .none { padding:.4rem .5rem; color:var(--muted); }
 mark { background:#ffd33d66; color:inherit; border-radius:2px; }
 #toc-toggle { display:none; }
-#layout { display:flex; align-items:flex-start; max-width:96rem; margin:0 auto; }
+#layout { display:flex; align-items:flex-start; max-width:112rem; margin:0 auto; }
 #toc { position:sticky; top:3rem; flex:0 0 18rem; max-height:calc(100vh - 3rem); overflow-y:auto; padding:1rem; font-size:.88rem; }
 #toc ul { list-style:none; margin:0; padding:0; } #toc ul ul { margin:.1rem 0 .4rem .9rem; }
 #toc a { display:block; padding:.12rem .4rem; color:var(--muted); text-decoration:none; border-left:2px solid transparent; }
 #toc a:hover { color:var(--fg); }
 #toc a[aria-current="true"] { color:var(--fg); border-left-color:var(--accent); font-weight:600; }
-#content { flex:1; min-width:0; max-width:72ch; margin:0 auto; padding:1rem 1.5rem 4rem; }
+#content { flex:1; min-width:0; max-width:76rem; margin:0 auto; padding:1rem 1.5rem 4rem; }
 h1 { font-size:1.8rem; } h2 { margin-top:2.5rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; } h3 { margin-top:1.8rem; }
 h2, h3 { scroll-margin-top:3.5rem; }
 .anchor { margin-left:.4rem; text-decoration:none; opacity:0; font-weight:400; }
 .anchor::before { content:"#"; }
 h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity:1; }
-table { border-collapse:collapse; width:100%; font-size:.92rem; display:block; overflow-x:auto; }
+#content > p, #content section > p, #content section > ul, #content section > ol { max-width:90ch; }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+td code, th code { overflow-wrap:anywhere; }
 th,td { border:1px solid var(--line); padding:.35rem .6rem; text-align:left; vertical-align:top; }
 code { background:var(--code); padding:.1em .3em; border-radius:3px; font-size:.9em; }
 pre { position:relative; background:var(--code); padding:.8rem 1rem; overflow-x:auto; border-radius:4px; } pre code { background:none; padding:0; }
@@ -87,6 +89,7 @@ table[data-filterable] th { cursor:pointer; user-select:none; } table[data-filte
 figure.widget { margin:1.2rem 0; }
 @media (min-width: 1100px) { figure.widget { margin-left:-4rem; margin-right:-4rem; } }
 @media (max-width: 900px) {
+  table { display:block; overflow-x:auto; }
   #toc-toggle { display:inline-block; }
   #toc { display:none; position:fixed; top:2.9rem; left:0; bottom:0; z-index:9; background:var(--bg); border-right:1px solid var(--line); flex-basis:auto; width:18rem; max-height:none; }
   body.toc-open #toc { display:block; }
