@@ -109,7 +109,7 @@ figure.widget { margin:1.2rem 0; }
 <nav id="toc" aria-label="Contents"></nav>
 <main id="content">
 <h1>Data-Model-As-Code: system design</h1>
-<p>Status as of 2026-12-24: app <code>v0.9.0</code>, models repository pinned to it (<code>app.pin</code>).
+<p>Status as of 2026-12-25: app <code>v0.10.0</code>, models repository pinned to it (<code>app.pin</code>).
 This document describes the system as built.
 Where a statement comes from a design document rather than from running code, it says so.
 Details that have their own document are summarised here and linked, not repeated:</p>
@@ -205,7 +205,7 @@ and is not a live metadata catalog. The extractor reads SQL Server structure whe
 </tr>
 <tr>
 <td>Data architect (DA, <code>origin:da</code>)</td>
-<td>Members of the <code>data-architects</code> team, listed as <code>da</code> in <code>config/people.yaml</code></td>
+<td>Members of the <code>data-architects</code> team, listed as <code>da</code> in <code>config/project.yaml</code> of the models repository</td>
 <td>Review, approve or reject, record decisions, move the pin, approve standards changes, run the extractor</td>
 </tr>
 <tr>
@@ -230,8 +230,9 @@ and is not a live metadata catalog. The extractor reads SQL Server structure whe
 </tr>
 </tbody>
 </table>
-<p>Roles come from the GitHub login via <code>config/people.yaml</code> (<code>login: da | project</code>). It is
-read from <code>main</code>, never from the pull request, so a change cannot grant itself a role.</p>
+<p>Roles come from the GitHub login via the <code>people</code> map of <code>config/project.yaml</code> in the models repository
+(<code>login: da | project</code>; section 8.4). It is read from <code>main</code>, never from the pull request, so a change
+cannot grant itself a role. The app's own <code>config/people.yaml</code> is only a neutral fallback for repositories without a project file.</p>
 
 </section>
 <section id="s3">
@@ -611,9 +612,9 @@ by default since the DA's last look. This is why there are no bot commands, webh
    <code>/start@&lt;bot username&gt;</code> in each.</li>
 <li>Get the two chat IDs (group ids are negative numbers):
    <code>(Invoke-RestMethod "https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates").result.message.chat | Select-Object title, id -Unique</code></li>
-<li>Tell the workflows who the DA is. The demo has a single DA account, and its GitHub login is written in the
-   <code>if:</code> conditions of <code>notify-pr.yml</code> and <code>notify-review.yml</code> in the models repository. Replace it
-   with the login of your DA, and commit the change through a pull request like any other.</li>
+<li>Tell the workflows who the DA is: mark the login <code>da</code> in <code>config/project.yaml</code> of the models repository.
+   <code>notify-pr.yml</code> and <code>notify-review.yml</code> read that list from <code>main</code> (<code>scripts/da-logins.sh</code>),
+   so no login is written in a workflow file. Set the repository variable <code>APP_SLUG</code> as well (section 8.4).</li>
 <li>With an account that may manage secrets in the models repository, store them; each command asks for the value:
    <code>gh secret set TELEGRAM_BOT_TOKEN</code>, <code>gh secret set CHAT_DA</code>, <code>gh secret set CHAT_MEMBER</code>
    (each with <code>-R &lt;org&gt;/data-models-catalog</code>).</li>
@@ -677,9 +678,30 @@ reason: ...
 </section>
 <section id="s8-3">
 <h3>8.3 Changing the app and the enforced behaviour<a class="anchor" href="#s8-3" aria-label="Link to section 8.3"></a></h3>
-<p>App changes merge freely. They take effect in the models repository only when a DA approves a PR that changes <code>app.pin</code>. <code>pin-review</code> explains such a move. Changes to <code>standards/</code>, <code>schema/</code>, <code>platforms/</code>, <code>lineage/</code> or <code>config/people.yaml</code> change what is enforced or who decides, and must say so in the app PR. Steps: <code>docs/releasing.md</code> (merge, tag, note the full sha, open a pin PR changing only <code>app.pin</code>).</p>
+<p>App changes merge freely. They take effect in the models repository only when a DA approves a PR that changes <code>app.pin</code>. <code>pin-review</code> explains such a move. Changes to <code>standards/</code>, <code>schema/</code>, <code>platforms/</code>, <code>lineage/</code> or <code>config/people.yaml</code> (the fallback) change what is enforced or who decides, and must say so in the app PR. Steps: <code>docs/releasing.md</code> (merge, tag, note the full sha, open a pin PR changing only <code>app.pin</code>).</p>
 
 </section>
+
+<section id="s8-4">
+<h3>8.4 Configuring a deployment<a class="anchor" href="#s8-4" aria-label="Link to section 8.4"></a></h3>
+<p>Everything that belongs to one deployment is in the models repository, in <code>config/project.yaml</code>; the app has no
+organization, repository or login written in it. The file holds <code>org</code>, <code>models_repo</code>, <code>app_repo</code>,
+<code>da_team</code>, <code>features</code> (<code>ai_review</code>, <code>erd_preview</code>, <code>telegram</code>) and <code>people</code>
+(<code>login: da | project</code>). It is read from <code>main</code>, and <code>CODEOWNERS</code> requires a data architect to approve changes
+to it, like <code>app.pin</code>.</p>
+<table data-filterable>
+<thead><tr><th>Piece</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>python -m tools.configure</code> (through <code>scripts/configure</code>)</td><td>Asks for the values, or takes <code>--answers FILE</code>, and writes <code>config/project.yaml</code>, <code>.github/CODEOWNERS</code> and the <code>repo:</code> line of <code>app.pin</code>. An existing file that differs is shown and kept unless <code>--force</code></td></tr>
+<tr><td><code>configure --check</code></td><td>Reads the files, and GitHub through <code>gh</code> when signed in: organization and repositories, the DA team and its members, variables and secrets (including the <code>trusted</code> environment) and the four rulesets. Prints <code>ok</code>, <code>warning</code> or <code>error</code> with the command that fixes each gap; it never changes GitHub. <code>--no-github</code> checks files only</td></tr>
+<tr><td>Ruleset templates</td><td><code>.github/rulesets/*.json</code> hold <code>{{da_team_id}}</code> and <code>{{app_id}}</code> instead of numeric ids. <code>--render-rulesets DIR</code> fills them from GitHub so they can be applied with <code>gh api --input</code></td></tr>
+<tr><td><code>APP_SLUG</code> (variable)</td><td>The GitHub App's slug. <code>notify-review</code> sends the AI review message only for a check reported by that app</td></tr>
+<tr><td>Secrets and variables</td><td><code>ANTHROPIC_API_KEY</code>, <code>APP_PRIVATE_KEY</code>, <code>APP_CLIENT_ID</code>, and <code>TELEGRAM_BOT_TOKEN</code>, <code>CHAT_DA</code>, <code>CHAT_MEMBER</code> when Telegram is on</td></tr>
+</tbody>
+</table>
+<p>The end-to-end procedure, from creating the organization to a clean <code>--check</code>, is <code>docs/adopting.md</code>.</p>
+</section>
+
 </section>
 <section id="s9">
 <h2>9. Authoring layer<a class="anchor" href="#s9" aria-label="Link to section 9"></a></h2>
@@ -815,7 +837,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </tr>
 <tr>
 <td>Who decides</td>
-<td>Role from <code>people.yaml</code> on <code>main</code>; approval by a DA who is not the author on the exact head commit; ruleset bypass only through a PR and recorded</td>
+<td>Role from <code>config/project.yaml</code> on <code>main</code>; approval by a DA who is not the author on the exact head commit; ruleset bypass only through a PR and recorded</td>
 </tr>
 <tr>
 <td>Assistant actions</td>
@@ -836,7 +858,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 <section id="s12">
 <h2>12. Testing and quality<a class="anchor" href="#s12" aria-label="Link to section 12"></a></h2>
 <ul>
-<li>App: <code>pytest</code> (901 tests at v0.9.0) with <code>tests/fixtures/models/</code> (91-table AdventureWorks sample) and   <code>tests/gitutil.py</code> for temporary repositories. The extractor is tested with a faked catalog (no SQL Server needed). Test files cover every tool module; ERD page logic runs under Node with a small DOM stub (a missing <code>node</code> skips locally, fails in CI). Required check: <code>tool-tests</code>.</li>
+<li>App: <code>pytest</code> (948 tests at v0.10.0) with <code>tests/fixtures/models/</code> (91-table AdventureWorks sample) and   <code>tests/gitutil.py</code> for temporary repositories. The extractor is tested with a faked catalog (no SQL Server needed). Test files cover every tool module; ERD page logic runs under Node with a small DOM stub (a missing <code>node</code> skips locally, fails in CI). Required check: <code>tool-tests</code>.</li>
 <li>Models repository: <code>repo-tests</code> for its scripts and workflow files (148 tests, including <code>reload-demo</code>).</li>
 <li>Not automated: the ERD page in a real browser (DOM, typing, drag). A manual run on 2026-12-14 found no failures in the flows listed in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code>; the narrow-window layout remains unchecked.</li>
 </ul>

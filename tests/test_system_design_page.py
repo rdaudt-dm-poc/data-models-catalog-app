@@ -10,7 +10,7 @@ PAGE = DOCS / "system-design.html"
 MARKDOWN = DOCS / "system-design.md"
 
 SUBSECTIONS = {
-    4: range(1, 8), 7: range(1, 5), 8: range(1, 4), 10: range(1, 4),
+    4: range(1, 8), 7: range(1, 5), 8: range(1, 5), 10: range(1, 4),
 }
 
 
@@ -219,3 +219,13 @@ def test_filterable_tables_marked():
 def test_markdown_is_marked_superseded():
     first = next(l for l in MARKDOWN.read_text(encoding="utf-8").splitlines() if l.strip())
     assert "system-design.html" in first and "Superseded" in first
+
+
+def test_page_describes_the_deployment_configuration_and_is_not_stale():
+    text = PAGE.read_text(encoding="utf-8")
+    for word in ("config/project.yaml", "tools.configure", "--check", "--render-rulesets", "APP_SLUG",
+                 "da-logins.sh", "docs/adopting.md", "v0.10.0"):
+        assert word in text, word
+    assert "v0.9.0" not in text.split("Status as of", 1)[1][:80]
+    assert "listed as <code>da</code> in <code>config/people.yaml</code>" not in text
+    assert "Replace it" not in text  # the notify workflows no longer hold a login
