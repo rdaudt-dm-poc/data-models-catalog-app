@@ -38,7 +38,7 @@ In the clone of the models repository:
     scripts/configure.ps1        # Windows; scripts/configure.sh elsewhere
 
 It asks for the organization, both repository names, the data architect team, the first
-data architect's login and whether Telegram notifications are on, then writes
+data architect's login and which optional integrations are on (Telegram for now), then writes
 `config/project.yaml`, `.github/CODEOWNERS` and the `repo:` line of `app.pin`. To run it
 without questions, put the answers in a file and pass `--answers`:
 
@@ -47,7 +47,9 @@ without questions, put the answers in a file and pass `--answers`:
     app_repo: <app-repo>
     da_team: <da-team>
     first_da: <da-login>
-    features: {ai_review: true, erd_preview: true, telegram: false}
+    features: {ai_review: true, erd_preview: true}
+    integrations:
+      telegram: {enabled: false}
     people:
       <another-login>: project
 
@@ -89,7 +91,7 @@ never put a value on a command line.
 | `APP_SLUG` | variable | the repository | the App's slug (the notify workflow compares it with the check's app) |
 | `APP_PRIVATE_KEY` | secret | the `trusted` environment | the App's private key |
 | `ANTHROPIC_API_KEY` | secret | the `trusted` environment | the AI review's model key (only if `ai_review`) |
-| `TELEGRAM_BOT_TOKEN`, `CHAT_DA`, `CHAT_MEMBER` | secrets | the repository | demo notifications (only if `telegram`) |
+| `TELEGRAM_BOT_TOKEN`, `CHAT_DA`, `CHAT_MEMBER` | secrets | the repository | demo notifications (only if `integrations.telegram.enabled`) |
 
     gh api -X PUT repos/<org>/<models-repo>/environments/trusted
     gh variable set APP_SLUG -R <org>/<models-repo>
@@ -118,9 +120,31 @@ Apply the rulesets last: `review-gate` makes the next change need an approval.
 ## 8. Optional features
 
 - **ERD preview** (`erd_preview`): publishes a page per pull request through GitHub Pages.
-- **Telegram** (`telegram`): demo notifications, see
+
+## 8.1 Optional integrations
+
+Integrations with outside services are off unless `config/project.yaml` turns them on:
+
+    integrations:
+      telegram:
+        enabled: true      # write true or false; anything else, or a missing entry, means off
+
+Every integration is switched the same way, and settings it needs later sit next to
+`enabled`. The workflows read the switch from `main` through
+`scripts/integration-enabled.sh <name>`, in a `gate` job that the sending jobs `need`.
+Off means nothing is sent and nothing fails. On without its secrets means a warning in the
+run and nothing sent. `scripts/configure --check` lists the secrets an enabled integration
+needs.
+
+- **Telegram** (`integrations.telegram.enabled`): demo notifications, see
   [`demo-notifications.md`](demo-notifications.md). The data architects it addresses come
-  from `config/project.yaml`.
+  from `config/project.yaml`. It was `features.telegram` in v0.10.0 and earlier; the check tells you
+  to move it.
+
+To add an integration (OpenMetadata, Jira, ...): add an entry to `INTEGRATIONS` in
+`tools/integrations.py` (label, secrets, workflow files), give its workflows a `gate` job like
+the one in `notify-pr.yml` that runs `scripts/integration-enabled.sh <name>`, and list its
+secrets in the table above.
 
 ## 9. First pull request
 

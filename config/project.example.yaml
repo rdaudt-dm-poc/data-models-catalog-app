@@ -10,7 +10,10 @@ da_team: data-architects       # GitHub team slug named in .github/CODEOWNERS
 features:                      # optional parts; true or false
   ai_review: true              # the AI review of model changes
   erd_preview: true            # ERD previews published on gh-pages
-  telegram: false              # demo-only Telegram notifications
+
+integrations:                  # optional outside services; each is off unless enabled is true
+  telegram:
+    enabled: false             # demo-only Telegram notifications
 
 people:                        # GitHub login -> role: da | project
   your-da-login: da

@@ -20,7 +20,7 @@ from typing import Callable
 
 import yaml
 
-from tools import github_defs, project_config
+from tools import github_defs, integrations, project_config
 from tools.paths import models_root
 
 HEADER = (
@@ -37,6 +37,7 @@ class Answers:
     da_team: str
     first_da: str
     features: dict = field(default_factory=dict)
+    integrations: dict = field(default_factory=dict)  # name -> {"enabled": bool}
     people: dict = field(default_factory=dict)
 
 
@@ -48,7 +49,9 @@ def _people(a: Answers) -> dict:
 
 def render_project(a: Answers) -> str:
     data = {"org": a.org, "models_repo": a.models_repo, "app_repo": a.app_repo, "da_team": a.da_team,
-            "features": dict(a.features), "people": _people(a)}
+            "features": dict(a.features),
+            "integrations": {name: dict(entry) for name, entry in a.integrations.items()},
+            "people": _people(a)}
     return HEADER + yaml.safe_dump(data, sort_keys=False)
 
 
@@ -144,9 +147,13 @@ def check_files(models: Path) -> list[Finding]:
         else:
             out.append(Finding("ok", "app.pin", "points at the configured app repository"))
 
-    if (data.get("features") or {}).get("telegram") and not (models / ".github/workflows/notify-pr.yml").is_file():
-        out.append(Finding("warning", ".github/workflows", "telegram is enabled but notify-pr.yml is missing",
-                           "restore the notify workflows from the template or set telegram to false"))
+    for name, spec in integrations.INTEGRATIONS.items():
+        if not integrations.is_enabled(data, name):
+            continue
+        for workflow in spec.workflows:
+            if not (models / ".github/workflows" / workflow).is_file():
+                out.append(Finding("warning", ".github/workflows", f"{name} is enabled but {workflow} is missing",
+                                   f"restore the workflow or set integrations.{name}.enabled to false"))
     return out
 
 
@@ -219,8 +226,9 @@ def check_github(models: Path, run: Run = _gh) -> list[Finding]:
     secrets = {"APP_PRIVATE_KEY": True}
     if features.get("ai_review", True):
         secrets["ANTHROPIC_API_KEY"] = True
-    if features.get("telegram"):
-        secrets.update({"TELEGRAM_BOT_TOKEN": False, "CHAT_DA": False, "CHAT_MEMBER": False})
+    for name, spec in integrations.INTEGRATIONS.items():
+        if integrations.is_enabled(data, name):
+            secrets.update({secret: False for secret in spec.secrets})
     for kind, wanted, word in (("variable", variables, "variables"), ("secret", secrets, "secrets")):
         in_repo = _names(run(["gh", kind, "list", *scope, "--json", "name"]))
         in_env = _names(run(["gh", kind, "list", *scope, *env, "--json", "name"]))
@@ -337,23 +345,26 @@ def _gather(models: Path, ask) -> Answers:
     people = {k: v for k, v in (current.get("people") or {}).items()}
     first = next((k for k, v in people.items() if v == "da"), "")
     on = lambda reply: reply.strip().lower() in ("y", "yes", "true")
-    features = {"ai_review": True, "erd_preview": True,
-                "telegram": on(ask("Enable the demo-only Telegram notifications? (y/n)",
-                                   "y" if (current.get("features") or {}).get("telegram") else "n"))}
+    features = {"ai_review": True, "erd_preview": True}
+    chosen = {name: {**((current.get("integrations") or {}).get(name) or {}),
+                     "enabled": on(ask(f"Enable the {spec.label}? (y/n)",
+                                       "y" if integrations.is_enabled(current, name) else "n"))}
+              for name, spec in integrations.INTEGRATIONS.items()}
     return Answers(
         org=ask("GitHub organization or user", current.get("org") or org_o),
         models_repo=ask("Models repository name", current.get("models_repo") or repo_o or "data-models-catalog"),
         app_repo=ask("App repository name", current.get("app_repo") or "data-models-catalog-app"),
         da_team=ask("Data architect team (GitHub team slug)", current.get("da_team") or "data-architects"),
         first_da=ask("First data architect (GitHub login)", first),
-        features=features, people={k: v for k, v in people.items() if k != first})
+        features=features, integrations=chosen, people={k: v for k, v in people.items() if k != first})
 
 
 def _from_file(path: str) -> Answers:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
     return Answers(org=raw.get("org", ""), models_repo=raw.get("models_repo", ""), app_repo=raw.get("app_repo", ""),
                    da_team=raw.get("da_team", ""), first_da=raw.get("first_da", ""),
-                   features=raw.get("features") or {}, people=raw.get("people") or {})
+                   features=raw.get("features") or {},
+                   integrations=raw.get("integrations") or {}, people=raw.get("people") or {})
 
 
 def main(argv: list[str] | None = None, ask=_ask, github: Run | None = None) -> int:

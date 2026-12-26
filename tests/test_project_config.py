@@ -4,7 +4,8 @@ from tools import project_config as pc
 
 GOOD = {
     "org": "example-org", "models_repo": "models", "app_repo": "app", "da_team": "data-architects",
-    "features": {"ai_review": True, "erd_preview": True, "telegram": False},
+    "features": {"ai_review": True, "erd_preview": True},
+    "integrations": {"telegram": {"enabled": False}},
     "people": {"alice": "da", "bob": "project"},
 }
 
@@ -22,10 +23,10 @@ def test_valid_file_has_no_problems_and_is_read(tmp_path):
 
 
 def test_problems_name_the_key():
-    bad = {**GOOD, "org": "", "models_repo": "a/b", "features": {"telegram": "yes"},
+    bad = {**GOOD, "org": "", "models_repo": "a/b", "integrations": {"telegram": {"enabled": "yes"}},
            "people": {"carol": "owner", "dave": "project"}}
     text = "\n".join(pc.validate_project(bad))
-    for key in ("org", "models_repo", "features.telegram", "people.carol", "no data architect"):
+    for key in ("org", "models_repo", "integrations.telegram.enabled", "people.carol", "no data architect"):
         assert key in text, key
 
 
@@ -86,3 +87,13 @@ def test_example_is_valid_apart_from_placeholders():
     assert "your-org" in text and "your-da-login" in text
     data = yaml.safe_load(text.replace("your-org", "example-org").replace("your-da-login", "alice"))
     assert pc.validate_project(data) == []
+
+
+def test_features_telegram_points_to_its_new_place():
+    old = {**GOOD, "features": {"ai_review": True, "telegram": True}}
+    assert any("features.telegram" in p and "integrations.telegram.enabled" in p for p in pc.validate_project(old))
+
+
+def test_unknown_integration_and_bad_shapes_are_problems():
+    for bad in ({"jira": {"enabled": True}}, {"telegram": True}, {"telegram": {}}, ["telegram"]):
+        assert pc.validate_project({**GOOD, "integrations": bad}), bad
