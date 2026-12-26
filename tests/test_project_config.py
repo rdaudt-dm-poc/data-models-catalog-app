@@ -79,3 +79,10 @@ def test_tools_fall_back_to_the_app_file_without_a_project_file(tmp_path, monkey
     for load in (routing.load_people, decisions.load_people, activity.load_people):
         assert load().get("alice") == "da"
     assert session_status.is_da("alice") is True
+
+
+def test_example_is_valid_apart_from_placeholders():
+    text = (pc.APP_ROOT / "config" / "project.example.yaml").read_text(encoding="utf-8")
+    assert "your-org" in text and "your-da-login" in text
+    data = yaml.safe_load(text.replace("your-org", "example-org").replace("your-da-login", "alice"))
+    assert pc.validate_project(data) == []
