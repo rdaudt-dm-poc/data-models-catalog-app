@@ -132,3 +132,74 @@ def test_interactive_mode_gives_the_same_files(m):
     data = yaml.safe_load((m / "m" / "config/project.yaml").read_text())
     assert data["org"] == "example-org" and data["people"] == {"alice": "da"}
     assert data["features"]["telegram"] is False
+
+
+def configured(tmp_path, **over):
+    root = tmp_path / "m"
+    root.mkdir(exist_ok=True)
+    models_dir(root)
+    cf.main(["--models", str(root), "--answers", answers_file(tmp_path, **over)])
+    return root
+
+
+def levels(findings):
+    return {(f.level, f.where) for f in findings}
+
+
+def test_clean_deployment_has_no_errors(tmp_path):
+    root = configured(tmp_path)
+    found = cf.check_files(root)
+    assert [f for f in found if f.level in ("error", "warning")] == []
+    assert any(f.level == "ok" for f in found)
+
+
+def test_missing_project_file_is_an_error_with_a_fix(tmp_path):
+    root = tmp_path / "m"
+    root.mkdir()
+    found = cf.check_files(root)
+    err = [f for f in found if f.level == "error"]
+    assert err and "scripts/configure" in err[0].fix
+
+
+def test_placeholders_left_are_an_error(tmp_path):
+    root = configured(tmp_path)
+    path = root / "config/project.yaml"
+    path.write_text(path.read_text().replace("example-org", "your-org"), encoding="utf-8")
+    assert any("placeholder" in f.message for f in cf.check_files(root) if f.level == "error")
+
+
+def test_invalid_values_are_reported(tmp_path):
+    root = configured(tmp_path)
+    path = root / "config/project.yaml"
+    path.write_text(path.read_text().replace("alice: da", "alice: owner"), encoding="utf-8")
+    assert any("alice" in f.message for f in cf.check_files(root) if f.level == "error")
+
+
+def test_codeowners_must_name_the_configured_team(tmp_path):
+    root = configured(tmp_path)
+    (root / ".github/CODEOWNERS").write_text("* @example-org/someone-else\n", encoding="utf-8")
+    err = [f for f in cf.check_files(root) if f.level == "error" and f.where == ".github/CODEOWNERS"]
+    assert err and "@example-org/architects" in err[0].message
+
+
+def test_pin_pointing_elsewhere_is_only_a_warning(tmp_path):
+    root = configured(tmp_path)
+    (root / "app.pin").write_text(PIN, encoding="utf-8")
+    found = cf.check_files(root)
+    assert any(f.level == "warning" and f.where == "app.pin" for f in found)
+    assert not any(f.level == "error" for f in found)
+
+
+def test_telegram_without_its_workflows_is_a_warning(tmp_path):
+    root = configured(tmp_path, features={"telegram": True})
+    assert any(f.level == "warning" and "notify-pr" in f.message for f in cf.check_files(root))
+
+
+def test_check_flag_prints_findings_and_sets_the_exit_code(tmp_path, capsys):
+    bad = tmp_path / "bad"
+    bad.mkdir()
+    assert cf.main(["--check", "--models", str(bad)]) == 1
+    out = capsys.readouterr().out
+    assert "error" in out and "fix:" in out
+    good = configured(tmp_path)
+    assert cf.main(["--check", "--models", str(good)]) == 0
