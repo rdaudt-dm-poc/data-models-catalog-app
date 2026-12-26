@@ -60,3 +60,75 @@ def test_plan_applied_twice_has_no_diff(tmp_path):
 
 def test_plan_without_a_pin_file_leaves_it_out(tmp_path):
     assert "app.pin" not in cf.plan(answers(), tmp_path)
+
+
+ANSWERS_FILE = {
+    "org": "example-org", "models_repo": "models", "app_repo": "app", "da_team": "architects",
+    "first_da": "alice", "features": {"telegram": False}, "people": {"bob": "project"},
+}
+
+
+def answers_file(tmp_path, **over):
+    path = tmp_path / "answers.yaml"
+    path.write_text(yaml.safe_dump({**ANSWERS_FILE, **over}), encoding="utf-8")
+    return str(path)
+
+
+def run(tmp_path, *args, ask=None):
+    return cf.main(["--models", str(tmp_path / "m"), *args], ask=ask)
+
+
+@pytest.fixture
+def m(tmp_path):
+    (tmp_path / "m").mkdir()
+    models_dir(tmp_path / "m")
+    return tmp_path
+
+
+def test_writes_the_three_files(m):
+    assert run(m, "--answers", answers_file(m)) == 0
+    root = m / "m"
+    assert pc.validate_project(yaml.safe_load((root / "config/project.yaml").read_text())) == []
+    assert (root / ".github/CODEOWNERS").read_text() == "* @example-org/architects\n"
+    assert "repo: example-org/app" in (root / "app.pin").read_text()
+
+
+def test_second_identical_run_changes_nothing(m, capsys):
+    run(m, "--answers", answers_file(m))
+    before = {p: p.read_text() for p in (m / "m").rglob("*") if p.is_file()}
+    assert run(m, "--answers", answers_file(m)) == 0
+    assert {p: p.read_text() for p in (m / "m").rglob("*") if p.is_file()} == before
+    assert "nothing to change" in capsys.readouterr().out.lower()
+
+
+def test_different_values_are_refused_without_force(m, capsys):
+    run(m, "--answers", answers_file(m))
+    assert run(m, "--answers", answers_file(m, org="other-org")) == 1
+    assert "other-org" in capsys.readouterr().out  # the diff is shown
+    assert "example-org" in (m / "m" / "config/project.yaml").read_text()
+    assert run(m, "--answers", answers_file(m, org="other-org"), "--force") == 0
+    assert "other-org" in (m / "m" / "config/project.yaml").read_text()
+
+
+def test_invalid_answers_name_the_field(m, capsys):
+    assert run(m, "--answers", answers_file(m, org="")) == 2
+    assert run(m, "--answers", answers_file(m, da_team="a/b")) == 2
+    err = capsys.readouterr().err
+    assert "org" in err and "da_team" in err
+
+
+def test_interactive_mode_gives_the_same_files(m):
+    scripted = {"org": "example-org", "models repository": "models", "app repository": "app",
+                "data architect team": "architects", "first data architect": "alice",
+                "telegram": "n"}
+
+    def ask(question, default):
+        for key, value in scripted.items():
+            if key in question.lower():
+                return value
+        return default or ""
+
+    assert run(m, ask=ask) == 0
+    data = yaml.safe_load((m / "m" / "config/project.yaml").read_text())
+    assert data["org"] == "example-org" and data["people"] == {"alice": "da"}
+    assert data["features"]["telegram"] is False

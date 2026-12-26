@@ -8,11 +8,18 @@ repository: config/project.yaml, .github/CODEOWNERS and the repo line of app.pin
 changes GitHub; `--check` reads GitHub and prints the commands a person runs to fix gaps.
 """
 
+import argparse
 import difflib
+import re
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+
+from tools import project_config
+from tools.paths import models_root
 
 HEADER = (
     "# Values of this deployment. Read from `main`, never from a pull request; changing it needs a\n"
@@ -78,3 +85,87 @@ def diff(planned: dict[str, str], models: Path) -> str:
         chunks.extend(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
                                            f"a/{rel}", f"b/{rel}"))
     return "".join(chunks)
+
+
+# ---- the command ----
+
+
+def _origin(models: Path) -> tuple[str, str]:
+    """(org, repo) from the origin remote of the models repository, or two empty texts."""
+    done = subprocess.run(["git", "remote", "get-url", "origin"], cwd=models, capture_output=True, text=True)
+    m = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?$", done.stdout.strip()) if done.returncode == 0 else None
+    return (m.group(1), m.group(2)) if m else ("", "")
+
+
+def _ask(question: str, default: str | None) -> str:
+    shown = f" [{default}]" if default else ""
+    reply = input(f"{question}{shown}: ").strip()
+    return reply or (default or "")
+
+
+def _gather(models: Path, ask) -> Answers:
+    current = project_config.load_project(models)
+    org_o, repo_o = _origin(models)
+    people = {k: v for k, v in (current.get("people") or {}).items()}
+    first = next((k for k, v in people.items() if v == "da"), "")
+    on = lambda reply: reply.strip().lower() in ("y", "yes", "true")
+    features = {"ai_review": True, "erd_preview": True,
+                "telegram": on(ask("Enable the demo-only Telegram notifications? (y/n)",
+                                   "y" if (current.get("features") or {}).get("telegram") else "n"))}
+    return Answers(
+        org=ask("GitHub organization or user", current.get("org") or org_o),
+        models_repo=ask("Models repository name", current.get("models_repo") or repo_o or "data-models-catalog"),
+        app_repo=ask("App repository name", current.get("app_repo") or "data-models-catalog-app"),
+        da_team=ask("Data architect team (GitHub team slug)", current.get("da_team") or "data-architects"),
+        first_da=ask("First data architect (GitHub login)", first),
+        features=features, people={k: v for k, v in people.items() if k != first})
+
+
+def _from_file(path: str) -> Answers:
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return Answers(org=raw.get("org", ""), models_repo=raw.get("models_repo", ""), app_repo=raw.get("app_repo", ""),
+                   da_team=raw.get("da_team", ""), first_da=raw.get("first_da", ""),
+                   features=raw.get("features") or {}, people=raw.get("people") or {})
+
+
+def main(argv: list[str] | None = None, ask=_ask) -> int:
+    parser = argparse.ArgumentParser(description="Write this deployment's settings.")
+    parser.add_argument("--answers", help="YAML file with the answers; no prompts")
+    parser.add_argument("--force", action="store_true", help="overwrite values that differ")
+    parser.add_argument("--models", help="the models repository (default: the current one)")
+    parser.add_argument("--check", action="store_true", help="report what is missing; write nothing")
+    args = parser.parse_args(argv)
+    models = Path(args.models) if args.models else models_root()
+
+    if args.check:
+        print("--check is not available yet", file=sys.stderr)
+        return 2
+
+    a = _from_file(args.answers) if args.answers else _gather(models, ask)
+    problems = project_config.validate_project(yaml.safe_load(render_project(a)))
+    if not a.first_da.strip():
+        problems.append("first_da: must be a GitHub login")
+    if problems:
+        for p in problems:
+            print(f"error: {p}", file=sys.stderr)
+        return 2
+
+    planned = plan(a, models)
+    changes = diff(planned, models)
+    if not changes:
+        print("Nothing to change.")
+        return 0
+    if (models / "config" / "project.yaml").is_file() and not args.force:
+        print(changes)
+        print("config/project.yaml already has different values; nothing written. Use --force to overwrite.")
+        return 1
+    for rel, text in planned.items():
+        path = models / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="")
+        print(f"wrote {rel}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
