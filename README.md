@@ -15,6 +15,11 @@ organization, the two repository names and the login of a data architect. The de
 appear only in the worked-example documents (`docs/demo-setup.md`, `docs/demo-script.md`,
 `docs/e2e-walkthrough.md`).
 
+## Run it for your own organization
+
+[`docs/adopting.md`](docs/adopting.md) - create the repositories, write `config/project.yaml`
+with `scripts/configure`, set up the GitHub App, secrets and rulesets, and check the result.
+
 ## User guides
 
 - **Project team members:** [`docs/user-guide-team.md`](docs/user-guide-team.md) - draft a
@@ -101,7 +106,7 @@ explained opens an issue. To see what the log says about the AI review:
 | `tools/` | The checks (`validate`, `standards`), `review` (AI review), `impact`, `routing`, `decisions`, `metrics`, `pin_review`, `activity`, `session_status`, `preview`, the ERD tools (`erd_*`) and `extract` |
 | `standards/` | `rules.yaml` defines the 15 modeling standards; `RULES.md` is generated from it; `exceptions.yaml` lists approved exceptions |
 | `platforms/<id>/` | `platform.yaml`, `schema.json` (what a model file may contain) and `guidance.md`. Adding one: `docs/adding-a-platform.md` |
-| `schema/`, `lineage/`, `config/people.yaml` | The `model.yaml` manifest schema, view dependencies and links, and who is a data architect |
+| `schema/`, `lineage/`, `config/people.yaml` | The `model.yaml` manifest schema, view dependencies and links, and a fallback list of data architects (the deployment's own list is `config/project.yaml` in the models repository) |
 | `authoring/` | What the assistant gets in the models repository: `CLAUDE.md`, `skills/`, the pull request template |
 | `tests/` | Tests. `tests/fixtures/models/` is a sample copy of the models, for tests only |
 | `docs/` | The two user guides, design, release steps, ERD viewer and editor, demo setup and test results |

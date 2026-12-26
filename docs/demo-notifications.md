@@ -46,7 +46,10 @@ default the log starts at the DA's last look.
         gh secret set CHAT_DA -R <org>/<models-repo>
         gh secret set CHAT_MEMBER -R <org>/<models-repo>
 
-5. In Telegram Desktop, right-click each group and open it in its own window:
+5. The data architects it addresses are the logins marked `da` in `config/project.yaml` in the models
+   repository; set them there, not in the workflow files.
+
+6. In Telegram Desktop, right-click each group and open it in its own window:
    Member inbox next to the team window, DA inbox next to the DA window.
 
 ## If no message arrives

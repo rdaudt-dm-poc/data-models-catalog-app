@@ -12,7 +12,7 @@ the pin.
    `tool-tests`. No approval is required.
 3. Merge it.
 
-Say in the pull request when it touches `config/people.yaml`, `standards/`,
+Say in the pull request when it touches `config/people.yaml` (a fallback; the deployment's own list is `config/project.yaml` in the models repository), `standards/`,
 `schema/`, `platforms/` or `tools/`: these change what is enforced or who may decide, and the
 pin comment in the models repository will flag them.
 
