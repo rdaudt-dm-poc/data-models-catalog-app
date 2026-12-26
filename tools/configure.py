@@ -10,11 +10,13 @@ changes GitHub; `--check` reads GitHub and prints the commands a person runs to 
 
 import argparse
 import difflib
+import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -147,6 +149,87 @@ def check_files(models: Path) -> list[Finding]:
     return out
 
 
+Run = Callable[[list], subprocess.CompletedProcess]
+
+
+def _gh(args: list) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(args, capture_output=True, text=True)
+    except FileNotFoundError:
+        return subprocess.CompletedProcess(args, 127, "", "gh is not installed")
+
+
+def _names(done: subprocess.CompletedProcess) -> set[str]:
+    try:
+        return {item["name"] for item in json.loads(done.stdout or "[]")}
+    except (ValueError, KeyError, TypeError):
+        return set()
+
+
+def check_github(models: Path, run: Run = _gh) -> list[Finding]:
+    """What is missing on GitHub for the configured deployment. Reads only; each gap carries the
+    command a person runs to fix it (never a secret value)."""
+    models = Path(models)
+    data = project_config.load_project(models)
+    if project_config.validate_project(data):
+        return [Finding("warning", "GitHub", "checks skipped: fix the project file first")]
+    if run(["gh", "auth", "status"]).returncode != 0:
+        return [Finding("warning", "GitHub", "GitHub-side checks skipped: gh is not installed or not signed in",
+                        "gh auth login")]
+    org, models_repo, app_repo, team = data["org"], data["models_repo"], data["app_repo"], data["da_team"]
+    features = data.get("features") or {}
+    out: list[Finding] = []
+
+    if run(["gh", "api", f"orgs/{org}"]).returncode != 0:
+        user = run(["gh", "api", f"users/{org}"]).returncode == 0
+        why = ("is a personal account; a data architect team needs an organization" if user
+               else "was not found on GitHub")
+        return [Finding("error", "GitHub", f"{org} {why}", "create an organization at https://github.com/organizations/plan")]
+    out.append(Finding("ok", "GitHub", f"organization {org} exists"))
+    for repo in (models_repo, app_repo):
+        if run(["gh", "api", f"repos/{org}/{repo}"]).returncode != 0:
+            out.append(Finding("error", f"{org}/{repo}", "repository not found or not visible",
+                               f"gh repo create {org}/{repo} --public"))
+        else:
+            out.append(Finding("ok", f"{org}/{repo}", "repository exists"))
+
+    base = f"orgs/{org}/teams/{team}"
+    if run(["gh", "api", base]).returncode != 0:
+        out.append(Finding("error", f"team {team}", "the team does not exist",
+                           f"gh api -X POST orgs/{org}/teams -f name={team} -f privacy=closed"))
+    else:
+        done = run(["gh", "api", f"{base}/members", "--jq", ".[].login"])
+        members = {m.strip().lower() for m in done.stdout.splitlines() if m.strip()}
+        for login in project_config.da_logins(models):
+            if login not in members:
+                out.append(Finding("error", f"team {team}", f"{login} is not a member",
+                                   f"gh api -X PUT {base}/memberships/{login} -f role=member"))
+            else:
+                out.append(Finding("ok", f"team {team}", f"{login} is a member"))
+
+    scope = ["-R", f"{org}/{models_repo}"]
+    have_vars = _names(run(["gh", "variable", "list", *scope, "--json", "name"]))
+    for name in ("APP_CLIENT_ID", "APP_SLUG"):
+        if name in have_vars:
+            out.append(Finding("ok", "variables", f"{name} is set"))
+        else:
+            out.append(Finding("error", "variables", f"repository variable {name} is missing",
+                               f"gh variable set {name} -R {org}/{models_repo}"))
+    needed = ["APP_PRIVATE_KEY"]
+    if features.get("ai_review", True):
+        needed.append("ANTHROPIC_API_KEY")
+    if features.get("telegram"):
+        needed += ["TELEGRAM_BOT_TOKEN", "CHAT_DA", "CHAT_MEMBER"]
+    have_secrets = _names(run(["gh", "secret", "list", *scope, "--json", "name"]))
+    for name in needed:
+        if name in have_secrets:
+            out.append(Finding("ok", "secrets", f"{name} is set"))
+        else:
+            out.append(Finding("error", "secrets", f"repository secret {name}",
+                               f"gh secret set {name} -R {org}/{models_repo}   (it asks for the value)"))
+    return out
+
+
 def print_findings(findings: list[Finding]) -> None:
     for f in findings:
         print(f"{f.level:<7} {f.where}: {f.message}")
@@ -195,19 +278,20 @@ def _from_file(path: str) -> Answers:
                    features=raw.get("features") or {}, people=raw.get("people") or {})
 
 
-def main(argv: list[str] | None = None, ask=_ask) -> int:
+def main(argv: list[str] | None = None, ask=_ask, github: Run | None = None) -> int:
     parser = argparse.ArgumentParser(description="Write this deployment's settings.")
     parser.add_argument("--answers", help="YAML file with the answers; no prompts")
     parser.add_argument("--force", action="store_true", help="overwrite values that differ")
     parser.add_argument("--models", help="the models repository (default: the current one)")
     parser.add_argument("--check", action="store_true", help="report what is missing; write nothing")
+    parser.add_argument("--no-github", action="store_true", help="with --check: skip the GitHub-side checks")
     args = parser.parse_args(argv)
     models = Path(args.models) if args.models else models_root()
 
     if args.check:
-        findings = check_files(models)
+        gh_run = None if args.no_github else (github or _gh)
+        findings = check_files(models) + (check_github(models, gh_run) if gh_run else [])
         print_findings(findings)
-        print("GitHub-side checks: not run")
         return 1 if any(f.level == "error" for f in findings) else 0
 
     a = _from_file(args.answers) if args.answers else _gather(models, ask)

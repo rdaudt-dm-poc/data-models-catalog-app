@@ -198,8 +198,103 @@ def test_telegram_without_its_workflows_is_a_warning(tmp_path):
 def test_check_flag_prints_findings_and_sets_the_exit_code(tmp_path, capsys):
     bad = tmp_path / "bad"
     bad.mkdir()
-    assert cf.main(["--check", "--models", str(bad)]) == 1
+    assert cf.main(["--check", "--no-github", "--models", str(bad)]) == 1
     out = capsys.readouterr().out
     assert "error" in out and "fix:" in out
     good = configured(tmp_path)
-    assert cf.main(["--check", "--models", str(good)]) == 0
+    assert cf.main(["--check", "--no-github", "--models", str(good)]) == 0
+
+
+# ---- GitHub side, with a scripted gh ----
+import json
+import subprocess
+
+
+def gh(table):
+    """A fake gh: table maps the argument tuple to (returncode, stdout); unknown calls fail."""
+    calls = []
+
+    def run(args):
+        calls.append(tuple(args))
+        rc, out = table.get(tuple(args), (1, ""))
+        return subprocess.CompletedProcess(args, rc, out, "")
+    run.calls = calls
+    return run
+
+
+def healthy(over=None):
+    t = {
+        ("gh", "auth", "status"): (0, ""),
+        ("gh", "api", "orgs/example-org"): (0, "{}"),
+        ("gh", "api", "repos/example-org/models"): (0, "{}"),
+        ("gh", "api", "repos/example-org/app"): (0, "{}"),
+        ("gh", "api", "orgs/example-org/teams/architects"): (0, "{}"),
+        ("gh", "api", "orgs/example-org/teams/architects/members", "--jq", ".[].login"): (0, "alice\n"),
+        ("gh", "variable", "list", "-R", "example-org/models", "--json", "name"):
+            (0, json.dumps([{"name": "APP_CLIENT_ID"}, {"name": "APP_SLUG"}])),
+        ("gh", "secret", "list", "-R", "example-org/models", "--json", "name"):
+            (0, json.dumps([{"name": "APP_PRIVATE_KEY"}, {"name": "ANTHROPIC_API_KEY"}])),
+    }
+    t.update(over or {})
+    return t
+
+
+def test_signed_out_gh_skips_the_github_checks(tmp_path):
+    root = configured(tmp_path)
+    found = cf.check_github(root, gh({}))
+    assert [f.level for f in found] == ["warning"]
+    assert "skipped" in found[0].message
+
+
+def test_everything_present_gives_only_ok(tmp_path):
+    root = configured(tmp_path)
+    found = cf.check_github(root, gh(healthy()))
+    assert {f.level for f in found} == {"ok"}
+
+
+def test_missing_team_member_secret_and_variable_each_have_a_fix(tmp_path):
+    root = configured(tmp_path)
+    table = healthy({
+        ("gh", "api", "orgs/example-org/teams/architects/members", "--jq", ".[].login"): (0, "someone\n"),
+        ("gh", "variable", "list", "-R", "example-org/models", "--json", "name"): (0, "[]"),
+        ("gh", "secret", "list", "-R", "example-org/models", "--json", "name"): (0, json.dumps([{"name": "APP_PRIVATE_KEY"}])),
+    })
+    found = [f for f in cf.check_github(root, gh(table)) if f.level == "error"]
+    fixes = " ".join(f.fix or "" for f in found)
+    assert "memberships/alice" in fixes
+    assert "gh variable set APP_CLIENT_ID -R example-org/models" in fixes
+    assert "gh variable set APP_SLUG -R example-org/models" in fixes
+    assert "gh secret set ANTHROPIC_API_KEY -R example-org/models" in fixes
+    assert "APP_PRIVATE_KEY" not in fixes
+
+
+def test_missing_team_has_a_create_command(tmp_path):
+    root = configured(tmp_path)
+    table = healthy()
+    del table[("gh", "api", "orgs/example-org/teams/architects")]
+    found = [f for f in cf.check_github(root, gh(table)) if f.level == "error"]
+    assert any("orgs/example-org/teams" in (f.fix or "") and "name=architects" in (f.fix or "") for f in found)
+
+
+def test_telegram_secrets_are_required_only_when_enabled(tmp_path):
+    root = configured(tmp_path, features={"telegram": True})
+    (root / ".github/workflows").mkdir(parents=True)
+    (root / ".github/workflows/notify-pr.yml").write_text("name: notify-pr\n", encoding="utf-8")
+    found = [f for f in cf.check_github(root, gh(healthy())) if f.level == "error"]
+    assert {f.message.split()[-1] for f in found if "secret" in f.message} >= {"TELEGRAM_BOT_TOKEN", "CHAT_DA", "CHAT_MEMBER"}
+
+
+def test_no_value_ever_appears_in_a_fix(tmp_path):
+    root = configured(tmp_path)
+    table = healthy({("gh", "secret", "list", "-R", "example-org/models", "--json", "name"): (0, "[]")})
+    for f in cf.check_github(root, gh(table)):
+        assert "--body" not in (f.fix or "") and "-b " not in (f.fix or "")
+
+
+def test_check_github_never_writes(tmp_path):
+    root = configured(tmp_path)
+    run = gh(healthy())
+    cf.check_github(root, run)
+    for c in run.calls:
+        assert "-X" not in c
+        assert c[1] not in ("secret", "variable") or c[2] == "list"
