@@ -16,7 +16,7 @@ def test_the_guide_names_the_configure_flags():
 
 
 def test_the_guide_has_no_personal_values_and_puts_no_value_on_a_command_line():
-    assert "--body" not in GUIDE and "rdaudt" not in GUIDE.lower()
+    assert "--body" not in GUIDE and not any(word in GUIDE.lower() for word in ("rda" "udt", "roque" "daudt"))
 
 
 def test_the_readme_links_the_guide_and_the_guide_exists():
