@@ -10,7 +10,7 @@ PAGE = DOCS / "system-design.html"
 MARKDOWN = DOCS / "system-design.md"
 
 SUBSECTIONS = {
-    4: range(1, 8), 7: range(1, 5), 8: range(1, 5), 10: range(1, 4),
+    4: range(1, 9), 7: range(1, 5), 8: range(1, 5), 10: range(1, 4),
 }
 
 
@@ -229,3 +229,14 @@ def test_page_describes_the_deployment_configuration_and_is_not_stale():
     assert "v0.9.0" not in text.split("Status as of", 1)[1][:80]
     assert "listed as <code>da</code> in <code>config/people.yaml</code>" not in text
     assert "Replace it" not in text  # the notify workflows no longer hold a login
+
+
+def test_every_file_of_the_models_repository_config_folders_has_a_described_row():
+    import json
+    text = PAGE.read_text(encoding="utf-8")
+    table = text.split('id="s4-8"', 1)[1].split("</section>", 1)[0]
+    files = json.loads((Path(__file__).parent / "fixtures" / "models_repo_files.json").read_text(encoding="utf-8"))
+    for path in files:
+        row = table.split(f"<tr><td><code>{path}</code></td>", 1)
+        assert len(row) == 2, path
+        assert len(row[1].split("</tr>", 1)[0]) > 60, f"{path} has no real description"
