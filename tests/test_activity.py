@@ -309,7 +309,7 @@ def test_require_da_accepts_da_in_any_case_and_refuses_others():
 @pytest.fixture
 def cli(monkeypatch, tmp_path, capsys):
     """Run main() as the DA with a stubbed GitHub, a temp last-look file and recorded fetches."""
-    state = {"login": "rdaudt", "fetched": [], "prs": [], "limit": False}
+    state = {"login": "alice", "fetched": [], "prs": [], "limit": False}
     path = tmp_path / "look"
     monkeypatch.setattr(activity, "current_login", lambda: state["login"])
     monkeypatch.setattr(activity, "last_look_path", lambda: path)
@@ -328,7 +328,7 @@ def cli(monkeypatch, tmp_path, capsys):
 
 
 def test_non_da_gets_not_da_and_nothing_is_fetched(cli):
-    cli["login"] = "roquedaudt"
+    cli["login"] = "bob"
     code, out = cli["run"]("--last-look")
     assert (code, out) == (1, {"error": "not_da"}) and cli["fetched"] == []
 

@@ -2,7 +2,7 @@
 
 The app behind the data models catalog: the checks, the AI review, the impact
 report, the decision log tools and the guidance for the modeling assistant. The
-models themselves are in the models repository, `rdaudt-dm-poc/data-models-catalog`,
+models themselves are in the models repository, `<org>/<models-repo>`,
 laid out as `models/<platform>/<model>/<file>.yaml` with a `model.yaml` manifest per model.
 
 This is ordinary software. Change it with a pull request and the `tool-tests`

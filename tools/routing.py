@@ -10,14 +10,18 @@ import argparse
 import json
 from pathlib import Path
 
-import yaml
-
+from tools import project_config
 from tools.check_parse import load_change
 from tools.diff_classify import BREAKING, classify
 from tools.layout import load_models
 from tools.validate import model_errors
 
-PEOPLE = Path(__file__).parent.parent / "config" / "people.yaml"
+PEOPLE = Path(__file__).parent.parent / "config" / "people.yaml"  # fallback; see tools/project_config.py
+
+
+def load_people() -> dict[str, str]:
+    """login -> role from the models repository's config/project.yaml (else the app's fallback file)."""
+    return project_config.people()
 MANAGED = ["origin:project", "origin:da", "change:breaking", "change:additive", "change:other"]
 _ADDITIVE = {"added", "object_added"}
 
@@ -61,7 +65,7 @@ def main() -> int:
     args = parser.parse_args()
 
     base_texts, head_texts = load_change(args.base, args.head)
-    people = yaml.safe_load(PEOPLE.read_text(encoding="utf-8"))
+    people = load_people()
     print(json.dumps(route(args.author, people, base_texts, head_texts)))
     return 0
 

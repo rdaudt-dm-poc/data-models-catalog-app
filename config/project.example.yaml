@@ -1,0 +1,16 @@
+# Values of one deployment. Copy to config/project.yaml in the models repository, or run
+# scripts/configure there, which writes it for you. Read from `main`, never from a pull request,
+# and changing it needs a data architect's approval (CODEOWNERS covers it).
+
+org: your-org                  # GitHub organization (or user) that owns both repositories
+models_repo: data-models-catalog      # repository holding the models
+app_repo: data-models-catalog-app     # repository holding this app
+da_team: data-architects       # GitHub team slug named in .github/CODEOWNERS
+
+features:                      # optional parts; true or false
+  ai_review: true              # the AI review of model changes
+  erd_preview: true            # ERD previews published on gh-pages
+  telegram: false              # demo-only Telegram notifications
+
+people:                        # GitHub login -> role: da | project
+  your-da-login: da

@@ -1,3 +1,5 @@
+# Fallback only. A deployment lists its people in config/project.yaml in the models
+# repository (see config/project.example.yaml); this file is read when that file is absent.
 # GitHub login -> role (da | project). Used by CI to tell who is acting.
-rdaudt: da
-roquedaudt: project
+alice: da
+bob: project

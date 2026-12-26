@@ -1,5 +1,8 @@
 # Demo script
 
+> Worked example. This document uses the demo's own GitHub accounts and repositories. In your own
+> deployment, substitute yours (placeholders are explained in the README).
+
 The eleven scenarios of the design. Commands are for PowerShell; run them one
 line at a time. **The whole script has not been rehearsed.** "Expected" below is
 what the design and the local checks predict; what the AI says can differ.

@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from tools import project_config
 from tools.paths import APP_ROOT, models_root, parse_pin
 
 Run = Callable[[list], subprocess.CompletedProcess]
@@ -154,9 +155,11 @@ def merged_branches(branches: list[dict], prs: list[dict], current: str,
 
 
 def is_da(login: str | None, people_path=None) -> bool:
-    """True when config/people.yaml lists the login as `da`. Unknown or missing logins are not."""
+    """True when the deployment lists the login as `da`. Unknown or missing logins are not."""
+    if people_path is None and (models_root() / project_config.PROJECT_FILE).is_file():
+        return project_config.is_da(login)
     people = yaml.safe_load((people_path or PEOPLE).read_text(encoding="utf-8")) or {}
-    return bool(login) and people.get(login) == "da"
+    return bool(login) and {k.lower(): v for k, v in people.items()}.get(login.lower()) == "da"
 
 
 def fetch_review_requests(run: Run) -> list[dict]:
