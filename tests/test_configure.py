@@ -13,7 +13,8 @@ tag: v0.9.0
 
 def answers(**over):
     base = dict(org="Example-Org", models_repo="models", app_repo="app", da_team="architects",
-                first_da="Alice", features={"ai_review": True, "erd_preview": True, "telegram": False},
+                first_da="Alice", features={"ai_review": True, "erd_preview": True},
+                integrations={"telegram": {"enabled": False}},
                 people={"Bob": "project"})
     base.update(over)
     return cf.Answers(**base)
@@ -64,7 +65,7 @@ def test_plan_without_a_pin_file_leaves_it_out(tmp_path):
 
 ANSWERS_FILE = {
     "org": "example-org", "models_repo": "models", "app_repo": "app", "da_team": "architects",
-    "first_da": "alice", "features": {"telegram": False}, "people": {"bob": "project"},
+    "first_da": "alice", "integrations": {"telegram": {"enabled": False}}, "people": {"bob": "project"},
 }
 
 
@@ -131,7 +132,7 @@ def test_interactive_mode_gives_the_same_files(m):
     assert run(m, ask=ask) == 0
     data = yaml.safe_load((m / "m" / "config/project.yaml").read_text())
     assert data["org"] == "example-org" and data["people"] == {"alice": "da"}
-    assert data["features"]["telegram"] is False
+    assert data["integrations"]["telegram"] == {"enabled": False}
 
 
 def configured(tmp_path, **over):
@@ -191,8 +192,27 @@ def test_pin_pointing_elsewhere_is_only_a_warning(tmp_path):
 
 
 def test_telegram_without_its_workflows_is_a_warning(tmp_path):
-    root = configured(tmp_path, features={"telegram": True})
-    assert any(f.level == "warning" and "notify-pr" in f.message for f in cf.check_files(root))
+    root = configured(tmp_path, integrations={"telegram": {"enabled": True}})
+    messages = [f.message for f in cf.check_files(root) if f.level == "warning"]
+    assert any("notify-pr" in m for m in messages) and any("notify-review" in m for m in messages)
+
+
+def test_disabled_integration_needs_no_workflows_or_secrets(tmp_path):
+    root = configured(tmp_path)
+    assert [f for f in cf.check_files(root) if f.level == "warning"] == []
+    found = cf.check_github(root, gh(healthy()))
+    assert not any("TELEGRAM" in f.message for f in found)
+
+
+def test_interactive_answer_enables_an_integration(tmp_path):
+    root = tmp_path / "m"
+    root.mkdir()
+    models_dir(root)
+    scripted = {"organization": "example-org", "models repository": "models", "app repository": "app",
+                "data architect team": "architects", "first data architect": "alice", "telegram": "y"}
+    ask = lambda q, d: next((v for k, v in scripted.items() if k in q.lower()), d or "")
+    assert cf.main(["--models", str(root)], ask=ask) == 0
+    assert yaml.safe_load((root / "config/project.yaml").read_text())["integrations"]["telegram"]["enabled"] is True
 
 
 def test_check_flag_prints_findings_and_sets_the_exit_code(tmp_path, capsys):
@@ -279,7 +299,7 @@ def test_missing_team_has_a_create_command(tmp_path):
 
 
 def test_telegram_secrets_are_required_only_when_enabled(tmp_path):
-    root = configured(tmp_path, features={"telegram": True})
+    root = configured(tmp_path, integrations={"telegram": {"enabled": True}})
     (root / ".github/workflows").mkdir(parents=True)
     (root / ".github/workflows/notify-pr.yml").write_text("name: notify-pr\n", encoding="utf-8")
     found = [f for f in cf.check_github(root, gh(healthy())) if f.level == "error"]

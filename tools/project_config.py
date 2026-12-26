@@ -14,7 +14,7 @@ from tools.paths import APP_ROOT, models_root
 PROJECT_FILE = "config/project.yaml"
 ROLES = ("da", "project")
 FALLBACK = APP_ROOT / "config" / "people.yaml"
-FEATURES = ("ai_review", "erd_preview", "telegram")
+FEATURES = ("ai_review", "erd_preview")
 
 
 def load_project(models: Path | None = None) -> dict:
@@ -36,10 +36,14 @@ def validate_project(data: dict) -> list[str]:
             problems.append(f"{key}: must not contain a slash (got {value!r})")
     features = data.get("features") or {}
     for name, value in features.items():
+        if name == "telegram":
+            continue  # reported by integrations.problems with the new place to put it
         if name not in FEATURES:
             problems.append(f"features.{name}: unknown feature (known: {', '.join(FEATURES)})")
         elif not isinstance(value, bool):
             problems.append(f"features.{name}: must be true or false")
+    from tools import integrations  # late: integrations reads this module
+    problems.extend(integrations.problems(data))
     people = data.get("people") or {}
     seen = {}
     for login, role in people.items():
