@@ -20,7 +20,7 @@ from typing import Callable
 
 import yaml
 
-from tools import project_config
+from tools import github_defs, project_config
 from tools.paths import models_root
 
 HEADER = (
@@ -227,7 +227,80 @@ def check_github(models: Path, run: Run = _gh) -> list[Finding]:
         else:
             out.append(Finding("error", "secrets", f"repository secret {name}",
                                f"gh secret set {name} -R {org}/{models_repo}   (it asks for the value)"))
+    out.extend(_check_rulesets(models, data, run))
     return out
+
+
+RULESET_DIR = "config/github/rulesets"
+
+
+def _context(data: dict, run: Run) -> dict | None:
+    """The values a ruleset template needs ({{da_team_id}}, {{app_id}}), read from GitHub. None if unknown."""
+    org, repo, team = data["org"], data["models_repo"], data["da_team"]
+    team_id = run(["gh", "api", f"orgs/{org}/teams/{team}", "--jq", ".id"])
+    slug = run(["gh", "variable", "get", "APP_SLUG", "-R", f"{org}/{repo}"])
+    if team_id.returncode or slug.returncode:
+        return None
+    app_id = run(["gh", "api", f"apps/{slug.stdout.strip()}", "--jq", ".id"])
+    if app_id.returncode:
+        return None
+    try:
+        return {"da_team_id": int(team_id.stdout.strip()), "app_id": int(app_id.stdout.strip())}
+    except ValueError:
+        return None
+
+
+def _templates(models: Path) -> dict[str, dict]:
+    folder = Path(models) / RULESET_DIR
+    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))} if folder.is_dir() else {}
+
+
+def _check_rulesets(models: Path, data: dict, run: Run) -> list[Finding]:
+    templates = _templates(models)
+    if not templates:
+        return [Finding("warning", RULESET_DIR, "no ruleset definitions to compare with")]
+    ctx = _context(data, run)
+    if ctx is None:
+        return [Finding("warning", RULESET_DIR, "rulesets not compared: the team, the APP_SLUG variable or the app could not be read")]
+    org, repo = data["org"], data["models_repo"]
+    listed = run(["gh", "api", f"repos/{org}/{repo}/rulesets"])
+    try:
+        ids = {r["name"]: r["id"] for r in json.loads(listed.stdout or "[]")}
+    except (ValueError, KeyError, TypeError):
+        ids = {}
+    out = []
+    for name, template in templates.items():
+        wanted = github_defs.render_ruleset(template, ctx)
+        file = f"<dir>/{name}.json"
+        render = f"python -m tools.configure --render-rulesets <dir>"
+        if wanted["name"] not in ids:
+            out.append(Finding("error", f"ruleset {wanted['name']}", "the ruleset does not exist",
+                               f"{render}, then gh api -X POST repos/{org}/{repo}/rulesets --input {file}"))
+            continue
+        live = json.loads(run(["gh", "api", f"repos/{org}/{repo}/rulesets/{ids[wanted['name']]}"]).stdout or "{}")
+        problems = github_defs.ruleset_diff(live, wanted)
+        if problems:
+            out.append(Finding("error", f"ruleset {wanted['name']}", "; ".join(problems),
+                               f"{render}, then gh api -X PUT repos/{org}/{repo}/rulesets/{ids[wanted['name']]} --input {file}"))
+        else:
+            out.append(Finding("ok", f"ruleset {wanted['name']}", "matches the definition"))
+    return out
+
+
+def render_rulesets(models: Path, run: Run, out_dir: Path) -> list[Path]:
+    """Write each ruleset definition with real ids filled in, ready for `gh api --input`."""
+    data = project_config.load_project(models)
+    ctx = _context(data, run)
+    if ctx is None:
+        raise RuntimeError("cannot read the team id or the app id from GitHub (is APP_SLUG set?)")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, template in _templates(models).items():
+        path = out_dir / f"{name}.json"
+        path.write_text(json.dumps(github_defs.render_ruleset(template, ctx), indent=2) + "\n", encoding="utf-8")
+        paths.append(path)
+    return paths
 
 
 def print_findings(findings: list[Finding]) -> None:
@@ -284,9 +357,19 @@ def main(argv: list[str] | None = None, ask=_ask, github: Run | None = None) -> 
     parser.add_argument("--force", action="store_true", help="overwrite values that differ")
     parser.add_argument("--models", help="the models repository (default: the current one)")
     parser.add_argument("--check", action="store_true", help="report what is missing; write nothing")
+    parser.add_argument("--render-rulesets", metavar="DIR", help="write the ruleset definitions with real ids to DIR")
     parser.add_argument("--no-github", action="store_true", help="with --check: skip the GitHub-side checks")
     args = parser.parse_args(argv)
     models = Path(args.models) if args.models else models_root()
+
+    if args.render_rulesets:
+        try:
+            for path in render_rulesets(models, github or _gh, Path(args.render_rulesets)):
+                print(f"wrote {path}")
+        except RuntimeError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        return 0
 
     if args.check:
         gh_run = None if args.no_github else (github or _gh)

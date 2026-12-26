@@ -249,7 +249,8 @@ def test_signed_out_gh_skips_the_github_checks(tmp_path):
 def test_everything_present_gives_only_ok(tmp_path):
     root = configured(tmp_path)
     found = cf.check_github(root, gh(healthy()))
-    assert {f.level for f in found} == {"ok"}
+    assert not [f for f in found if f.level == "error"]
+    assert [f.where for f in found if f.level == "warning"] == [cf.RULESET_DIR]  # no definitions in this fixture
 
 
 def test_missing_team_member_secret_and_variable_each_have_a_fix(tmp_path):
@@ -298,3 +299,56 @@ def test_check_github_never_writes(tmp_path):
     for c in run.calls:
         assert "-X" not in c
         assert c[1] not in ("secret", "variable") or c[2] == "list"
+
+
+# ---- rulesets ----
+from tests.test_github_defs import TEMPLATE as RULESET_TEMPLATE
+
+
+def with_rulesets(root, table, live_override=None):
+    d = root / "config/github/rulesets"
+    d.mkdir(parents=True)
+    (d / "review-gate.json").write_text(json.dumps(RULESET_TEMPLATE), encoding="utf-8")
+    from tools import github_defs as gd
+    live = gd.render_ruleset(RULESET_TEMPLATE, {"da_team_id": 42, "app_id": 7})
+    live.update({"id": 99, **(live_override or {})})
+    table.update({
+        ("gh", "api", "orgs/example-org/teams/architects", "--jq", ".id"): (0, "42\n"),
+        ("gh", "variable", "get", "APP_SLUG", "-R", "example-org/models"): (0, "the-app\n"),
+        ("gh", "api", "apps/the-app", "--jq", ".id"): (0, "7\n"),
+        ("gh", "api", "repos/example-org/models/rulesets"): (0, json.dumps([{"id": 99, "name": "review-gate"}])),
+        ("gh", "api", "repos/example-org/models/rulesets/99"): (0, json.dumps(live)),
+    })
+    return table
+
+
+def test_matching_ruleset_is_ok(tmp_path):
+    root = configured(tmp_path)
+    found = cf.check_github(root, gh(with_rulesets(root, healthy())))
+    assert {f.level for f in found} == {"ok"}
+    assert any("review-gate" in f.where for f in found)
+
+
+def test_differing_ruleset_is_an_error_with_the_difference(tmp_path):
+    root = configured(tmp_path)
+    table = with_rulesets(root, healthy(), {"enforcement": "disabled"})
+    err = [f for f in cf.check_github(root, gh(table)) if f.level == "error"]
+    assert err and "enforcement" in err[0].message
+    assert "gh api -X PUT repos/example-org/models/rulesets/99" in err[0].fix
+
+
+def test_missing_ruleset_is_an_error_with_a_create_command(tmp_path):
+    root = configured(tmp_path)
+    table = with_rulesets(root, healthy())
+    table[("gh", "api", "repos/example-org/models/rulesets")] = (0, "[]")
+    err = [f for f in cf.check_github(root, gh(table)) if f.level == "error"]
+    assert err and "gh api -X POST repos/example-org/models/rulesets --input" in err[0].fix
+
+
+def test_render_rulesets_writes_files_with_real_ids(tmp_path):
+    root = configured(tmp_path)
+    table = with_rulesets(root, healthy())
+    out = tmp_path / "rendered"
+    paths = cf.render_rulesets(root, gh(table), out)
+    data = json.loads(paths[0].read_text())
+    assert data["bypass_actors"][0]["actor_id"] == 42
