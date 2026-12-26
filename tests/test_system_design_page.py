@@ -237,6 +237,6 @@ def test_every_file_of_the_models_repository_config_folders_has_a_described_row(
     table = text.split('id="s4-8"', 1)[1].split("</section>", 1)[0]
     files = json.loads((Path(__file__).parent / "fixtures" / "models_repo_files.json").read_text(encoding="utf-8"))
     for path in files:
-        row = table.split(f"<code>{path}</code>", 1)
+        row = table.split(f"<tr><td><code>{path}</code></td>", 1)
         assert len(row) == 2, path
         assert len(row[1].split("</tr>", 1)[0]) > 60, f"{path} has no real description"
