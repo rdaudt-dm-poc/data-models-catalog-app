@@ -1,5 +1,8 @@
 # Foundations: protection test results
 
+> Worked example. This document uses the demo's own GitHub accounts and repositories. In your own
+> deployment, substitute yours (placeholders are explained in the README).
+
 > Recorded in 2026-11, before the app moved to its own repository. The rulesets and
 > the checks described here are unchanged; the tools now run from the repository
 > named in `app.pin`.

@@ -1,7 +1,7 @@
 # Changing the app and getting it into the models repository
 
 The app (this repository) is ordinary software. The models repository
-(`rdaudt-dm-poc/data-models-catalog`) runs it at the exact commit its `app.pin`
+(`<org>/<models-repo>`) runs it at the exact commit its `app.pin`
 names, so a change here has no effect there until a data architect approves moving
 the pin.
 
@@ -12,7 +12,7 @@ the pin.
    `tool-tests`. No approval is required.
 3. Merge it.
 
-Say in the pull request when it touches `config/people.yaml`, `standards/`,
+Say in the pull request when it touches `config/people.yaml` (a fallback; the deployment's own list is `config/project.yaml` in the models repository), `standards/`,
 `schema/`, `platforms/` or `tools/`: these change what is enforced or who may decide, and the
 pin comment in the models repository will flag them.
 

@@ -29,7 +29,7 @@ def fake_run(table):
     return run
 
 
-def table(login="roquedaudt", remote="https://roquedaudt@github.com/o/r.git", branch="main",
+def table(login="bob", remote="https://bob@github.com/o/r.git", branch="main",
           status="", refs="main|%s|origin/main|\n" % SHA, extra=None):
     base = {LOGIN: (0, login + "\n"), REMOTE: (0, remote + "\n"), BRANCH: (0, branch + "\n"),
             STATUS: (0, status), REFS: (0, refs), PRS: (0, "[]")}
@@ -45,16 +45,16 @@ def models(tmp_path, monkeypatch):
 
 
 def test_identity_matches_when_login_and_remote_user_equal_the_expected_login(monkeypatch):
-    monkeypatch.setenv("DMC_EXPECTED_LOGIN", "roquedaudt")
+    monkeypatch.setenv("DMC_EXPECTED_LOGIN", "bob")
     result = ss.gather(fake_run(table()))
-    assert result["identity"] == {"login": "roquedaudt", "remote_user": "roquedaudt",
-                                  "expected": "roquedaudt", "matches": True}
+    assert result["identity"] == {"login": "bob", "remote_user": "bob",
+                                  "expected": "bob", "matches": True}
     assert result["errors"] == []
 
 
 def test_identity_mismatch_is_an_error_and_skips_remote_reads(monkeypatch):
-    monkeypatch.setenv("DMC_EXPECTED_LOGIN", "roquedaudt")
-    run = fake_run(table(login="rdaudt"))
+    monkeypatch.setenv("DMC_EXPECTED_LOGIN", "bob")
+    run = fake_run(table(login="alice"))
     result = ss.gather(run)
     assert result["identity"]["matches"] is False
     assert [e["code"] for e in result["errors"]] == ["identity_mismatch"]
@@ -237,18 +237,18 @@ def people(tmp_path, text):
 
 
 def test_is_da_reads_the_role_from_people_yaml(tmp_path):
-    path = people(tmp_path, "rdaudt: da\nroquedaudt: project\n")
-    assert ss.is_da("rdaudt", path) is True
-    assert ss.is_da("roquedaudt", path) is False
+    path = people(tmp_path, "alice: da\nbob: project\n")
+    assert ss.is_da("alice", path) is True
+    assert ss.is_da("bob", path) is False
 
 
 def test_login_missing_from_people_yaml_is_not_a_da(tmp_path):
-    assert ss.is_da("stranger", people(tmp_path, "rdaudt: da\n")) is False
-    assert ss.is_da(None, people(tmp_path, "rdaudt: da\n")) is False
+    assert ss.is_da("stranger", people(tmp_path, "alice: da\n")) is False
+    assert ss.is_da(None, people(tmp_path, "alice: da\n")) is False
 
 
 def test_da_gets_review_requests(tmp_path, monkeypatch):
-    monkeypatch.setattr(ss, "PEOPLE", people(tmp_path, "roquedaudt: da\n"))
+    monkeypatch.setattr(ss, "PEOPLE", people(tmp_path, "bob: da\n"))
     found = [{"number": 9, "title": "Rename X", "url": "https://github.com/o/r/pull/9",
               "author": {"login": "someone"}}]
     t = table(extra={SEARCH: (0, json.dumps(found))})
@@ -258,7 +258,7 @@ def test_da_gets_review_requests(tmp_path, monkeypatch):
 
 
 def test_project_member_gets_none_and_no_gh_search_call(tmp_path, monkeypatch):
-    monkeypatch.setattr(ss, "PEOPLE", people(tmp_path, "roquedaudt: project\n"))
+    monkeypatch.setattr(ss, "PEOPLE", people(tmp_path, "bob: project\n"))
     run = fake_run(table())
     assert ss.gather(run, now=NOW)["review_requests"] == []
     assert SEARCH not in run.calls

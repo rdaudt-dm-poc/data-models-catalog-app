@@ -26,7 +26,7 @@ from tools.impact import LINEAGE, assess
 from tools.layout import load_models
 from tools.lineage import FileLineage
 from tools.review import _safe
-from tools.routing import PEOPLE
+from tools.routing import load_people
 from tools.standards import STANDARDS
 from tools.validate import model_errors
 
@@ -144,7 +144,7 @@ def respond(comment: dict, comments: list[dict], pr: dict, people: dict, app: st
     ai = ai_state(comments, app)
     errors, decision = [], None
     if _role(comment["author"], people) != "da":
-        errors = ["Only a data architect listed in `config/people.yaml` can record a decision."]
+        errors = ["Only a data architect listed in the deployment's `config/project.yaml` can record a decision."]
     elif not _untampered(comment):
         errors = ["This comment was edited by someone else. Post a new one."]
     elif pr["state"] != "open":
@@ -393,7 +393,7 @@ def main() -> int:
     args = parser.parse_args()
 
     repo, app = os.environ["GITHUB_REPOSITORY"], os.environ["APP_SLUG"]
-    people = yaml.safe_load(PEOPLE.read_text(encoding="utf-8"))
+    people = load_people()
     rules = {r["id"] for r in yaml.safe_load((STANDARDS / "rules.yaml").read_text(encoding="utf-8"))}
     pr, comments = fetch_pull(repo, args.pr), fetch_comments(repo, args.pr)
 

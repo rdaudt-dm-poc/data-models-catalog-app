@@ -15,7 +15,7 @@ check, record why.
 - git, Python 3.12, the GitHub CLI (`gh auth login`) and Claude Code (assistant path only).
 - A clone of the models repository, `data-models-catalog`, and `scripts/bootstrap`
   (`.ps1` or `.sh`) run once, and again whenever `app.pin` changes.
-- To be listed as `da` in `config/people.yaml` (in the app repository) and be a member of
+- To be listed as `da` in `config/project.yaml` (in the models repository) and be a member of
   the `data-architects` team. Both the assistant skills and the CI checks use this to know
   who may decide.
 - Your own git email set (`git config user.email`), if you will co-design.
@@ -52,7 +52,7 @@ Run `claude` in your clone and say what you need.
 | "Record my decision on #12" | `da-decision` | Summarizes the change, asks which decision and for each finding a disposition, drafts the comment, posts it after you confirm |
 | "Open #12 in the editor" | `co-design` | Live session on a proposal (see below) |
 
-`da-decision` checks first that your GitHub login is `da` in `people.yaml`, reads the pull
+`da-decision` checks first that your GitHub login is `da` in `config/project.yaml`, reads the pull
 request and its checks, and that the AI review is for the latest commit. It never chooses
 a disposition or a reason for you, and it never merges: you do that.
 
@@ -175,7 +175,8 @@ Refreshing the baseline from SQL Server: `docs/releasing.md`, "Lineage and extra
   shared demo to it through a pull request (decide it with `/decision self-merge`);
   `--local` gives you a private copy. Refreshing the baseline from SQL Server (Windows
   only): `docs/releasing.md`, "Lineage and extraction".
-- **Who is a DA:** `config/people.yaml` in the app repository.
+- **Who is a DA:** `config/project.yaml` in the models repository (read from `main`).
+- **Setting up another organization:** [`adopting.md`](adopting.md).
 - **Rules and exceptions:** `standards/rules.yaml` and `standards/exceptions.yaml` in the app
   repository. A change there changes what is enforced: the app pull request must say so.
 - **A new platform:** `docs/adding-a-platform.md`.

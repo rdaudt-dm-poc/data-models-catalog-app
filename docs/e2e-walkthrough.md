@@ -1,5 +1,8 @@
 # Interactive end-to-end test: project team and data architect
 
+> Worked example. This document uses the demo's own GitHub accounts and repositories. In your own
+> deployment, substitute yours (placeholders are explained in the README).
+
 A manual walkthrough where one person plays two roles in turn.
 
 | Role | GitHub account | Folder | PowerShell window | Browser |
