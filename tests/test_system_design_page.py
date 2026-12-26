@@ -10,7 +10,7 @@ PAGE = DOCS / "system-design.html"
 MARKDOWN = DOCS / "system-design.md"
 
 SUBSECTIONS = {
-    4: range(1, 9), 7: range(1, 5), 8: range(1, 5), 10: range(1, 4),
+    4: range(1, 9), 5: range(1, 2), 7: range(1, 5), 8: range(1, 5), 10: range(1, 4),
 }
 
 
@@ -240,3 +240,27 @@ def test_every_file_of_the_models_repository_config_folders_has_a_described_row(
         row = table.split(f"<tr><td><code>{path}</code></td>", 1)
         assert len(row) == 2, path
         assert len(row[1].split("</tr>", 1)[0]) > 60, f"{path} has no real description"
+
+
+def test_every_file_of_the_app_repository_has_a_described_row():
+    import json
+    text = PAGE.read_text(encoding="utf-8")
+    table = text.split('id="s5-1"', 1)[1].split("</section>", 1)[0]
+    files = json.loads((Path(__file__).parent / "fixtures" / "app_repo_files.json").read_text(encoding="utf-8"))
+    for path in files:
+        import re
+        row = re.split(rf"(?:<td>|<br>)<code>{re.escape(path)}</code>", table, maxsplit=1)
+        assert len(row) == 2, path
+        assert len(row[1].split("</tr>", 1)[0]) > 40, f"{path} has no real description"
+
+
+def test_the_app_file_map_lists_every_tracked_tool_and_test_file():
+    import subprocess
+    text = PAGE.read_text(encoding="utf-8")
+    table = text.split('id="s5-1"', 1)[1].split("</section>", 1)[0]
+    root = Path(__file__).parent.parent
+    tracked = subprocess.run(["git", "ls-files", "tools", "tests", "authoring", ".github", "config", "docs"],
+                             cwd=root, capture_output=True, text=True).stdout.split()
+    skip = ("tests/fixtures/", "docs/superpowers/", "tools/erd_assets/", "tests/__pycache__")
+    missing = [f for f in tracked if not f.startswith(skip) and f"<code>{f}</code>" not in table]
+    assert not missing, missing

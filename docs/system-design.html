@@ -482,6 +482,117 @@ runs at the commit <code>app.pin</code> names. Filter by a path or a word.</p>
 </tbody>
 </table>
 
+
+</section>
+
+<section id="s5-1">
+<h3>5.1 File map of the app repository<a class="anchor" href="#s5-1" aria-label="Link to section 5.1"></a></h3>
+<p>What each file or group of files in the app repository is for. The models repository's own files are in section 4.8.
+Test files are grouped by what they cover. Filter by a path or a word.</p>
+<table data-filterable>
+<thead><tr><th>File</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>README.md</code></td><td>Entry point: what the app is, links to the user guides, the adopting guide and the system design, and how to run the tests</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Instructions for anyone changing the app: what is where, how to run it, how a change reaches the models repository, and the rule that rules are defined only in <code>standards/rules.yaml</code></td></tr>
+<tr><td><code>pytest.ini</code></td><td>Test settings: tests are in <code>tests/</code>, and the repository root is on the import path</td></tr>
+<tr><td><code>requirements.txt</code></td><td>Python packages the tools and the tests need</td></tr>
+<tr><td><code>requirements-extract.txt</code></td><td>The extra package (<code>pyodbc</code>) only for <code>python -m tools.extract</code>, which reads SQL Server (Windows, ODBC Driver 17)</td></tr>
+<tr><td><code>.gitignore</code></td><td>Files git ignores: key files, virtual environments, caches and local scratch folders</td></tr>
+<tr><td><code>.github/workflows/tool-tests.yml</code></td><td>Required check <code>tool-tests</code>: runs the whole test suite on every pull request with a read-only token and no secrets, because it runs the PR's own code</td></tr>
+<tr><td><code>.github/rulesets/app-main.json</code></td><td>Ruleset on this repository's <code>main</code>: a pull request and <code>tool-tests</code> are required, no deletion, no force push, no bypass. No data architect approval is needed</td></tr>
+<tr><td><code>config/people.yaml</code></td><td>Fallback list of who is a data architect, used when the models repository has no <code>config/project.yaml</code>. Neutral sample values</td></tr>
+<tr><td><code>config/project.example.yaml</code></td><td>Template of <code>config/project.yaml</code> with placeholders (<code>your-org</code>, <code>your-da-login</code>); <code>configure</code> and its tests use it as the shape of the file</td></tr>
+<tr><td><code>standards/rules.yaml</code></td><td>The only definition of a rule: id, severity, what it checks and how it is explained. Nothing reads a rule from memory</td></tr>
+<tr><td><code>standards/RULES.md</code></td><td>The rules as a readable document. Generated from <code>rules.yaml</code> by <code>python -m tools.rules_md</code>; do not edit</td></tr>
+<tr><td><code>standards/exceptions.yaml</code></td><td>Approved exceptions: a rule id, the element it is waived for (a stable id, <code>*</code> matches any text) and the reason</td></tr>
+<tr><td><code>schema/manifest.schema.json</code></td><td>JSON Schema of the <code>model.yaml</code> manifest (platform and subject areas)</td></tr>
+<tr><td><code>lineage/lineage.json</code></td><td>Dependency edges between objects: views, ETL column mappings and consumers. Written by the extractor; the impact report reads it from <code>main</code></td></tr>
+<tr><td><code>platforms/sqlserver/platform.yaml</code></td><td>The SQL Server platform: id, name, aliases, id namespace and file-name pattern. One folder per platform; see <code>docs/adding-a-platform.md</code></td></tr>
+<tr><td><code>platforms/sqlserver/schema.json</code></td><td>JSON Schema of what an object file for this platform may contain</td></tr>
+<tr><td><code>platforms/sqlserver/guidance.md</code></td><td>Platform guidance for the modeling assistant: naming, types and conventions specific to SQL Server</td></tr>
+<tr><td><code>authoring/CLAUDE.md</code></td><td>What the modeling assistant gets in the models repository, imported by its <code>CLAUDE.md</code>: the workflow and the safety rules</td></tr>
+<tr><td><code>authoring/pull_request_template.md</code></td><td>The source of the models repository's pull request template (summary, change classes, <code>Justification:</code>)</td></tr>
+<tr><td><code>authoring/skills/start-session/SKILL.md</code></td><td>Assistant skill <code>start-session</code>: brings the person up to date at the start of a session (<code>tools.session_status</code>)</td></tr>
+<tr><td><code>authoring/skills/model-change/SKILL.md</code></td><td>Assistant skill <code>model-change</code>: turns a business need into a change to tables, views, columns, keys or relationships</td></tr>
+<tr><td><code>authoring/skills/model-review/SKILL.md</code></td><td>Assistant skill <code>model-review</code>: reviews a change against the standards, locally or in CI</td></tr>
+<tr><td><code>authoring/skills/impact-preview/SKILL.md</code></td><td>Assistant skill <code>impact-preview</code>: says who and what a change affects before it is sent</td></tr>
+<tr><td><code>authoring/skills/open-model-pr/SKILL.md</code></td><td>Assistant skill <code>open-model-pr</code>: opens the pull request and reports its status, review and outcome</td></tr>
+<tr><td><code>authoring/skills/da-decision/SKILL.md</code></td><td>Assistant skill <code>da-decision</code>: helps a data architect decide and record a decision on a pull request; never merges</td></tr>
+<tr><td><code>authoring/skills/recent-activity/SKILL.md</code></td><td>Assistant skill <code>recent-activity</code>: catches the data architect up on pull request activity in a time window</td></tr>
+<tr><td><code>authoring/skills/erd-editor/SKILL.md</code></td><td>Assistant skill <code>erd-editor</code>: opens the ERD editor on the local models</td></tr>
+<tr><td><code>authoring/skills/co-design/SKILL.md</code></td><td>Assistant skill <code>co-design</code>: a live review or change session on a pull request in the ERD editor</td></tr>
+<tr><td><code>tools/paths.py</code></td><td>Where things are: <code>APP_ROOT</code>, <code>models_root()</code> (<code>DMC_MODELS_ROOT</code>, else the git top level) and <code>app.pin</code> parsing</td></tr>
+<tr><td><code>tools/project_config.py</code></td><td>Reads <code>config/project.yaml</code> of the models repository (never from a pull request), validates it, and answers who is a data architect; falls back to <code>config/people.yaml</code></td></tr>
+<tr><td><code>tools/configure.py</code></td><td><code>python -m tools.configure</code>: writes <code>config/project.yaml</code>, <code>CODEOWNERS</code> and the <code>app.pin</code> repo line; <code>--check</code> reports files and GitHub state with fix commands; <code>--render-rulesets</code></td></tr>
+<tr><td><code>tools/github_defs.py</code></td><td>Renders ruleset templates with real ids, compares them with the live ruleset, and builds the team commands. Never calls GitHub</td></tr>
+<tr><td><code>tools/yamlio.py</code></td><td>One YAML loader for model text (libyaml when installed, else pure Python)</td></tr>
+<tr><td><code>tools/layout.py</code></td><td>Where model files live: <code>models/&lt;platform&gt;/&lt;model&gt;/&lt;file&gt;.yaml</code> and the <code>model.yaml</code> manifest, as functions over path-to-text mappings</td></tr>
+<tr><td><code>tools/platforms.py</code></td><td>The platform registry: reads each folder under <code>platforms/</code></td></tr>
+<tr><td><code>tools/check_parse.py</code></td><td>Reads model files from git objects and checks that they parse</td></tr>
+<tr><td><code>tools/validate.py</code></td><td>The <code>model-schema</code> check: integrity of all model files at a commit, against the platform schema and manifest schema</td></tr>
+<tr><td><code>tools/checks.py</code></td><td>One check per deterministic rule, registered by rule id</td></tr>
+<tr><td><code>tools/standards.py</code></td><td>The <code>standards</code> check: runs the rules and reports only violations a change introduces, minus approved exceptions</td></tr>
+<tr><td><code>tools/rules_md.py</code></td><td>Generates <code>standards/RULES.md</code> from <code>rules.yaml</code></td></tr>
+<tr><td><code>tools/diff_classify.py</code></td><td>What changed between two sets of models, matched by stable id; classes <code>breaking</code>, <code>additive</code>, <code>other</code></td></tr>
+<tr><td><code>tools/impact.py</code></td><td>The impact report: who is downstream of a change, following column use through ETL mappings and views</td></tr>
+<tr><td><code>tools/review.py</code></td><td>The AI review around the model call: what goes in (<code>prepare</code>) and what is published (<code>extract</code>, <code>finish</code>)</td></tr>
+<tr><td><code>tools/routing.py</code></td><td>Origin and change-class labels and which data architects to ask for review</td></tr>
+<tr><td><code>tools/decisions.py</code></td><td>The <code>/decision</code> comment and the decision log (<code>reply</code>, <code>log</code>)</td></tr>
+<tr><td><code>tools/metrics.py</code></td><td>What the decision log says about the AI review, by origin of the change</td></tr>
+<tr><td><code>tools/pin_review.py</code></td><td>Says what moving <code>app.pin</code> changes, for the data architect who approves it</td></tr>
+<tr><td><code>tools/preview.py</code></td><td>Runs what CI runs on the working tree before a change is committed</td></tr>
+<tr><td><code>tools/activity.py</code></td><td>The data architect's activity log: what happened on the pull requests in a window. Read-only</td></tr>
+<tr><td><code>tools/session_status.py</code></td><td>The state of a modeling session as JSON: branch, changes, requests, who is a data architect. Read-only</td></tr>
+<tr><td><code>tools/migrate_layout.py</code></td><td>One-off migration to the platform layout (kept for reference)</td></tr>
+<tr><td><code>tools/erd.py</code></td><td>Mermaid ERD of the changed objects, with every name sanitised</td></tr>
+<tr><td><code>tools/erd_data.py</code></td><td>Diagram data for the viewer: one model per directory, base and head matched by stable id</td></tr>
+<tr><td><code>tools/erd_scope.py</code></td><td>Which objects a diagram loads and the limits on how many</td></tr>
+<tr><td><code>tools/erd_html.py</code></td><td>Builds the self-contained ERD page from the diagram data (untrusted input)</td></tr>
+<tr><td><code>tools/erd_edit.py</code></td><td>The editor's edit operations on path-to-text mappings; returns only the paths that change</td></tr>
+<tr><td><code>tools/erd_session.py</code></td><td>One editor run over one repository: base side, working files and the saved layout</td></tr>
+<tr><td><code>tools/erd_server.py</code></td><td>The editor's localhost HTTP server, JSON in and out</td></tr>
+<tr><td><code>tools/erd_editor.py</code></td><td><code>python -m tools.erd_editor</code>: starts the ERD editor</td></tr>
+<tr><td><code>tools/erd_since.py</code></td><td>Finds the commit a co-design session compares against (read-only git)</td></tr>
+<tr><td><code>tools/erd_assets/page.html</code><br><code>tools/erd_assets/erd.js</code><br><code>tools/erd_assets/erd.css</code><br><code>tools/erd_assets/layout.js</code></td><td>The viewer page's template, script, styles and automatic layout, inlined into one self-contained page</td></tr>
+<tr><td><code>tools/erd_assets/editor.html</code><br><code>tools/erd_assets/editor.js</code><br><code>tools/erd_assets/editor.css</code></td><td>The editor's template, script and styles</td></tr>
+<tr><td><code>tools/extract/__main__.py</code></td><td><code>python -m tools.extract</code>: regenerates the models and <code>lineage.json</code> from SQL Server. Run by a data architect</td></tr>
+<tr><td><code>tools/extract/catalog.py</code></td><td>Reads tables and views from SQL Server catalog views (SELECT only)</td></tr>
+<tr><td><code>tools/extract/build.py</code></td><td>Turns catalog rows into model files and view lineage; no database access</td></tr>
+<tr><td><code>tools/extract/databases.yaml</code><br><code>tools/extract/subject_areas.yaml</code><br><code>tools/extract/logical_names.yaml</code></td><td>Extractor inputs: which databases and id prefixes, the subject areas, and the logical names</td></tr>
+<tr><td><code>tools/extract/synthetic_lineage.json</code></td><td>The synthetic ETL edges and consumers between AdventureWorks2019 and AdventureWorksDW2019, created for demonstration</td></tr>
+<tr><td><code>tools/lineage/__init__.py</code></td><td>Where downstream information comes from; a catalog-backed provider could replace the file</td></tr>
+<tr><td><code>tools/__init__.py</code><br><code>tools/extract/__init__.py</code></td><td>Package markers that make <code>tools</code> and <code>tools.extract</code> importable; no code</td></tr>
+<tr><td><code>tests/conftest.py</code><br><code>tests/gitutil.py</code><br><code>tests/erd_dom_stub.js</code></td><td>Test support: shared fixtures, helpers that build temporary git repositories, and a DOM stub for the editor's script tests</td></tr>
+<tr><td><code>tests/fixtures/</code></td><td>Test-only data: a 91-table AdventureWorks sample of the models (<code>fixtures/models/</code>) and lists the page tests read. Not refreshed by the extractor</td></tr>
+<tr><td><code>tests/test_paths.py</code><br><code>tests/test_project_config.py</code><br><code>tests/test_configure.py</code><br><code>tests/test_github_defs.py</code></td><td>Tests of where things are and of the deployment configuration: the project file, <code>configure</code> and <code>--check</code>, ruleset rendering</td></tr>
+<tr><td><code>tests/test_yamlio.py</code><br><code>tests/test_layout.py</code><br><code>tests/test_platforms.py</code><br><code>tests/test_check_parse.py</code><br><code>tests/test_validate.py</code><br><code>tests/test_migrate_layout.py</code><br><code>tests/test_diff_platform_neutral.py</code></td><td>Tests of reading and validating models: loader, layout, platform registry, parsing, integrity checks, the layout migration, and that the diff works for any platform</td></tr>
+<tr><td><code>tests/test_standards.py</code><br><code>tests/test_extract.py</code><br><code>tests/test_extract_cli.py</code></td><td>Tests of the rules and of the extractor (with a faked catalog; no SQL Server needed)</td></tr>
+<tr><td><code>tests/test_impact.py</code><br><code>tests/test_review.py</code><br><code>tests/test_routing.py</code><br><code>tests/test_decisions.py</code><br><code>tests/test_metrics.py</code><br><code>tests/test_pin_review.py</code></td><td>Tests of what CI runs around a pull request: impact, AI review, routing, decisions, metrics and the pin review</td></tr>
+<tr><td><code>tests/test_preview.py</code><br><code>tests/test_activity.py</code><br><code>tests/test_session_status.py</code><br><code>tests/test_skills.py</code></td><td>Tests of the assistant side: preview, activity log, session status, and that the skills are well formed</td></tr>
+<tr><td><code>tests/test_erd_data.py</code><br><code>tests/test_erd_scope.py</code><br><code>tests/test_erd_html.py</code><br><code>tests/test_erd_viewer_js.py</code><br><code>tests/test_erd_layout_js.py</code><br><code>tests/test_erd_edit.py</code><br><code>tests/test_erd_session.py</code><br><code>tests/test_erd_server.py</code><br><code>tests/test_erd_editor_cli.py</code><br><code>tests/test_erd_editor_js.py</code><br><code>tests/test_erd_since.py</code></td><td>Tests of the ERD tooling: data, scope, page, viewer and editor scripts, edit operations, session, server, command line and fork point</td></tr>
+<tr><td><code>tests/test_no_personal_identifiers.py</code><br><code>tests/test_adopting_guide.py</code><br><code>tests/test_system_design_page.py</code></td><td>Document tests: no personal identifiers in tracked files, the adopting guide names what the tools need, and the structure and content of the system design page</td></tr>
+<tr><td><code>docs/adopting.md</code></td><td>Setting the catalog up in your own organization</td></tr>
+<tr><td><code>docs/user-guide-team.md</code></td><td>User guide for project team members</td></tr>
+<tr><td><code>docs/user-guide-da.md</code></td><td>User guide for data architects</td></tr>
+<tr><td><code>docs/releasing.md</code></td><td>Merging a change here, tagging a release and moving the pin; lineage and extraction</td></tr>
+<tr><td><code>docs/adding-a-platform.md</code></td><td>How to add a target platform</td></tr>
+<tr><td><code>docs/co-design.md</code></td><td>The co-design workflow</td></tr>
+<tr><td><code>docs/erd-viewer.md</code></td><td>The pull request ERD viewer: design and use</td></tr>
+<tr><td><code>docs/erd-editor.md</code></td><td>The local ERD editor: design and use</td></tr>
+<tr><td><code>docs/demo-setup.md</code></td><td>Worked example: setting up the demo (uses the demo's own accounts)</td></tr>
+<tr><td><code>docs/demo-script.md</code></td><td>Worked example: the demo script</td></tr>
+<tr><td><code>docs/demo-notifications.md</code></td><td>Setting up the Telegram demo notifications</td></tr>
+<tr><td><code>docs/e2e-walkthrough.md</code></td><td>Worked example: an end-to-end walkthrough</td></tr>
+<tr><td><code>docs/foundations-results.md</code></td><td>Record of the foundations tests (trust boundaries, secrets, event policy)</td></tr>
+<tr><td><code>docs/ai-review-results.md</code></td><td>Record of the AI review test scenarios</td></tr>
+<tr><td><code>docs/decisions-results.md</code></td><td>Record of the decision-log test scenarios</td></tr>
+<tr><td><code>docs/system-design.html</code></td><td>This page, the source of truth for the system design</td></tr>
+<tr><td><code>docs/system-design.md</code></td><td>The earlier Markdown version, frozen</td></tr>
+<tr><td><code>docs/data-model-as-code-poc-design.docx</code></td><td>The original proof-of-concept design document (Word)</td></tr>
+<tr><td><code>docs/superpowers/</code></td><td>Design documents, plans and notes written while building features (<code>specs/</code>, <code>plans/</code>); history, not reference</td></tr>
+</tbody>
+</table>
+</section>
 </section>
 <section id="s6">
 <h2>6. Life of a model change<a class="anchor" href="#s6" aria-label="Link to section 6"></a></h2>
