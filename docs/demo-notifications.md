@@ -20,7 +20,8 @@ approves or merges.
 | The team member comments or reviews (`/decision` comments and bot comments are not sent) | DA inbox |
 | The team member closes the pull request without merging | DA inbox |
 
-Pull requests opened by `rdaudt` send nothing, except the AI review messages.
+Pull requests opened by the DA account send nothing, except the AI review messages. The demo has
+a single DA account; its GitHub login is written in the workflows (step 4).
 
 Telegram only shows messages and links: nobody types in it. To see what happened
 while the DA was away, the DA asks the modeling assistant to catch them up (skill
@@ -38,14 +39,18 @@ default the log starts at the DA's last look.
 
         (Invoke-RestMethod "https://api.telegram.org/bot<TOKEN>/getUpdates").result.message.chat | Select-Object title, id -Unique
 
-4. Add the three secrets to the models repository, signed in as `rdaudt`. Each
-   command asks for the value:
+4. Tell the workflows who the DA is. The DA's GitHub login is written in the `if:`
+   conditions of `notify-pr.yml` and `notify-review.yml` in the models repository.
+   Replace it with the login of your DA, through a pull request like any other change.
+5. Add the three secrets to the models repository, signed in as an account that may
+   manage its secrets. `<org>` is the GitHub organization that owns the models
+   repository. Each command asks for the value:
 
-        gh secret set TELEGRAM_BOT_TOKEN -R rdaudt-dm-poc/data-models-catalog
-        gh secret set CHAT_DA -R rdaudt-dm-poc/data-models-catalog
-        gh secret set CHAT_MEMBER -R rdaudt-dm-poc/data-models-catalog
+        gh secret set TELEGRAM_BOT_TOKEN -R <org>/data-models-catalog
+        gh secret set CHAT_DA -R <org>/data-models-catalog
+        gh secret set CHAT_MEMBER -R <org>/data-models-catalog
 
-5. In Telegram Desktop, right-click each group and open it in its own window:
+6. In Telegram Desktop, right-click each group and open it in its own window:
    Member inbox next to the team window, DA inbox next to the DA window.
 
 ## If no message arrives
