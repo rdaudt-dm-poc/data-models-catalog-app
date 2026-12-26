@@ -359,6 +359,47 @@ Violations already on the base are never reported: only what a change introduces
 </ul>
 
 </section>
+
+<section id="s4-8">
+<h3>4.8 File map of the models repository<a class="anchor" href="#s4-8" aria-label="Link to section 4.8"></a></h3>
+<p>What each file in <code>.github/</code>, <code>config/</code>, <code>scripts/</code> and <code>tests/</code> of the models repository is for.
+The models are in <code>models/</code> (section 4.1); the tools, rules and skills are not here but in the app, which this repository
+runs at the commit <code>app.pin</code> names. Filter by a path or a word.</p>
+<table data-filterable>
+<thead><tr><th>File</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>.github/CODEOWNERS</code></td><td>Requires the data-architects team to review every path (<code>*</code>). Written by <code>configure</code> from <code>da_team</code></td></tr>
+<tr><td><code>.github/pull_request_template.md</code></td><td>The description a new pull request starts with: summary, change classes and the <code>Justification:</code> / <code>Closes #</code> lines the checks read. GitHub reads it from this repository, so it stays here</td></tr>
+<tr><td><code>.github/rulesets/review-gate.json</code></td><td>Ruleset on the default branch: one approving review, code-owner review, approval of the last push, and the required checks <code>standards</code> and <code>ai-review</code> from the App. The DA team may bypass through a pull request</td></tr>
+<tr><td><code>.github/rulesets/model-integrity.json</code></td><td>Ruleset on the default branch: a pull request is required (no approval count), required check <code>model-schema</code>, no deletion, no force push, no bypass</td></tr>
+<tr><td><code>.github/rulesets/log-writers.json</code></td><td>Ruleset on the <code>decision-log</code> branch: only the App may create or update it</td></tr>
+<tr><td><code>.github/rulesets/log-history.json</code></td><td>Ruleset on the <code>decision-log</code> branch: no deletion, no force push, so the log keeps its history</td></tr>
+<tr><td><code>.github/workflows/model-schema.yml</code></td><td>Required check <code>model-schema</code>: validates the changed model files against the platform schema and manifest schema. Runs <code>main</code>'s copy and reads the PR's files as git objects</td></tr>
+<tr><td><code>.github/workflows/standards.yml</code></td><td>Required check <code>standards</code>: runs the rules in <code>standards/rules.yaml</code> over the changed files, with approved exceptions</td></tr>
+<tr><td><code>.github/workflows/review.yml</code></td><td>The impact report and the AI review. Three jobs: <code>impact</code> (comment), <code>ai</code> (holds the model key, no write access), <code>publish</code> (holds the App key, writes the required check <code>ai-review</code>, the comment and labels)</td></tr>
+<tr><td><code>.github/workflows/pr-routing.yml</code></td><td>Labels the origin (<code>origin:da</code> or <code>origin:team</code>) and the change classes, and asks the other DAs to review</td></tr>
+<tr><td><code>.github/workflows/pin-review.yml</code></td><td>When a PR changes <code>app.pin</code>: comments what the move changes (rules, checks, who decides) for the DA who approves it</td></tr>
+<tr><td><code>.github/workflows/decisions.yml</code></td><td>On merge or close: writes one line to the decision log (the <code>decision-log</code> branch). Runs in the <code>trusted</code> environment</td></tr>
+<tr><td><code>.github/workflows/decision-reply.yml</code></td><td>Answers a <code>/decision</code> comment from a DA: records the decision, with the comment text read by Python through the API, never in a script</td></tr>
+<tr><td><code>.github/workflows/erd-preview.yml</code></td><td>Builds an interactive ERD of the change and publishes it to GitHub Pages as <code>pr/&lt;n&gt;/</code>. A build job with a read-only token, then a publish job that runs no PR code</td></tr>
+<tr><td><code>.github/workflows/notify-pr.yml</code></td><td>Demo only: Telegram messages about a team PR (opened, new commits, closed, merged). The DA list comes from <code>config/project.yaml</code> on <code>main</code></td></tr>
+<tr><td><code>.github/workflows/notify-review.yml</code></td><td>Demo only: Telegram messages about the AI review, about what the DA says (to the team member) and what the team member says (to the DA). Compares the check's app slug with <code>APP_SLUG</code></td></tr>
+<tr><td><code>.github/workflows/repo-tests.yml</code></td><td>Unprivileged: runs this repository's own tests (<code>tests/</code>) when workflows, <code>app.pin</code>, scripts or tests change. No secrets</td></tr>
+<tr><td><code>config/project.yaml</code></td><td>The deployment's settings: organization, repositories, DA team, features and the <code>people</code> map (<code>da</code> / <code>project</code>). Written by <code>configure</code>, read from <code>main</code></td></tr>
+<tr><td><code>scripts/bootstrap.ps1</code></td><td>Sets up a clone for the assistant: checks out the app at the commit <code>app.pin</code> names into <code>.app/</code>, creates <code>.venv</code>, installs the skills. Windows. Run again after the pin moves</td></tr>
+<tr><td><code>scripts/bootstrap.sh</code></td><td>The same as <code>bootstrap.ps1</code> for macOS and Linux</td></tr>
+<tr><td><code>scripts/configure.ps1</code></td><td>Launcher for the app's <code>tools.configure</code> (write or check <code>config/project.yaml</code>, <code>CODEOWNERS</code>, <code>app.pin</code>); runs bootstrap first if <code>.app/</code> is missing. Windows</td></tr>
+<tr><td><code>scripts/configure.sh</code></td><td>The same as <code>configure.ps1</code> for macOS and Linux</td></tr>
+<tr><td><code>scripts/da-logins.sh</code></td><td>Prints the logins marked <code>da</code> in <code>config/project.yaml</code>. The notify workflows call it so the DA list is stated in one place</td></tr>
+<tr><td><code>scripts/reload-demo.ps1</code></td><td>Restores <code>models/</code> to the newest <code>demo-baseline-*</code> tag. <code>--local</code> makes a private branch; <code>--pr</code> opens a PR that resets the shared demo. Windows</td></tr>
+<tr><td><code>scripts/reload-demo.sh</code></td><td>The same as <code>reload-demo.ps1</code> for macOS and Linux</td></tr>
+<tr><td><code>tests/test_workflows.py</code></td><td>Checks the workflow files: trusted triggers only into <code>main</code>, actions pinned to commits, the model key used only by the <code>ai</code> job, the pinned app run, no PR-controlled checkout ref, the notify workflows' DA lookup, and the scripts the steps run</td></tr>
+<tr><td><code>tests/test_repo_layout.py</code></td><td>Checks the repository's shape: no app code here, <code>CLAUDE.md</code> imports the pinned app's guidance and keeps the safety rules, the PR template and the bootstrap and configure scripts exist</td></tr>
+<tr><td><code>tests/test_rulesets.py</code></td><td>Checks the four ruleset files exist and parse, and carry placeholders instead of one organization's numeric ids</td></tr>
+<tr><td><code>tests/test_reload_demo.py</code></td><td>Checks <code>reload-demo</code> in a temporary repository: restores from the tag, leaves other files alone, refuses a dirty tree, handles a missing tag, and is idempotent</td></tr>
+</tbody>
+</table>
+</section>
 </section>
 <section id="s5">
 <h2>5. Component catalog (app repository)<a class="anchor" href="#s5" aria-label="Link to section 5"></a></h2>
