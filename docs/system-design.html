@@ -500,6 +500,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>CLAUDE.md</code></td><td>Instructions for anyone changing the app: what is where, how to run it, how a change reaches the models repository, and the rule that rules are defined only in <code>standards/rules.yaml</code></td></tr>
 <tr><td><code>pytest.ini</code></td><td>Test settings: tests are in <code>tests/</code>, and the repository root is on the import path</td></tr>
 <tr><td><code>requirements.txt</code></td><td>Python packages the tools and the tests need</td></tr>
+<tr><td><code>requirements-similar.txt</code></td><td>The embedding library, installed only where a similarity search runs</td></tr>
 <tr><td><code>requirements-extract.txt</code></td><td>The extra package (<code>pyodbc</code>) only for <code>python -m tools.extract</code>, which reads SQL Server (Windows, ODBC Driver 17)</td></tr>
 <tr><td><code>.gitignore</code></td><td>Files git ignores: key files, virtual environments, caches and local scratch folders</td></tr>
 <tr><td><code>.github/workflows/tool-tests.yml</code></td><td>Required check <code>tool-tests</code>: runs the whole test suite on every pull request with a read-only token and no secrets, because it runs the PR's own code</td></tr>
@@ -541,6 +542,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tools/diff_classify.py</code></td><td>What changed between two sets of models, matched by stable id; classes <code>breaking</code>, <code>additive</code>, <code>other</code></td></tr>
 <tr><td><code>tools/impact.py</code></td><td>The impact report: who is downstream of a change, following column use through ETL mappings and views</td></tr>
 <tr><td><code>tools/review.py</code></td><td>The AI review around the model call: what goes in (<code>prepare</code>) and what is published (<code>extract</code>, <code>finish</code>)</td></tr>
+<tr><td><code>tools/similar.py</code></td><td>Finds the tables of a model that look like a new one, with local embeddings held in memory</td></tr>
 <tr><td><code>tools/routing.py</code></td><td>Origin and change-class labels and which data architects to ask for review</td></tr>
 <tr><td><code>tools/decisions.py</code></td><td>The <code>/decision</code> comment and the decision log (<code>reply</code>, <code>log</code>)</td></tr>
 <tr><td><code>tools/metrics.py</code></td><td>What the decision log says about the AI review, by origin of the change</td></tr>
@@ -573,6 +575,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tests/test_yamlio.py</code><br><code>tests/test_layout.py</code><br><code>tests/test_platforms.py</code><br><code>tests/test_check_parse.py</code><br><code>tests/test_validate.py</code><br><code>tests/test_migrate_layout.py</code><br><code>tests/test_diff_platform_neutral.py</code></td><td>Tests of reading and validating models: loader, layout, platform registry, parsing, integrity checks, the layout migration, and that the diff works for any platform</td></tr>
 <tr><td><code>tests/test_standards.py</code><br><code>tests/test_extract.py</code><br><code>tests/test_extract_cli.py</code></td><td>Tests of the rules and of the extractor (with a faked catalog; no SQL Server needed)</td></tr>
 <tr><td><code>tests/test_impact.py</code><br><code>tests/test_review.py</code><br><code>tests/test_routing.py</code><br><code>tests/test_decisions.py</code><br><code>tests/test_metrics.py</code><br><code>tests/test_pin_review.py</code></td><td>Tests of what CI runs around a pull request: impact, AI review, routing, decisions, metrics and the pin review</td></tr>
+<tr><td><code>tests/test_similar.py</code><br><code>tests/test_similar_model.py</code></td><td>Tests of the similar-table search: with a stand-in embedder, and with the real model on the sample models</td></tr>
 <tr><td><code>tests/test_preview.py</code><br><code>tests/test_activity.py</code><br><code>tests/test_session_status.py</code><br><code>tests/test_skills.py</code></td><td>Tests of the assistant side: preview, activity log, session status, and that the skills are well formed</td></tr>
 <tr><td><code>tests/test_erd_data.py</code><br><code>tests/test_erd_scope.py</code><br><code>tests/test_erd_html.py</code><br><code>tests/test_erd_viewer_js.py</code><br><code>tests/test_erd_layout_js.py</code><br><code>tests/test_erd_edit.py</code><br><code>tests/test_erd_session.py</code><br><code>tests/test_erd_server.py</code><br><code>tests/test_erd_editor_cli.py</code><br><code>tests/test_erd_editor_js.py</code><br><code>tests/test_erd_since.py</code></td><td>Tests of the ERD tooling: data, scope, page, viewer and editor scripts, edit operations, session, server, command line and fork point</td></tr>
 <tr><td><code>tests/test_no_personal_identifiers.py</code><br><code>tests/test_adopting_guide.py</code><br><code>tests/test_system_design_page.py</code></td><td>Document tests: no personal identifiers in tracked files, the adopting guide names what the tools need, and the structure and content of the system design page</td></tr>
@@ -580,6 +583,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>docs/user-guide-team.md</code></td><td>User guide for project team members: draft a change and send it for review, with the assistant or without it</td></tr>
 <tr><td><code>docs/user-guide-da.md</code></td><td>User guide for data architects: review, decide, record a decision and co-design, with the assistant or without it</td></tr>
 <tr><td><code>docs/releasing.md</code></td><td>Merging a change here, tagging a release and moving the pin; lineage and extraction</td></tr>
+<tr><td><code>docs/duplicate-detection-in-memory-brief.md</code></td><td>The brief the duplicate-table search started from: the prototype, its numbers and its limits</td></tr>
 <tr><td><code>docs/adding-a-platform.md</code></td><td>How to add a target platform: the files a new <code>platforms/</code> folder needs and how to test them</td></tr>
 <tr><td><code>docs/co-design.md</code></td><td>The co-design workflow: a data architect and a team member change a pull request together in the ERD editor</td></tr>
 <tr><td><code>docs/erd-viewer.md</code></td><td>The pull request ERD viewer: design and use</td></tr>

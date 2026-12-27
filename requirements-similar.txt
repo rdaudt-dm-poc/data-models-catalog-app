@@ -1,0 +1,3 @@
+# Installed only where a similarity search runs. PyTorch comes first, from the CPU index:
+#   pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+sentence-transformers==6.3.0
