@@ -224,7 +224,7 @@ def test_markdown_is_marked_superseded():
 def test_page_describes_the_deployment_configuration_and_is_not_stale():
     text = PAGE.read_text(encoding="utf-8")
     for word in ("config/project.yaml", "tools.configure", "--check", "--render-rulesets", "APP_SLUG",
-                 "da-logins.sh", "docs/adopting.md", "v0.10.0"):
+                 "da-logins.sh", "docs/adopting.md", "v0.12.0"):
         assert word in text, word
     assert "v0.9.0" not in text.split("Status as of", 1)[1][:80]
     assert "listed as <code>da</code> in <code>config/people.yaml</code>" not in text
