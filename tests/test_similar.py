@@ -3,6 +3,7 @@ import re
 
 import numpy as np
 import pytest
+import yaml
 
 from tools import similar
 
@@ -87,3 +88,31 @@ def test_an_embedder_failure_is_a_search_error():
 
 def test_the_only_table_of_a_model_has_no_candidates_and_loads_nothing():
     assert similar.candidates({}, table("Client"), explode) == {CLIENT: []}
+
+
+# --- the command the assistant runs while drafting
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    for path, model in BASE.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(yaml.safe_dump(model), encoding="utf-8")
+    monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path))
+    monkeypatch.setattr(similar, "default_embedder", lambda: fake)
+
+
+def test_the_command_lists_the_candidates(repo, capsys):
+    assert similar.main(["--model", A, "--name", "Client", "--columns", "Name,Email"]) == 0
+    out = capsys.readouterr().out
+    assert "p.a.customer" in out and "A buyer." in out and "p.b.client" not in out
+
+
+def test_the_command_says_when_the_search_did_not_run(repo, monkeypatch, capsys):
+    monkeypatch.setattr(similar, "default_embedder", lambda: explode)
+    assert similar.main(["--model", A, "--name", "Client"]) == 1
+    assert "did not run" in capsys.readouterr().out
+
+
+def test_the_command_does_not_report_a_missing_model_as_no_candidates(repo, capsys):
+    assert similar.main(["--model", "models/p/Nope", "--name", "Client"]) == 1
+    assert "did not run" in capsys.readouterr().out

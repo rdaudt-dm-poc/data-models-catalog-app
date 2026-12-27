@@ -1,18 +1,24 @@
 """Tables of a model that look like a new one: local embeddings, in memory.
 
 Used by the AI review and, while drafting, by the modeling assistant. Nothing is
-stored: every run embeds the model again. Keep callers on `candidates`, so that a
+stored: every run embeds the model again.
+
+Usage, on the working tree:
+  python -m tools.similar --model models/<platform>/<Model> --name NAME [--description TEXT] [--columns A,B] Keep callers on `candidates`, so that a
 vector store can replace what is behind it.
 
 sentence-transformers is imported only when a search actually runs, so the checks
 that do not search need nothing but numpy.
 """
 
+import argparse
 import re
+import sys
 
 import numpy as np
 
-from tools.layout import model_dir
+from tools.layout import load_models, model_dir
+from tools.paths import models_root
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
@@ -127,3 +133,35 @@ def candidates(base: dict[str, dict], head: dict[str, dict], embed=None, limit: 
         raise
     except Exception as error:
         raise SearchError(f"the search failed: {error}") from error
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Tables of a model that look like one you are about to add.")
+    parser.add_argument("--model", required=True, help="models/<platform>/<Model>")
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--description", default="")
+    parser.add_argument("--columns", default="", help="comma separated")
+    args = parser.parse_args(argv)
+
+    folder, root = args.model.replace("\\", "/").rstrip("/"), models_root()
+    try:
+        base = load_models({path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+                            for path in sorted((root / folder).glob("*.yaml"))})
+        if not tables(base).get(folder):
+            raise SearchError(f"{folder} has no tables")
+        proposed = {"id": "new.table", "kind": "table", "description": args.description,
+                    "physical": {"name": args.name},
+                    "attributes": [{"physical": {"name": c.strip()}} for c in args.columns.split(",") if c.strip()]}
+        found = candidates(base, {**base, f"{folder}/new.yaml": proposed})["new.table"]
+    except Exception as error:  # an unreadable model file is also a search that did not run
+        print(f"The search did not run: {error}".encode("ascii", "replace").decode())
+        return 1
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    for table in found:
+        print(f"{table['rank']}. {table['id']} ({table['name']}): {table['description']}")
+        print(f"   columns: {', '.join(c['name'] for c in table['columns'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
