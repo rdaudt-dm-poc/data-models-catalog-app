@@ -25,6 +25,18 @@ models of the subject area and any object close to the request. Extending an
 existing object is often better than adding one, and neighbouring models show the
 types and keys to match.
 
+Before designing a new table, look for tables of the same model that already hold
+the concept:
+
+    python -m tools.similar --model models/<platform>/<Model> --name <Name> --description "<what one row is>" --columns <A,B,C>
+
+It lists the closest tables. They are candidates, not verdicts: read them, tell
+the person what already exists, and prefer extending a table over adding one. If
+a new table is still right although one holds the same concept, put a line in the
+pull request description that starts `Justification: <new table name>`, followed
+by the person's own reason. If the command says the search did not run, say so
+instead of saying that nothing similar exists.
+
 Ask about whatever you cannot read from the models or the request, one question
 at a time, offering your best proposal as the default:
 

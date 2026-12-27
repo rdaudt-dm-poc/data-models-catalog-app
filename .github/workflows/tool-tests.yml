@@ -21,4 +21,9 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # So that the retrieval tests run against the real model instead of skipping.
+      - run: |
+          pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-similar.txt
+
       - run: python -m pytest -q -rs

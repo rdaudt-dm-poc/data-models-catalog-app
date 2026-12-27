@@ -47,6 +47,18 @@ Changes to the skills in `authoring/` (for example `co-design`) and to `tools/er
 reach the models repository only with the pin move. After it, people run
 `scripts/bootstrap` again to get them.
 
+## Duplicate table detection (one time)
+
+This release changes `standards/` (a new blocking rule) and needs the embedding
+library where the review and the assistant run. Order matters:
+
+1. In the models repository, merge the pull request that installs
+   `requirements-similar.txt` in `review.yml` and `scripts/bootstrap`. It does
+   nothing while the pinned app has no such file, so it is safe to merge first.
+2. Then tag here and move `app.pin`.
+
+Moving the pin first would leave every change that adds a table without a review.
+
 ## Cutover release (one time: the move to the platform layout)
 
 The models repository moves from `models/<database>/<schema>/<name>.yaml` to

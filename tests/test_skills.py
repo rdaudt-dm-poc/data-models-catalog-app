@@ -146,3 +146,7 @@ def test_co_design_save_flow_edge_cases_are_pinned():
         assert needed in section, needed
     assert section.index("stop the editor") < section.index("git add models/")
     assert section.index("Offer to restart") > section.index("gh pr comment")
+
+
+def test_model_change_searches_for_similar_tables():
+    assert "python -m tools.similar" in read(SKILLS / "model-change" / "SKILL.md")

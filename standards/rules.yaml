@@ -148,3 +148,12 @@
   enforcement: ai
   source: DM-STD-01 §7.2
   examples: {good: [view updated with the rename], bad: [view still selects the old name]}
+- id: M-01
+  title: No duplicate concepts
+  statement: A new table does not repeat a concept another table of the same model already holds, unless the pull request justifies it on a line starting "Justification:" followed by the new table's name.
+  rationale: Two tables for one concept drift apart and break integration.
+  scope: change
+  severity: blocking
+  enforcement: ai
+  source: Integration principle
+  examples: {good: [a new attribute added to Customer], bad: [Client created beside Customer]}
