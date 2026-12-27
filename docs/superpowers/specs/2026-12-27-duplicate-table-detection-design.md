@@ -69,9 +69,10 @@ duplicates".
 
 - `sentence-transformers` and CPU-only PyTorch go in a separate, pinned
   `requirements-similar.txt`.
-- The models repository needs a change: `review.yml` installs them in the job
-  that runs `prepare`, before the step that holds the API key, and caches the
-  model download. `scripts/bootstrap` installs them for the assistant.
+- The models repository needs a change: `review.yml` runs `prepare` in its own
+  job, which installs them, caches the model download and has no secrets. The
+  files it writes pass to the job that holds the API key. `scripts/bootstrap`
+  installs them for the assistant. (Changed after the branch review.)
 - Then the usual `app.pin` move. The pull request says `standards/` changed.
 
 ## Tests

@@ -243,7 +243,7 @@ All workflows run on `pull_request_target` (or `issue_comment`) so that secrets 
 |---|---|---|
 | `model-schema` | PR to main | `tools.validate` on the PR head. Required check; no bypass |
 | `standards` | PR to main | `tools.standards` base→head, deterministic rules, posts a check. Required |
-| `review` | PR to main (an edit that changes neither the description nor the base is ignored) | Job `impact` writes the impact comment. Job `ai` runs the model. Job `publish` (holds the App key, never calls the model) writes the `ai-review` check, the comment and labels. Required check |
+| `review` | PR to main (an edit that changes neither the description nor the base is ignored) | Job `impact` writes the impact comment. Job `prepare` builds the prompt and runs the duplicate search, with no secrets. Job `ai` runs the model. Job `publish` (holds the App key, never calls the model) writes the `ai-review` check, the comment and labels. Required check |
 | `pr-routing` | PR to main | Applies labels and requests DA reviewers |
 | `decisions` | PR to main | Records merged or closed PRs on `decision-log`; opens an issue for an unexplained bypass merge |
 | `decision-reply` | `issue_comment` | Answers `/decision` comments; comment text is read through the API, never a shell |

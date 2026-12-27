@@ -379,7 +379,7 @@ runs at the commit <code>app.pin</code> names. Filter by a path or a word.</p>
 <tr><td><code>.github/rulesets/log-history.json</code></td><td>Ruleset on the <code>decision-log</code> branch: no deletion, no force push, so the log keeps its history</td></tr>
 <tr><td><code>.github/workflows/model-schema.yml</code></td><td>Required check <code>model-schema</code>: validates the changed model files against the platform schema and manifest schema. Runs <code>main</code>'s copy and reads the PR's files as git objects</td></tr>
 <tr><td><code>.github/workflows/standards.yml</code></td><td>Required check <code>standards</code>: runs the rules in <code>standards/rules.yaml</code> over the changed files, with approved exceptions</td></tr>
-<tr><td><code>.github/workflows/review.yml</code></td><td>The impact report and the AI review. Three jobs: <code>impact</code> (comment), <code>ai</code> (holds the model key, no write access), <code>publish</code> (holds the App key, writes the required check <code>ai-review</code>, the comment and labels)</td></tr>
+<tr><td><code>.github/workflows/review.yml</code></td><td>The impact report and the AI review. Four jobs: <code>impact</code> (comment), <code>prepare</code> (prompt and duplicate search, no secrets), <code>ai</code> (holds the model key, no write access), <code>publish</code> (holds the App key, writes the required check <code>ai-review</code>, the comment and labels)</td></tr>
 <tr><td><code>.github/workflows/pr-routing.yml</code></td><td>Labels the origin (<code>origin:da</code> or <code>origin:team</code>) and the change classes, and asks the other DAs to review</td></tr>
 <tr><td><code>.github/workflows/pin-review.yml</code></td><td>When a PR changes <code>app.pin</code>: comments what the move changes (rules, checks, who decides) for the DA who approves it</td></tr>
 <tr><td><code>.github/workflows/decisions.yml</code></td><td>On merge or close: writes one line to the decision log (the <code>decision-log</code> branch). Runs in the <code>trusted</code> environment</td></tr>
@@ -653,7 +653,7 @@ actor or the notifications.</p>
 <tr>
 <td><code>review</code></td>
 <td>PR to main (an edit that changes neither the description nor the base is ignored)</td>
-<td>Job <code>impact</code> writes the impact comment. Job <code>ai</code> runs the model. Job <code>publish</code> (holds the App key, never calls the model) writes the <code>ai-review</code> check, the comment and labels. Required check</td>
+<td>Job <code>impact</code> writes the impact comment. Job <code>prepare</code> builds the prompt and runs the duplicate search, with no secrets. Job <code>ai</code> runs the model. Job <code>publish</code> (holds the App key, never calls the model) writes the <code>ai-review</code> check, the comment and labels. Required check</td>
 </tr>
 <tr>
 <td><code>pr-routing</code></td>

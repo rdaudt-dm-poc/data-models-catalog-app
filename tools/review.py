@@ -448,9 +448,11 @@ def main() -> int:
     if args.command == "extract":
         try:
             raw = read_stream(_optional(args.stream))
-            # Written by prepare beside the stream; the publish job never sees it.
+            # Written by prepare and kept beside the stream; the publish job never sees it.
             expected = _optional(str(Path(args.stream).with_name("candidates.json")))
-            missing = _unanswered(raw, json.loads(expected)) if expected else 0
+            if not expected:
+                raise ReviewError("the list of tables to compare is missing")
+            missing = _unanswered(raw, json.loads(expected))
             if missing:
                 raise ReviewError(f"the answer leaves out {missing} of the tables it had to compare")
         except ReviewError as error:

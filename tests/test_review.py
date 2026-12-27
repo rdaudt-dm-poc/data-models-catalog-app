@@ -493,3 +493,11 @@ def test_prepare_records_which_candidates_must_be_answered(run, monkeypatch):
 def test_the_skill_asks_for_no_evidence_on_unrelated_tables():
     skill = (ROOT / "authoring" / "skills" / "model-review" / "SKILL.md").read_text(encoding="utf-8")
     assert "empty for `unrelated`" in skill
+
+
+# The list travels from another job: losing it must not switch the check off.
+def test_an_answer_without_the_candidate_list_is_not_extracted(tmp_path, monkeypatch):
+    (tmp_path / "stream.jsonl").write_text(stream(), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["review", "extract", str(tmp_path / "stream.jsonl"),
+                                      "--out", str(tmp_path / "raw.json")])
+    assert review.main() == 1 and not (tmp_path / "raw.json").exists()
