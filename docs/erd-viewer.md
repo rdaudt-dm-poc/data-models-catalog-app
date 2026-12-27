@@ -5,12 +5,11 @@ It has two uses: a preview of a pull request in the models repository (the chang
 drawn on the diagram), and browsing the models as they are. Both come from
 `python -m tools.erd_html`.
 
-What is described here comes in two kinds. The command line, the scope limits and
-the page itself are code that exists in this repository and was run for this
-document. The `erd-preview` workflow, the PR comment as posted, Pages publishing,
-cleanup on close and the fork rule are the design: the workflow file is now in the
-models repository, but it has not been checked on a real pull request, so none of
-that is verified.
+The command line, the scope limits and the page itself are code in this repository
+and were run for this document. The `erd-preview` workflow that publishes the page
+for a pull request is in the models repository. It was checked end to end on pull
+request #99 of the demo (open, preview, close, cleanup). The fork rule was not
+checked.
 
 To change tables and relationships on the diagram instead of only looking, see
 `docs/erd-editor.md`.
@@ -174,8 +173,8 @@ not fail the workflow. Whether a page was written is in the comment text (below)
 
 The preview has its own comment, marked `<!-- erd-preview -->`. The impact comment and
 `tools/impact.py` are not touched. PR mode prints the comment text, and writes it to
-`--comment-out`; that text is what the tool produces and was run. Posting it as a
-pull request comment is the planned workflow. It is one of:
+`--comment-out`; the `erd-preview` workflow posts it as a pull request comment. It
+is one of:
 
 - `ERD preview: <url>` when the page was built (with `--url`).
 - `ERD preview built.` when the page was built and no `--url` was given.
@@ -207,8 +206,7 @@ Up to 10 reasons are listed, each cut to 300 characters, and the text is made pl
 The page is published by the `erd-preview.yml` workflow in the models repository
 (`<org>/<models-repo>`). It is not in this repository, needs a pull
 request there approved by a data architect, and runs this code only at the commit
-`app.pin` names. The workflow file is merged there; this section is the design and
-was not checked on a real pull request.
+`app.pin` names.
 
 - A build job with read-only permission runs this tool and uploads the page. A separate
   publish job, the only one with `contents: write`, runs no PR-supplied code and commits
@@ -220,8 +218,7 @@ was not checked on a real pull request.
 
 ### One-time setup
 
-GitHub Pages is not enabled on the models repository (checked 2026-12-12). A
-repository admin enables it once: Settings, Pages, Source "Deploy from a branch",
+A repository admin enables GitHub Pages once (already done for the demo): Settings, Pages, Source "Deploy from a branch",
 branch `gh-pages`, folder `/ (root)`. The repository is public, so the site exposes nothing new; if it becomes private, previews
 need another home.
 
@@ -244,9 +241,9 @@ does not call it: it starts from the embedded `erd-data` as before.
 
 The pull request is untrusted data, never code.
 
-- The page is built by the pinned app's code (in the planned workflow). The tool reads
-  the pull request's files as git objects and parses them as data; no PR file is executed. That the workflow
-  never checks the PR out into a path it runs from is part of the planned design.
+- The page is built by the pinned app's code. The tool reads
+  the pull request's files as git objects and parses them as data; no PR file is executed. The workflow must
+  never check the PR out into a path it runs from.
 - Every name, description and type from the PR is escaped for HTML, and the embedded
   JSON escapes `<`, `>`, `&` and the line separators U+2028 and U+2029, so a name such as
   `</script>` stays text. The renderer builds the page with text nodes.

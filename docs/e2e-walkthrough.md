@@ -147,9 +147,10 @@ every later command in this guide calls `.venv\Scripts\python` by name, so you n
 activate it. If your prompt starts with `(something)`, another environment is active:
 run `deactivate` before the script.
 
-Expected last line: `Ready: the app at fc8586bef639, skills installed in .claude/skills.`
-That is app v0.5.0, the commit `app.pin` names. The script needs `python` on your PATH,
-and takes a minute or so the first time (it clones the app and installs packages).
+Expected last line: `Ready: the app at <sha>, skills installed in .claude/skills.`
+where `<sha>` is the first 12 characters of the `sha:` line in `app.pin`. The script needs
+`python` on your PATH. The first run takes several minutes: it clones the app and installs
+packages, including the CPU build of PyTorch for the duplicate table search.
 
 ### Step 7. Check that each clone pushes as its own account
 
@@ -174,7 +175,7 @@ Run in: **DA window**
     .venv\Scripts\python -m pytest -q tests
     .venv\Scripts\python -m tools.validate HEAD
 
-Expected: `57 passed, 1 failed`. The one failure is
+Expected: every test passes except one. The one failure is
 `test_the_app_is_not_in_this_repository[.claude/skills]`, and it is a known false alarm.
 The test looks at the folder on disk, and bootstrap (step 6) put the skills there. Git
 tracks none of them (`.claude/skills/` is in `.gitignore`). Ignore it and run the
@@ -350,7 +351,6 @@ finding, if the reply asks), and merge through the bypass. Delete only the `mode
 ## 7. Not yet seen running
 
 - The draft-to-ready routing after the migration.
-- The AI review comment on a real pull request (only its prompt was built locally).
 - The assistant following the `model-change` and `impact-preview` skills interactively.
   Treat its wording as a result, not a script.
 
