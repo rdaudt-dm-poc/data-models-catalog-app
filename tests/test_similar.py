@@ -83,3 +83,7 @@ def test_no_new_table_never_loads_the_embedder():
 def test_an_embedder_failure_is_a_search_error():
     with pytest.raises(similar.SearchError):
         similar.candidates(BASE, {**BASE, **table("Client")}, explode)
+
+
+def test_the_only_table_of_a_model_has_no_candidates_and_loads_nothing():
+    assert similar.candidates({}, table("Client"), explode) == {CLIENT: []}

@@ -12,6 +12,7 @@ rule catalog in the checkout (main in CI).
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import re
@@ -20,10 +21,11 @@ from pathlib import Path
 
 import yaml
 
+from tools import similar
 from tools.check_parse import load_change
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess, render
-from tools.layout import load_models, platform_of
+from tools.layout import load_models, model_dir, platform_of
 from tools.lineage import FileLineage
 from tools.platforms import load_platforms
 from tools.standards import STANDARDS, _line, applicable, change_findings, new_findings
@@ -34,10 +36,13 @@ MARKER = "<!-- ai-review"
 LIMIT = 200_000  # characters of changed model text sent to the model
 
 _STRING = {"type": "string"}
+DUPLICATE_RULE = "M-01"
+RELATIONSHIPS = ["same concept", "subtype or role", "same concept in another layer", "related", "unrelated"]
+RECOMMENDATIONS = ["reuse", "extend", "create new"]
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["findings", "observations"],
+    "required": ["findings", "observations", "similar"],
     "properties": {
         "findings": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
@@ -47,6 +52,13 @@ SCHEMA = {
         "observations": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
             "required": ["message"], "properties": {"message": _STRING}}},
+        "similar": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["table", "candidate", "relationship", "recommendation", "evidence"],
+            "properties": {"table": _STRING, "candidate": _STRING,
+                           "relationship": {"type": "string", "enum": RELATIONSHIPS},
+                           "recommendation": {"type": "string", "enum": RECOMMENDATIONS},
+                           "evidence": _STRING}}},
     },
 }
 
@@ -60,7 +72,8 @@ def _numbered(text: str) -> str:
 
 
 def build_prompt(rules: str, exceptions: str, changed: dict[str, tuple[str, str]], changes: str,
-                 impact: str, validator: str, body: str, platform_guidance: str = "") -> str:
+                 impact: str, validator: str, body: str, platform_guidance: str = "",
+                 similar_tables: str = "") -> str:
     """changed maps path to (text before, text after)."""
     sections = [("RULE CATALOG", rules), ("STANDING EXCEPTIONS", exceptions or "(none)"),
                 ("PLATFORM GUIDANCE", platform_guidance or "(none)")]
@@ -74,6 +87,8 @@ def build_prompt(rules: str, exceptions: str, changed: dict[str, tuple[str, str]
         name = json.dumps(path)
         sections.append((f"FILE {name} BEFORE", _numbered(before)))
         sections.append((f"FILE {name} AFTER", _numbered(after)))
+    if similar_tables:
+        sections.append(("SIMILAR TABLES", _numbered(similar_tables)))
     return "\n\n".join(f"=== {title} ===\n{text}" for title, text in sections) + "\n"
 
 
@@ -143,6 +158,94 @@ def normalize(raw, rules: list[dict], paths: set[str], rules_sha: str, validator
             "findings": findings, "observations": observations}
 
 
+def similar_tables(found: dict[str, list[dict]], column_descriptions: bool = True) -> str:
+    """Which tables to compare with each new one, then each of those tables once."""
+    found = {table: group for table, group in found.items() if group}
+    lines = [f"Candidates for new table {table}: {', '.join(c['id'] for c in group)}"
+             for table, group in found.items()]
+    for c in {c["id"]: c for group in found.values() for c in group}.values():
+        lines += ["", f"Table {c['id']} ({c['name']})", f"Description: {c['description']}"]
+        for column in c["columns"]:
+            note = f": {column['description']}" if column_descriptions and column["description"] else ""
+            lines.append(f"  {column['name']} {column['type']}{note}")
+    return "\n".join(lines)
+
+
+def judgements(raw, base_models: dict, head_models: dict) -> list[dict]:
+    """The model's comparisons that are about a new table and another table of its model.
+
+    A new table that has others to be compared with and was not judged is no
+    verdict: silence must not read as "no duplicates".
+    """
+    new = {t["id"]: t for t in similar.new_tables(base_models, head_models)}
+    pool: dict[str, set[str]] = {}
+    for folder, group in similar.tables(base_models).items():
+        pool[folder] = {t["id"] for t in group}
+    for table in new.values():
+        pool.setdefault(model_dir(table["path"]), set()).add(table["id"])
+
+    items = raw.get("similar") if isinstance(raw, dict) else None
+    rows = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        table = new.get(str(item.get("table", "")))
+        candidate = str(item.get("candidate", ""))
+        if (table is None or candidate == table["id"] or candidate not in pool[model_dir(table["path"])]
+                or item.get("relationship") not in RELATIONSHIPS):
+            continue
+        rows.append({"table": table["id"], "candidate": candidate, "relationship": item["relationship"],
+                     "recommendation": str(item.get("recommendation", "")),
+                     "evidence": str(item.get("evidence", "")),
+                     "name": table["name"], "path": table["path"]})
+    judged = {row["table"] for row in rows}
+    missing = [i for i, t in new.items() if i not in judged and len(pool[model_dir(t["path"])]) > 1]
+    if missing:
+        raise ReviewError(f"the new tables {', '.join(sorted(missing))} were not compared with the others")
+    return rows
+
+
+def _justified_for(body: str, name: str) -> bool:
+    """A Justification: line that names this table. One written for something else does not count."""
+    text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
+    named = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", re.I)
+    return any(named.search(line) for line in re.findall(r"(?im)^[ \t]*justification:(.*)$", text))
+
+
+def duplicate_findings(rows: list[dict], head_texts: dict[str, str], body: str, rule: dict) -> list[dict]:
+    """One finding per new table that repeats a concept without saying why."""
+    same: dict[str, list[dict]] = {}
+    for row in rows:
+        if row["relationship"] == "same concept" and not _justified_for(body, row["name"]):
+            same.setdefault(row["table"], []).append(row)
+    return [{
+        "rule": rule["id"], "severity": rule["severity"], "file": group[0]["path"],
+        "line": _line(head_texts.get(group[0]["path"], ""), table),
+        "message": f"{group[0]['name']} holds the same concept as {', '.join(r['candidate'] for r in group)}. "
+                   f"{group[0]['evidence']}",
+        "suggestion": f"Reuse or extend the existing table, or add a line to the description starting "
+                      f"Justification: that names {group[0]['name']}.",
+    } for table, group in same.items()]
+
+
+def similar_section(new: list[dict], rows: list[dict], body: str) -> str:
+    """What the comment says about each new table."""
+    if not new:
+        return ""
+    lines = ["## Similar tables"]
+    for table in new:
+        lines.append(f"\n**{_safe(table['id'])}**")
+        if not table["description"].strip():
+            lines.append("\nThis table has no description. Add one so that it can be compared properly.")
+        if _justified_for(body, table["name"]):
+            lines.append("\nThe description justifies this table.")
+        shown = [r for r in rows if r["table"] == table["id"] and r["relationship"] != "unrelated"]
+        lines.append("")
+        lines += [f"- {_safe(r['candidate'])}: {r['relationship']}, suggests {_safe(r['recommendation'])}. "
+                  f"{_safe(r['evidence'])}" for r in shown] or ["No other table of this model was judged similar."]
+    return "\n".join(lines)
+
+
 def _safe(text: str) -> str:
     """Model text can echo the pull request: no markup, mentions or links."""
     text = " ".join(text.split()).replace("<", "").replace(">", "")
@@ -181,12 +284,13 @@ def _data(result: dict | None, head_sha: str, runs: int) -> str:
 
 
 def comment(result: dict | None, failures: int, head_sha: str, reason: str = "",
-            heading: str = "No verdict.", runs: int = 0) -> str:
+            heading: str = "No verdict.", runs: int = 0, similar_text: str = "") -> str:
     foot = f"Reviewed commit {head_sha[:8]}."
     if result:
         foot += f" Rules {result['rules_sha']}."
     return (f"{MARKER} failures={failures} -->\n{_data(result, head_sha, runs)}\n## AI review\n\n"
-            f"{_summary(result, reason, heading)[:50000]}\n\n{foot}\n")
+            f"{_summary(result, reason, heading)[:40000]}\n\n"
+            + (f"{similar_text[:20000]}\n\n" if similar_text else "") + f"{foot}\n")
 
 
 def failed_count(previous: str) -> int:
@@ -281,6 +385,13 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
     touched = sorted({p for p in map(platform_of, changed) if p})
     platforms = load_platforms()
     guidance = "\n\n".join(f"--- {t}\n{platforms[t].guidance}" for t in touched if t in platforms)
+    nearby = similar.candidates(base, head)
+    size = sum(len(before) + len(after) for before, after in changed.values())
+    compared = similar_tables(nearby)
+    if size + len(compared) > LIMIT:
+        compared = similar_tables(nearby, column_descriptions=False)
+    if compared and size + len(compared) > LIMIT:
+        raise similar.SearchError("the tables to compare with do not fit within the size limit")
     rules = yaml.safe_load(_read("rules.yaml"))
     chosen = {r["id"]: r for t in touched for r in applicable(rules, t)}
     catalog = [r for r in rules if r["id"] in chosen] if touched else rules
@@ -290,7 +401,7 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
         or "(no structural change)",
         render(assess(changes, base, lineage), lineage, ""),
         "\n".join(f"{f.rule} {f.element}: {f.message}" for f in found) or "(none)",
-        body, guidance)
+        body, guidance, compared)
 
 
 def _write(path: Path, text: str) -> None:
@@ -332,27 +443,54 @@ def main() -> int:
     status = precheck(base_texts, head_texts)
 
     if args.command == "prepare":
-        _write(out / "status.txt", status)
         if status == "review":
-            _write(out / "system.txt", system_prompt(SKILL.read_text(encoding="utf-8")))
-            _write(out / "prompt.txt", prompt_for(base_texts, head_texts, _optional(args.body)))
-            _write(out / "schema.json", json.dumps(SCHEMA))
+            try:
+                # The workflow reads the status from stdout: nothing else may land there.
+                with contextlib.redirect_stdout(sys.stderr):
+                    prompt = prompt_for(base_texts, head_texts, _optional(args.body))
+            except similar.SearchError as error:
+                print(ascii(str(error)), file=sys.stderr)
+                status = "unsearched"
+            else:
+                _write(out / "system.txt", system_prompt(SKILL.read_text(encoding="utf-8")))
+                _write(out / "prompt.txt", prompt)
+                _write(out / "schema.json", json.dumps(SCHEMA))
+        _write(out / "status.txt", status)
         print(status)
         return 0
 
     previous = failed_count(_optional(args.previous))
     runs = run_count(_optional(args.previous))
     result, reason = None, _SKIPPED.get(status, "")
-    if status == "review":
+    body, compared = _optional(args.body), ""
+    new = []
+    if status in ("review", "too_large"):
+        base_models, head_models = _models(base_texts), _models(head_texts)
+        new = similar.new_tables(base_models, head_models)
+    if status == "too_large" and new:
+        reason += " New tables were not checked for duplicates."
+    if status == "review" and new and not _optional(args.raw):
+        reason = ("The review did not run: the duplicate search or the model call failed, or the change "
+                  "was too large for them, so new tables were not checked for duplicates. See the Actions log.")
+    elif status == "review":
         try:
             text = _optional(args.raw)
             if not text:
                 raise ReviewError("the model call returned nothing. See the Actions log")
+            raw = json.loads(text)
+            rules = yaml.safe_load(_read("rules.yaml"))
+            rows = judgements(raw, base_models, head_models)
+            rule = next(r for r in rules if r["id"] == DUPLICATE_RULE)
+            # Code decides what is a duplicate, from the comparisons.
+            if isinstance(raw, dict) and isinstance(raw.get("findings"), list):
+                raw["findings"] = [f for f in raw["findings"]
+                                   if not (isinstance(f, dict) and f.get("rule") == DUPLICATE_RULE)]
             validator = [{"rule": f.rule, "severity": f.severity, "message": f.message,
                           "file": f.path, "line": _line(head_texts.get(f.path, ""), f.element)}
-                         for f in validator_findings(base_texts, head_texts, _optional(args.body))]
-            result = normalize(json.loads(text), yaml.safe_load(_read("rules.yaml")),
-                               set(base_texts) | set(head_texts), _rules_sha(), validator)
+                         for f in validator_findings(base_texts, head_texts, body)]
+            validator += duplicate_findings(rows, head_texts, body, rule)
+            result = normalize(raw, rules, set(base_texts) | set(head_texts), _rules_sha(), validator)
+            compared = similar_section(new, rows, body)
         except (ReviewError, ValueError) as error:
             reason = f"The review did not complete: {_safe(str(error))}."
 
@@ -367,7 +505,7 @@ def main() -> int:
     _write(out / "check.json", json.dumps(payload))
     heading = "Nothing to review." if status == "unchanged" else "No verdict."
     _write(out / "comment.md", comment(result, route["failures"], args.head, reason, heading,
-                                      runs + bool(result)))
+                                      runs + bool(result), compared))
     _write(out / "routing.json", json.dumps(route))
     if result:
         _write(out / "result.json", json.dumps(result, indent=2))

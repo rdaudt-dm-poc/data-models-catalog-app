@@ -113,11 +113,15 @@ def candidates(base: dict[str, dict], head: dict[str, dict], embed=None, limit: 
     if not new:
         return {}
     try:
-        embed = embed or default_embedder()
         existing, out = tables(base), {}
         for folder in sorted({model_dir(t["path"]) for t in new}):
             here = [t for t in new if model_dir(t["path"]) == folder]
-            out.update(_search(here, existing.get(folder, []) + here, embed, limit))
+            pool = existing.get(folder, []) + here
+            if len(pool) < 2:  # nothing to compare with, so nothing to load
+                out.update({t["id"]: [] for t in here})
+                continue
+            embed = embed or default_embedder()
+            out.update(_search(here, pool, embed, limit))
         return out
     except SearchError:
         raise

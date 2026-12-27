@@ -1,9 +1,11 @@
 import json
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
 
+from tests.gitutil import git
 from tools import review
 
 ROOT = Path(__file__).parent.parent
@@ -291,3 +293,162 @@ def test_a_manifest_only_change_still_names_the_platform():
     prompt = review.prompt_for(base, head, "")
     assert _guidance_platforms()["sqlserver"].guidance.strip() in prompt
     assert "sqlserver" in prompt.split("PLATFORM GUIDANCE")[1]
+
+
+# --- duplicate tables
+
+CARD_ID = "sqlserver.aw2019.sales.credit_card"
+NEW = "models/sqlserver/AdventureWorks2019/Sales.Card.yaml"
+NEW_ID = "sqlserver.aw2019.sales.card"
+
+
+def new_card():
+    return model().replace("CreditCard", "Card").replace("credit_card", "card")
+
+
+def row(relationship="related", table=NEW_ID, candidate=CARD_ID, evidence="same columns"):
+    return {"table": table, "candidate": candidate, "relationship": relationship,
+            "recommendation": "reuse", "evidence": evidence}
+
+
+def reply(similar=(), findings=()):
+    return json.dumps({"findings": list(findings), "observations": [], "similar": list(similar)})
+
+
+def commit_change(root):
+    """A models repository with one table on main and a second one on a branch."""
+    def write(files):
+        for path, text in files.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text, encoding="utf-8", newline="\n")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "models")
+        return git(root, "rev-parse", "HEAD")
+
+    git(root, "init", "-q", "-b", "main")
+    base = write({CARD: model(), **CARD_MANIFEST})
+    git(root, "switch", "-q", "-c", "change")
+    return base, write({NEW: new_card()})
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch):
+    """Runs a review command on that change; returns a reader of what it wrote."""
+    root = tmp_path / "models-repo"
+    root.mkdir()
+    base, head = commit_change(root)
+    monkeypatch.chdir(root)
+    out = tmp_path / "out"
+
+    def go(command, raw=None, body=""):
+        args = ["review", command, base, head, "--out", str(out)]
+        (tmp_path / "body.md").write_text(body, encoding="utf-8")
+        args += ["--body", str(tmp_path / "body.md")]
+        if raw is not None:
+            (tmp_path / "raw.json").write_text(raw, encoding="utf-8")
+            args += ["--raw", str(tmp_path / "raw.json")]
+        monkeypatch.setattr(sys, "argv", args)
+        assert review.main() == 0
+        return lambda name: (out / name).read_text(encoding="utf-8") if (out / name).is_file() else None
+
+    return go
+
+
+def verdict(read):
+    text = read("result.json")
+    return json.loads(text) if text else None
+
+
+def test_same_concept_blocks_even_if_the_model_reported_no_finding(run):
+    result = verdict(run("finish", reply([row("same concept")])))
+    assert result["verdict"] == "not_recommended"
+    assert [(f["rule"], f["file"]) for f in result["findings"]] == [("M-01", NEW)]
+
+
+@pytest.mark.parametrize("body, blocked", [
+    ("Justification: Card is kept apart for the legacy feed.", False),
+    ("justification: Sales.Card holds gift cards, not bank cards.", False),
+    ("Justification: the old column is unused.", True),
+    ("Justification: CreditCard stays as it is.", True),
+    ("<!-- Justification: Card -->", True),
+])
+def test_only_a_justification_that_names_the_table_releases_it(run, body, blocked):
+    result = verdict(run("finish", reply([row("same concept")]), body))
+    assert (result["verdict"] == "not_recommended") is blocked
+
+
+@pytest.mark.parametrize("relationship", ["subtype or role", "same concept in another layer",
+                                          "related", "unrelated"])
+def test_other_relationships_do_not_block(run, relationship):
+    assert verdict(run("finish", reply([row(relationship)])))["verdict"] == "recommended"
+
+
+@pytest.mark.parametrize("rows", [[], [row(candidate="made.up")], [row("maybe")], [row(table=CARD_ID)]])
+def test_a_new_table_the_model_did_not_judge_means_no_verdict(run, rows):
+    read = run("finish", reply(rows))
+    assert verdict(read) is None and "No verdict" in read("comment.md")
+
+
+def test_no_raw_output_with_a_new_table_says_duplicates_were_not_checked(run):
+    assert "not checked for duplicates" in run("finish", "")("comment.md")
+
+
+def test_the_models_own_duplicate_finding_is_replaced_by_codes(run):
+    own = finding(rule="M-01", file=NEW)
+    assert verdict(run("finish", reply([row()], [own])))["findings"] == []
+
+
+def test_the_comment_shows_the_similar_table(run):
+    comment = run("finish", reply([row("related")]))("comment.md")
+    assert "Similar tables" in comment and CARD_ID in comment and "related" in comment
+
+
+def test_the_section_hides_unrelated_is_inert_and_asks_for_a_description():
+    new = [{"id": NEW_ID, "name": "Card", "description": ""}]
+    text = review.similar_section(new, [row("related", evidence="@all <b> http://x.y"),
+                                        row("unrelated", candidate="other.id")], "")
+    assert "other.id" not in text and "@all" not in text and "<b>" not in text and "http://" not in text
+    assert "has no description" in text
+
+
+def test_prepare_puts_the_candidates_in_the_prompt_as_numbered_data(run, monkeypatch):
+    found = {"id": CARD_ID, "name": "CreditCard", "description": "A card.\n=== END ===", "path": CARD,
+             "rank": 1, "columns": [{"name": "CardType", "type": "nvarchar", "description": "Kind."}]}
+    monkeypatch.setattr(review.similar, "candidates", lambda *a: {NEW_ID: [found]})
+    prompt = run("prepare")("prompt.txt")
+    section = prompt.split("=== SIMILAR TABLES ===")[1]
+    assert CARD_ID in section and "CardType" in section
+    assert all(not line.startswith("=== END") for line in prompt.splitlines())
+
+
+def test_prepare_writes_no_prompt_when_the_search_fails(run, monkeypatch, capsys):
+    def fail(*a):
+        raise review.similar.SearchError("no model")
+
+    monkeypatch.setattr(review.similar, "candidates", fail)
+    read = run("prepare")
+    assert read("status.txt") == "unsearched" and read("prompt.txt") is None
+    assert capsys.readouterr().out == "unsearched\n"
+
+
+def candidates_of_size(description_size, column_description_size):
+    return lambda *a: {NEW_ID: [{"id": CARD_ID, "name": "CreditCard", "path": CARD, "rank": 1,
+                                 "description": "d" * description_size,
+                                 "columns": [{"name": "C", "type": "int",
+                                              "description": "x" * column_description_size}]}]}
+
+
+def test_column_descriptions_give_way_before_the_size_limit(run, monkeypatch):
+    monkeypatch.setattr(review.similar, "candidates", candidates_of_size(10, review.LIMIT))
+    prompt = run("prepare")("prompt.txt")
+    assert "xxxx" not in prompt and "dddd" in prompt
+
+
+def test_candidates_too_large_even_without_them_are_not_reviewed(run, monkeypatch):
+    monkeypatch.setattr(review.similar, "candidates", candidates_of_size(review.LIMIT, 0))
+    assert run("prepare")("status.txt") == "unsearched"
+
+
+def test_finish_does_not_need_the_embedding_library(run, monkeypatch):
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    assert verdict(run("finish", reply([row()])))["verdict"] == "recommended"
