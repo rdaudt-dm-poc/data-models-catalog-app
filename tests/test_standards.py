@@ -314,3 +314,9 @@ def test_rules_md_lists_platforms():
 
     assert "| Platforms |" in text
     assert "| sqlserver |" in text and "| all |" in text
+
+
+def test_duplicate_tables_are_a_blocking_rule_judged_by_the_ai():
+    catalog = yaml.safe_load((Path(__file__).parent.parent / "standards" / "rules.yaml").read_text(encoding="utf-8"))
+    rule = next(r for r in catalog if r["id"] == "M-01")
+    assert (rule["severity"], rule["enforcement"], rule["scope"]) == ("blocking", "ai", "change")
