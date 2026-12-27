@@ -452,3 +452,44 @@ def test_candidates_too_large_even_without_them_are_not_reviewed(run, monkeypatc
 def test_finish_does_not_need_the_embedding_library(run, monkeypatch):
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     assert verdict(run("finish", reply([row()])))["verdict"] == "recommended"
+
+
+@pytest.mark.parametrize("line", [
+    "Justification: dropped CreditCard.Card because nobody reads it.",
+    "Justification: CreditCard.Card is dropped, unused.",
+    "Justification: dropped the Card column.",
+    "Justification: Card.Number moves elsewhere.",
+    "Justification: card payments are no longer stored.",
+])
+def test_a_justification_about_something_else_that_mentions_the_name_does_not_release(run, line):
+    assert verdict(run("finish", reply([row("same concept")]), line))["verdict"] == "not_recommended"
+
+
+def extract(tmp_path, monkeypatch, rows, expected):
+    (tmp_path / "stream.jsonl").write_text(
+        stream(output={"findings": [], "observations": [], "similar": rows}), encoding="utf-8")
+    (tmp_path / "candidates.json").write_text(json.dumps(expected), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["review", "extract", str(tmp_path / "stream.jsonl"),
+                                      "--out", str(tmp_path / "raw.json")])
+    return review.main()
+
+
+def test_an_answer_that_skips_a_candidate_is_not_an_answer(tmp_path, monkeypatch):
+    assert extract(tmp_path, monkeypatch, [row(candidate="a")], {NEW_ID: ["a", "b"]}) == 1
+    assert not (tmp_path / "raw.json").exists()
+
+
+def test_an_answer_for_every_candidate_is_extracted(tmp_path, monkeypatch):
+    rows = [row(candidate="a"), row("unrelated", candidate="b")]
+    assert extract(tmp_path, monkeypatch, rows, {NEW_ID: ["a", "b"]}) == 0
+    assert (tmp_path / "raw.json").exists()
+
+
+def test_prepare_records_which_candidates_must_be_answered(run, monkeypatch):
+    monkeypatch.setattr(review.similar, "candidates", candidates_of_size(10, 0))
+    assert json.loads(run("prepare")("candidates.json")) == {NEW_ID: [CARD_ID]}
+
+
+def test_the_skill_asks_for_no_evidence_on_unrelated_tables():
+    skill = (ROOT / "authoring" / "skills" / "model-review" / "SKILL.md").read_text(encoding="utf-8")
+    assert "empty for `unrelated`" in skill

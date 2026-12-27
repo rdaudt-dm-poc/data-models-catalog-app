@@ -33,8 +33,8 @@ the concept:
 It lists the closest tables. They are candidates, not verdicts: read them, tell
 the person what already exists, and prefer extending a table over adding one. If
 a new table is still right although one holds the same concept, put a line in the
-pull request description starting `Justification:` that names the new table and
-gives the person's own reason. If the command says the search did not run, say so
+pull request description that starts `Justification: <new table name>`, followed
+by the person's own reason. If the command says the search did not run, say so
 instead of saying that nothing similar exists.
 
 Ask about whatever you cannot read from the models or the request, one question

@@ -61,7 +61,8 @@ Return JSON with three lists and nothing else:
   table), `relationship` (`same concept`, `subtype or role`,
   `same concept in another layer`, `related` or `unrelated`), `recommendation`
   (`reuse`, `extend` or `create new`) and `evidence` (the definitions and
-  matching columns behind the answer). Empty when no similar tables are given.
+  matching columns behind the answer; empty for `unrelated`, to keep the answer
+  short). The list is empty when no similar tables are given.
 
 Report a finding only when you can point to what breaks the rule. When you are
 unsure, make it an observation and say what would settle it. Empty lists are a

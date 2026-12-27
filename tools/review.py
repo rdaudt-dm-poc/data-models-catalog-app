@@ -205,18 +205,31 @@ def judgements(raw, base_models: dict, head_models: dict) -> list[dict]:
     return rows
 
 
-def _justified_for(body: str, name: str) -> bool:
-    """A Justification: line that names this table. One written for something else does not count."""
+def _justified_for(body: str, name: str, path: str = "") -> bool:
+    """A Justification: line that is about this table: it starts with its name.
+
+    A reason for dropping a column often mentions the table the column moves to,
+    so a name anywhere in a line does not count.
+    """
     text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
-    named = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", re.I)
-    return any(named.search(line) for line in re.findall(r"(?im)^[ \t]*justification:(.*)$", text))
+    stem = path.rsplit("/", 1)[-1].removesuffix(".yaml")  # Sales.Customer
+    subject = "|".join(re.escape(n) for n in (stem, name) if n)
+    pattern = rf"^[ \t]*(?i:justification):[ \t]*`?(?:{subject})(?![A-Za-z0-9_]|\.[A-Za-z0-9_])"
+    return re.search(pattern, text, flags=re.M) is not None
+
+
+def _unanswered(raw: dict, expected: dict[str, list[str]]) -> int:
+    """How many comparisons that were asked for are missing from the answer."""
+    items = raw.get("similar") if isinstance(raw.get("similar"), list) else []
+    answered = {(str(i.get("table")), str(i.get("candidate"))) for i in items if isinstance(i, dict)}
+    return sum((table, c) not in answered for table, group in expected.items() for c in group)
 
 
 def duplicate_findings(rows: list[dict], head_texts: dict[str, str], body: str, rule: dict) -> list[dict]:
     """One finding per new table that repeats a concept without saying why."""
     same: dict[str, list[dict]] = {}
     for row in rows:
-        if row["relationship"] == "same concept" and not _justified_for(body, row["name"]):
+        if row["relationship"] == "same concept" and not _justified_for(body, row["name"], row["path"]):
             same.setdefault(row["table"], []).append(row)
     return [{
         "rule": rule["id"], "severity": rule["severity"], "file": group[0]["path"],
@@ -224,7 +237,7 @@ def duplicate_findings(rows: list[dict], head_texts: dict[str, str], body: str, 
         "message": f"{group[0]['name']} holds the same concept as {', '.join(r['candidate'] for r in group)}. "
                    f"{group[0]['evidence']}",
         "suggestion": f"Reuse or extend the existing table, or add a line to the description starting "
-                      f"Justification: that names {group[0]['name']}.",
+                      f"Justification: {group[0]['name']}, followed by the reason.",
     } for table, group in same.items()]
 
 
@@ -237,7 +250,7 @@ def similar_section(new: list[dict], rows: list[dict], body: str) -> str:
         lines.append(f"\n**{_safe(table['id'])}**")
         if not table["description"].strip():
             lines.append("\nThis table has no description. Add one so that it can be compared properly.")
-        if _justified_for(body, table["name"]):
+        if _justified_for(body, table["name"], table.get("path", "")):
             lines.append("\nThe description justifies this table.")
         shown = [r for r in rows if r["table"] == table["id"] and r["relationship"] != "unrelated"]
         lines.append("")
@@ -374,7 +387,9 @@ def validator_findings(base_texts: dict[str, str], head_texts: dict[str, str], b
                                    FileLineage.from_file(LINEAGE), body)
 
 
-def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str) -> str:
+def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str,
+               asked: dict | None = None) -> str:
+    """asked, when given, is filled with the candidate ids the answer must cover."""
     base, head = _models(base_texts), _models(head_texts)
     lineage = FileLineage.from_file(LINEAGE)
     changes = classify(base, head)
@@ -386,6 +401,8 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
     platforms = load_platforms()
     guidance = "\n\n".join(f"--- {t}\n{platforms[t].guidance}" for t in touched if t in platforms)
     nearby = similar.candidates(base, head)
+    if asked is not None:
+        asked.update({table: [c["id"] for c in group] for table, group in nearby.items()})
     size = sum(len(before) + len(after) for before, after in changed.values())
     compared = similar_tables(nearby)
     if size + len(compared) > LIMIT:
@@ -431,6 +448,11 @@ def main() -> int:
     if args.command == "extract":
         try:
             raw = read_stream(_optional(args.stream))
+            # Written by prepare beside the stream; the publish job never sees it.
+            expected = _optional(str(Path(args.stream).with_name("candidates.json")))
+            missing = _unanswered(raw, json.loads(expected)) if expected else 0
+            if missing:
+                raise ReviewError(f"the answer leaves out {missing} of the tables it had to compare")
         except ReviewError as error:
             print(ascii(str(error)))
             return 1
@@ -444,10 +466,11 @@ def main() -> int:
 
     if args.command == "prepare":
         if status == "review":
+            asked = {}
             try:
                 # The workflow reads the status from stdout: nothing else may land there.
                 with contextlib.redirect_stdout(sys.stderr):
-                    prompt = prompt_for(base_texts, head_texts, _optional(args.body))
+                    prompt = prompt_for(base_texts, head_texts, _optional(args.body), asked)
             except similar.SearchError as error:
                 print(ascii(str(error)), file=sys.stderr)
                 status = "unsearched"
@@ -455,6 +478,7 @@ def main() -> int:
                 _write(out / "system.txt", system_prompt(SKILL.read_text(encoding="utf-8")))
                 _write(out / "prompt.txt", prompt)
                 _write(out / "schema.json", json.dumps(SCHEMA))
+                _write(out / "candidates.json", json.dumps(asked))
         _write(out / "status.txt", status)
         print(status)
         return 0

@@ -1,5 +1,6 @@
 import hashlib
 import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -116,3 +117,21 @@ def test_the_command_says_when_the_search_did_not_run(repo, monkeypatch, capsys)
 def test_the_command_does_not_report_a_missing_model_as_no_candidates(repo, capsys):
     assert similar.main(["--model", "models/p/Nope", "--name", "Client"]) == 1
     assert "did not run" in capsys.readouterr().out
+
+
+def test_a_signal_that_says_nothing_does_not_order_the_candidates():
+    # No columns: every table ties on them, and file order must not count.
+    base = {**table("Aardvark"), **table("Customer", description="A buyer of goods.")}
+    head = {**base, **table("Client", description="A buyer of goods.", columns=())}
+    found = similar.candidates(base, head, fake)[CLIENT]
+    assert ids(found) == ["p.a.customer", "p.a.aardvark"]
+    assert similar._ranks(np.zeros(3)).tolist() == [1, 1, 1]
+
+
+def test_every_library_of_the_search_is_pinned():
+    lines = [l for l in Path("requirements-similar.txt").read_text(encoding="utf-8").splitlines()
+             if l and not l.startswith("#")]
+    assert all("==" in l for l in lines)
+    names = {l.split("==")[0].lower() for l in lines}
+    assert {"sentence-transformers", "transformers", "tokenizers", "huggingface-hub",
+            "scikit-learn", "scipy", "safetensors"} <= names

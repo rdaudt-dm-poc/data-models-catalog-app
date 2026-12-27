@@ -120,7 +120,7 @@ a neighbouring file. Platform notes:
 
 What a file may contain is `.app/platforms/<id>/schema.json`.
 
-**Before a new table.** The assistant searches the model for tables that may already hold the same concept and tells you what it finds. The AI review does the same on the pull request: a new table that repeats a concept gets "Not recommended" unless the description has a line starting `Justification:` that names the table. It compares tables within one model only.
+**Before a new table.** The assistant searches the model for tables that may already hold the same concept and tells you what it finds. The AI review does the same on the pull request: a new table that repeats a concept gets "Not recommended" unless the description has a line starting `Justification:` followed by the table's name and the reason. It compares tables within one model only.
 
 Rules of thumb (the full text is `.app/authoring/skills/model-change/SKILL.md`):
 

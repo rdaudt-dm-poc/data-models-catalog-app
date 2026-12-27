@@ -76,8 +76,8 @@ def _columns(table: dict) -> list[dict]:
 
 
 def _ranks(scores: np.ndarray) -> np.ndarray:
-    """1 = best"""
-    return (-scores).argsort(kind="stable").argsort(kind="stable") + 1
+    """1 = best. Ties share a rank, so a signal that says nothing does not order anything."""
+    return (scores[None, :] > scores[:, None]).sum(axis=1) + 1
 
 
 def _search(proposals: list[dict], pool: list[dict], embed, limit: int) -> dict[str, list[dict]]:
