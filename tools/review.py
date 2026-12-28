@@ -28,6 +28,7 @@ from tools.impact import LINEAGE, assess, render
 from tools.layout import load_models, model_dir, platform_of
 from tools.lineage import FileLineage
 from tools.platforms import load_platforms
+from tools.textsafe import safe as _safe
 from tools.standards import STANDARDS, _line, applicable, change_findings, new_findings
 from tools.validate import model_errors
 
@@ -257,16 +258,6 @@ def similar_section(new: list[dict], rows: list[dict], body: str) -> str:
         lines += [f"- {_safe(r['candidate'])}: {r['relationship']}, suggests {_safe(r['recommendation'])}. "
                   f"{_safe(r['evidence'])}" for r in shown] or ["No other table of this model was judged similar."]
     return "\n".join(lines)
-
-
-def _safe(text: str) -> str:
-    """Model text can echo the pull request: no markup, mentions or links."""
-    text = " ".join(text.split()).replace("<", "").replace(">", "")
-    text = text.replace("@", "@​").replace("://", ":​//").replace("www.", "www​.")
-    text = text.replace("](", "] (")
-    if len(text) <= 3000:
-        return text
-    return text[:3000].rsplit(" ", 1)[0] + " …"
 
 
 def _summary(result: dict | None, reason: str, heading: str = "No verdict.") -> str:
