@@ -1,5 +1,7 @@
 # Configurable Deployment Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.10.0). Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let someone who clones the app and models repositories enter their own organization, repository names, people and features in one place, check the result with a command, and follow a guide to adopt the solution.

@@ -150,7 +150,7 @@ Details that have their own document are summarised here and linked, not repeate
 </tr>
 <tr>
 <td>Decisions and the log</td>
-<td><code>docs/decisions-results.md</code>, <code>docs/superpowers/specs/2026-12-11-da-activity-alerts-and-log-design.md</code></td>
+<td><code>docs/decisions-results.md</code>, <code>tools/activity.py</code>, <code>authoring/skills/recent-activity/SKILL.md</code></td>
 </tr>
 <tr>
 <td>Demo, demo data and end-to-end walkthrough</td>
@@ -1067,7 +1067,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 <ul>
 <li>App: <code>pytest</code> (1045 tests at v0.12.0) with <code>tests/fixtures/models/</code> (91-table AdventureWorks sample) and   <code>tests/gitutil.py</code> for temporary repositories. The extractor is tested with a faked catalog (no SQL Server needed). The search is tested with a stand-in embedder; <code>tool-tests</code> also installs the real model and checks what it finds in the sample models (skipped where the library is not installed). Test files cover every tool module; ERD page logic runs under Node with a small DOM stub (a missing <code>node</code> skips locally, fails in CI). Required check: <code>tool-tests</code>.</li>
 <li>Models repository: <code>repo-tests</code> for its scripts and workflow files (148 tests, including <code>reload-demo</code>).</li>
-<li>Not automated: the ERD page in a real browser (DOM, typing, drag). A manual run on 2026-12-14 found no failures in the flows listed in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code>; the narrow-window layout remains unchecked.</li>
+<li>Not automated: the ERD page in a real browser (DOM, typing, drag). A manual run on 2026-12-14 (Chrome, the 91-table sample) found no failures in loading, editing, refusing invalid YAML, picking up outside changes and keeping positions; the narrow-window layout remains unchecked (see <code>docs/erd-editor.md</code>).</li>
 </ul>
 
 </section>
@@ -1080,7 +1080,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 <li>Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are never classified by it, so rule C-01 on a personal-data column needs a DA decision until OpenMetadata tags exist.</li>
 <li>A docs-only change in the app repository still runs the whole <code>tool-tests</code> suite (parked idea to skip it).</li>
 <li>Editor: about 1.5 s per edit on 91 tables (whole model reloaded each time); no retry after a failed
-  edit; duplicate column names are caught in exact case only; slow-connection and YAML-bomb hardening not done; a failed rollback can leave files half changed (documented, check <code>git status</code>). The full list is in <code>docs/superpowers/ERD-EDITOR-WHATS-NEXT.md</code>.</li>
+  edit; duplicate column names are caught in exact case only; slow-connection and YAML-bomb hardening not done; a failed rollback can leave files half changed (documented, check <code>git status</code>). The editor's other limits are in <code>docs/erd-editor.md</code>.</li>
 <li>Comments in model files are lost when the editor rewrites a file.</li>
 <li>Duplicate detection covers new tables only, within one model: not new columns on existing tables, missing links,
   other models or open pull requests. It is a proof of concept (every run embeds the model again); production scale

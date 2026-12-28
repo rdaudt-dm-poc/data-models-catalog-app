@@ -1,5 +1,7 @@
 # ERD co-design Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.8.0): the spec's stages 1 and 2. Stage 3 is open. Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let a DA and a project member co-design a PR's model proposal in the ERD editor over several sessions: open any PR in the editor, see what the other person changed since you last saved, and save the session back to the PR branch through the assistant.

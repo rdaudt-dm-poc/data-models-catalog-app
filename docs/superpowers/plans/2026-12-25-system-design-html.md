@@ -1,5 +1,7 @@
 # System design HTML page Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.11.0). Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace `docs/system-design.md` as the source of truth with one self-contained page, `docs/system-design.html`, with the same content and a first set of interactive diagrams and tables.
