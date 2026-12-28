@@ -155,3 +155,28 @@ def test_record_keeps_ids_and_results_only():
     [flag] = assess(touched_columns(BASE, renamed(BASE)), CATALOG, PATTERNS)
     assert record([flag]) == [{"id": "t.person.lastname", "source": "catalog-old-name",
                                "level": "Confidential", "category": "Identity"}]
+
+
+def test_a_default_column_whose_name_now_matches_a_pattern_says_so():
+    notes = copy.deepcopy(BASE)
+    notes["models/p/m/Person.yaml"]["attributes"][1]["physical"]["name"] = "HomePhone"
+    [flag] = assess(touched_columns(BASE, notes), CATALOG, PATTERNS)
+    assert flag["source"] == "unmatched" and needs_label([flag])
+    text = section([flag], "2026-12-28")
+    assert "Contact pattern" in text and "No pattern matched" not in text
+
+
+def test_flagged_columns_survive_the_cap_before_unflagged_ones():
+    many = head(columns=[attribute(f"Col{i}", id=f"t.person.c{i}") for i in range(600)]
+                + [attribute("CardNumber", id="t.person.cn")])
+    answers = [answer(column=f"t.person.c{i}", category="none", level="Internal", reason="r" * 40)
+               for i in range(600)] + [answer(column="t.person.cn", category="PaymentCard", level="Restricted")]
+    flags = add_predictions(assess(touched_columns(BASE, many), CATALOG, PATTERNS), {"privacy": answers})
+    text = section(flags, "2026-12-28")
+    assert "CardNumber" in text and "left out" in text and len(text) < 16000
+
+
+def test_record_is_small():
+    flags = [{"id": f"x{i}", "source": "predicted", "level": "Restricted", "category": "Contact"}
+             for i in range(500)]
+    assert len(record(flags)) <= 60

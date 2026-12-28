@@ -37,7 +37,12 @@ def _check(override: dict) -> None:
 def tag(export: dict, overrides: list[dict], patterns: dict) -> dict:
     for override in overrides:
         _check(override)
-    by_key = {key(*(o[f] for f in NAMES)): o for o in overrides}
+    by_key = {}
+    for o in overrides:
+        k = key(*(o[f] for f in NAMES))
+        if k in by_key:
+            raise ValueError(f"two overrides name the same column: {'.'.join(o[f] for f in NAMES[1:])}")
+        by_key[k] = o
     known = {entry_key(c) for c in export["columns"]}
     gone = [o["column"] for k, o in by_key.items() if k not in known]
     if gone:

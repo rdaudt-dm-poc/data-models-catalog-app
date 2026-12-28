@@ -71,6 +71,7 @@ SCHEMA = {
                            "clause": _STRING, "reason": _STRING}}},
     },
 }
+MAX_NEW_COLUMNS = 100  # the model answers for each one: output tokens are bounded
 POLICY = STANDARDS / "data-classification-policy.md"
 
 
@@ -307,8 +308,8 @@ def comment(result: dict | None, failures: int, head_sha: str, reason: str = "",
         foot += f" Rules {result['rules_sha']}."
     return (f"{MARKER} failures={failures} -->\n{_data(result, head_sha, runs, privacy)}\n## AI review\n\n"
             + (f"{privacy_text[:16000]}\n" if privacy_text else "")
-            + f"{_summary(result, reason, heading)[:40000]}\n\n"
-            + (f"{similar_text[:20000]}\n\n" if similar_text else "") + f"{foot}\n")
+            + f"{_summary(result, reason, heading)[:25000]}\n\n"
+            + (f"{similar_text[:12000]}\n\n" if similar_text else "") + f"{foot}\n")
 
 
 def failed_count(previous: str) -> int:
@@ -405,8 +406,9 @@ def _new_column_lines(new: list[dict], patterns: dict, near: dict) -> list[str]:
     for t in new:
         hit = classify_name(t["schema"], t["table"], t["column"], patterns)
         match = f"{hit[0]}{', ' + hit[1] if hit[1] else ''}" if hit else "none"
-        line = (f"{t['id']} | table {t['table']} | column {t['column']} | type {t['type']} | "
-                f"description: {' '.join(t['description'].split()) or '(none)'} | name pattern: {match}")
+        one = lambda text: " ".join(str(text).split())  # noqa: E731 - a newline would fake a numbered row
+        line = (f"{one(t['id'])} | table {one(t['table'])} | column {one(t['column'])} | type {one(t['type'])} | "
+                f"description: {one(t['description']) or '(none)'} | name pattern: {match}")
         if near.get(t["id"]):
             line += " | similar catalogued columns: " + "; ".join(_neighbour(e) for e in near[t["id"]])
         lines.append(line)
@@ -422,8 +424,12 @@ def privacy_sections(base: dict, head: dict, room: int) -> list[tuple[str, str]]
     new = [t for t in privacy.touched_columns(base, head) if t["kind"] == "new"]
     if not new:
         return []
+    patterns = load_patterns()
+    # The answer must cover every column listed, so the list is bounded: name matches first.
+    new.sort(key=lambda t: not (classify_name(t["schema"], t["table"], t["column"], patterns) or (0, None))[1])
+    new = new[:MAX_NEW_COLUMNS]
     policy = POLICY.read_text(encoding="utf-8")
-    patterns, near = load_patterns(), {}
+    near = {}
     try:
         near = data_catalog.load(paths.models_root()).neighbours(
             [{**t, "key": t["key"]} for t in new])

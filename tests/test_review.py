@@ -593,3 +593,27 @@ def test_prompt_shows_catalog_neighbours_and_survives_their_failure(run, monkeyp
     monkeypatch.setattr(review.similar, "default_embedder", fail)
     prompt = run("prepare")("prompt.txt")
     assert "similar catalogued columns" not in prompt and "=== NEW COLUMNS ===" in prompt
+
+
+def test_comment_stays_under_the_github_limit_with_every_part_at_its_maximum():
+    result = normalize(observations=[{"message": "word " * 600} for _ in range(30)])
+    flags = [{"id": "sqlserver.aw2019.sales.card." + "c" * 40 + str(i), "source": "predicted",
+              "level": "Restricted", "category": "Contact"} for i in range(500)]
+    text = review.comment(result, 0, "a" * 40, similar_text="s" * 100000, privacy_text="p" * 100000,
+                          privacy=review.privacy.record(flags))
+    assert len(text) < 65536
+
+
+def test_the_model_is_asked_about_a_bounded_number_of_new_columns(tmp_path):
+    from tools import privacy
+    new = [{"id": f"t.c{i}", "kind": "new", "schema": "S", "table": "T", "column": f"Col{i}", "type": "int",
+            "description": "", "key": None, "old_key": None} for i in range(300)]
+    new.append({**new[0], "id": "t.phone", "column": "HomePhone"})
+    base = {}
+    head = {"models/p/m/T.yaml": {"id": "t", "kind": "table",
+                                  "physical": {"service": "s", "database": "d", "schema": "S", "name": "T"},
+                                  "attributes": [{"id": n["id"], "description": "",
+                                                  "physical": {"name": n["column"], "type": "int"}} for n in new]}}
+    sections = dict(review.privacy_sections(base, head, review.LIMIT))
+    lines = sections["NEW COLUMNS"].splitlines()
+    assert len(lines) <= 100 and any("t.phone" in line for line in lines)

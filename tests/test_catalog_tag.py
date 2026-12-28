@@ -52,3 +52,8 @@ def test_main_writes_columns_and_stops_on_a_bad_override(tmp_path, monkeypatch):
     (tmp_path / "catalog/overrides.yaml").write_text(json.dumps([override(column="Gone")]))
     assert catalog_tag.main() == 1
     assert not (tmp_path / "catalog/columns.json").exists()
+
+
+def test_two_overrides_for_one_column_fail():
+    with pytest.raises(ValueError, match="FirstName"):
+        tag(EXPORT, [override(column="FirstName"), override(column="FirstName", level="Public")], PATTERNS)

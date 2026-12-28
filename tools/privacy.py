@@ -136,40 +136,59 @@ def _line(f: dict) -> str:
     return text
 
 
+def _group(f: dict) -> str:
+    """Which heading a flag is shown under. A default-tagged column whose name now matches a pattern is not 'plain'."""
+    if f["source"] == "unmatched" and (f.get("pattern") or (None, None))[1]:
+        return "unmatched-named"
+    return f["source"]
+
+
 def section(flags: list[dict], exported_at: str | None) -> str:
     """The Privacy part of the comment, or "" when the change touches no column."""
     if not flags:
         return ""
     when = f"Catalog exported {safe(exported_at)}." if exported_at else "No catalog was available."
-    lines = ["### Privacy", "", f"{when} Warnings for the data architect; they never change the verdict.", ""]
-    shown = 0
-    for source, heading in HEADINGS:
-        group = [f for f in flags if f["source"] == source]
-        if not group:
+    head = ["### Privacy", "", f"{when} Warnings for the data architect; they never change the verdict.", ""]
+    headings = [*HEADINGS[:2], ("unmatched-named", "Catalog default, but the name matches a policy pattern"),
+                *HEADINGS[2:]]
+    # Columns that need the data architect's eye come first, whatever their group.
+    ranked = sorted(range(len(flags)), key=lambda i: not needs_label([flags[i]]))
+    budget, shown = CAP - sum(map(len, head)), set()
+    for i in ranked:
+        f = flags[i]
+        if _group(f) == "unmatched":
             continue
-        lines += [f"**{heading}**", ""]
-        for f in group:
-            line = _line(f)
-            if sum(map(len, lines)) + len(line) > CAP:
-                break
-            lines.append(line)
-            shown += 1
-        lines.append("")
-    plain = [f for f in flags if f["source"] == "unmatched"]
+        line = _line(f)
+        if len(line) + 1 > budget:
+            continue
+        budget -= len(line) + 1
+        shown.add(i)
+    lines = list(head)
+    for group, heading in headings:
+        members = [(i, flags[i]) for i in range(len(flags)) if i in shown and _group(flags[i]) == group]
+        if members:
+            lines += [f"**{heading}**", ""] + [_line(f) for _, f in members] + [""]
+    plain = [f for f in flags if _group(f) == "unmatched"]
+    listed = 0
     if plain:
-        names = ", ".join(_name(f) for f in plain)
-        room = max(CAP - sum(map(len, lines)), 0)
-        lines.append("**No pattern matched** (not reviewed by a data architect): "
-                     + (names if len(names) <= room else names[:room].rsplit(", ", 1)[0] + " …"))
-        lines.append("")
-        shown += len(plain)
-    left = len(flags) - shown
+        prefix = "**No pattern matched** (not reviewed by a data architect): "
+        names, room = [], max(budget - len(prefix) - 4, 0)
+        for f in plain:
+            name = _name(f)
+            if len(name) + 2 > room:
+                break
+            room -= len(name) + 2
+            names.append(name)
+        listed = len(names)
+        if names:
+            lines += [prefix + ", ".join(names) + (" …" if listed < len(plain) else ""), ""]
+    left = len(flags) - len(shown) - listed
     if left > 0:
         lines.append(f"{left} more columns were left out to keep the comment short.")
     return "\n".join(lines).rstrip() + "\n"
 
 
-def record(flags: list[dict], limit: int = 150) -> list[dict]:
+def record(flags: list[dict], limit: int = 60) -> list[dict]:
     """What the decision log keeps: ids and results, the flagged ones first, capped."""
     ordered = sorted(flags, key=lambda f: not needs_label([f]))
     return [{k: f[k] for k in ("id", "source", "level", "category")} for f in ordered[:limit]]
