@@ -28,7 +28,7 @@ def merged(base: dict[str, str], result: dict[str, str | None]) -> dict[str, str
 
 def column(name="Notes", **extra):
     return {"name": name, "type": "nvarchar(50)", "nullable": True, "description": "Free text.",
-            "logical_name": "", "classification": "internal", "pk": False, **extra}
+            "logical_name": "", "pk": False, **extra}
 
 
 def test_dump_round_trips_every_fixture_file():
@@ -196,8 +196,19 @@ def test_existing_errors_do_not_block_an_unrelated_edit():
 
 def test_edit_that_adds_an_error_is_rejected():
     with pytest.raises(EditError):
-        apply_edit(files(), {"op": "add_column", "table": BUILD_ID,
-                             "column": column(classification="top-secret")})
+        apply_edit(files(), {"op": "add_column", "table": BUILD_ID, "column": column(type="")})
+
+
+def test_an_added_column_has_no_classification():
+    result = apply_edit(files(), {"op": "add_column", "table": BUILD_ID, "column": column()})
+    text = next(t for p, t in result.items() if t and "Notes" in t)
+    assert "classification" not in text[text.index("name: Notes"):]
+
+
+def test_an_edit_keeps_the_classification_the_column_already_has():
+    column_id = f"{DEPARTMENT}.group_name"
+    result = apply_edit(files(), {"op": "update_column", "id": column_id, "fields": {"description": "New."}})
+    assert next(t for t in result.values() if t and column_id in t).count("classification: unclassified") >= 1
 
 
 def test_does_not_mutate_input():
@@ -285,7 +296,7 @@ def test_a_file_changed_between_calls_is_not_served_from_the_cache():
     result = apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("One")})
     assert list(result) == [BUILD]
     with pytest.raises(EditError):
-        apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column(classification="bad")})
+        apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("Bad", type="")})
 
 
 def test_malformed_relationship_columns_or_physical_raise_edit_error():

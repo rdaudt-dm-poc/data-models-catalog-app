@@ -81,7 +81,6 @@ def test_a_clean_table_has_no_findings():
     (invoice(keys={"primary": [], "unique": []}), "K-01"),
     (with_column("Notes", "ntext"), "T-01"),
     (with_column("Paid", "bit"), "T-02"),
-    (with_column("EmailAddress", "nvarchar(50)", classification="unclassified"), "C-01"),
 ])
 def test_each_deterministic_rule_catches_its_case(model, rule):
     assert rule in rules_hit(model)
@@ -90,9 +89,8 @@ def test_each_deterministic_rule_catches_its_case(model, rule):
 @pytest.mark.parametrize("model", [
     renamed("Address"), renamed("OrderStatus"),
     with_column("PaidFlag", "bit"),
-    with_column("EmailAddress", "nvarchar(50)", classification="pii"),
     with_column("EmailPromotion"),
-], ids=["Address", "Status", "flag", "classified", "not-personal"])
+], ids=["Address", "Status", "flag", "not-personal"])
 def test_look_alikes_are_not_flagged(model):
     assert rules_hit(model) == []
 

@@ -131,11 +131,3 @@ def flag_name(model, index, rule):
     for attribute, name in _columns(model):
         if attribute["physical"]["type"] == "bit" and not name.endswith("Flag"):
             yield attribute["id"], f"yes/no column {name} does not end in Flag"
-
-
-@check("C-01")
-def personal_information(model, index, rule):
-    personal = tuple(n.lower() for n in rule["params"]["names"])
-    for attribute, name in _columns(model):
-        if name.lower().endswith(personal) and attribute["classification"] != "pii":
-            yield attribute["id"], f"column {name} holds personal data but is not classified pii"

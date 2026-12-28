@@ -7,9 +7,8 @@
 (function (root) {
   "use strict";
 
-  // Option values, copied from platforms/sqlserver/schema.json ($defs attribute.classification
-  // and relationship.cardinality enums): the server does not expose them.
-  var CLASSIFICATIONS = ["public", "internal", "confidential", "pii", "unclassified"];
+  // Option values, copied from platforms/sqlserver/schema.json ($defs relationship.cardinality
+  // enum): the server does not expose them.
   var CARDINALITIES = ["one-to-one", "one-to-many", "many-to-one", "many-to-many"];
   var INSTRUCTION = "Open a draft pull request for my model changes in the working tree, using the models workflow.";
   var INSTRUCTION_SAVE = "Save this session to the pull request branch, using the models workflow.";
@@ -31,7 +30,7 @@
   function one(name, value) { var f = dict(); f[name] = value; return f; }
 
   var TABLE_FIELDS = { description: 1, owner: 1, logical_name: 1, schema: 1, name: 1 };
-  var COLUMN_FIELDS = { name: 1, type: 1, nullable: 1, description: 1, classification: 1, logical_name: 1, pk: 1 };
+  var COLUMN_FIELDS = { name: 1, type: 1, nullable: 1, description: 1, logical_name: 1, pk: 1 };
   var REL_FIELDS = { to: 1, cardinality: 1, identifying: 1, columns: 1 };
   var BOOLEAN = { nullable: 1, pk: 1, identifying: 1 };
 
@@ -109,7 +108,7 @@
   }
 
   var api = { editFromField: editFromField, mergeConflicts: mergeConflicts, createEditQueue: createEditQueue,
-              CLASSIFICATIONS: CLASSIFICATIONS, CARDINALITIES: CARDINALITIES, INSTRUCTION: INSTRUCTION, INSTRUCTION_SAVE: INSTRUCTION_SAVE };
+              CARDINALITIES: CARDINALITIES, INSTRUCTION: INSTRUCTION, INSTRUCTION_SAVE: INSTRUCTION_SAVE };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.ErdEditor = api;
   if (typeof document === "undefined" || !document.getElementById("panel")) return;
@@ -833,7 +832,6 @@
       v[colKey(a.id, "type")] = str(get(p, "type"));
       v[colKey(a.id, "nullable")] = !!get(p, "nullable");
       v[colKey(a.id, "pk")] = primary.indexOf(name) >= 0;
-      v[colKey(a.id, "classification")] = str(get(a.data, "classification"));
       v[colKey(a.id, "description")] = str(get(a.data, "description"));
       v[colKey(a.id, "logical_name")] = str(get(lg, "name"));
     });
@@ -1114,8 +1112,7 @@
     row.card.appendChild(head);
     var grid = el("div", "grid"), msgs = el("div", "msgs");
     function add(name, label, aria, mode, cls) {
-      var control = mode === "select" ? select(aria) : input(mode === "check" ? "checkbox" : "text", aria);
-      if (mode === "select") control.erdPairs = CLASSIFICATIONS.map(function (c) { return [c, c]; });
+      var control = input(mode === "check" ? "checkbox" : "text", aria);
       var f = fieldOf(colKey(id, name), "column." + name, ids, mode, control, label, msgs, cls);
       row.fields.push(f);
       grid.appendChild(f.wrap);
@@ -1125,7 +1122,6 @@
     add("type", "Type", "Column type", "text");
     add("nullable", "Nullable", "Nullable", "check", "field check");
     add("pk", "Primary key", "Primary key", "check", "field check");
-    add("classification", "Classification", "Classification", "select");
     add("description", "Description", "Column description", "text");
     add("logical_name", "Logical name", "Column logical name", "text");
     row.card.appendChild(grid);

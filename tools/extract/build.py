@@ -142,7 +142,6 @@ def build_models(catalog: dict, logical_names: dict[str, str]) -> dict[str, dict
                     "type": type_text(c["type"], c["max_length"], c["precision"], c["scale"]),
                     "nullable": c["nullable"],
                 },
-                "classification": "unclassified",
             } for c in obj["columns"]],
             "keys": {"primary": list(obj["primary_key"]),
                      "unique": [list(key) for key in obj["unique"]]},

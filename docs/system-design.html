@@ -282,7 +282,7 @@ lineage/lineage.json          dependency edges (in the app; extractor writes it)
 <li><code>kind</code>: table or view.</li>
 <li><code>physical</code>: <code>service</code>, <code>database</code>, <code>schema</code>, <code>name</code>.</li>
 <li>Each attribute: <code>id</code>, <code>logical.name</code>, <code>description</code>, <code>physical.{name,type,nullable}</code>,
-  <code>classification</code> (for example <code>unclassified</code>, used by the personal-information rule).</li>
+  <code>classification</code> is optional and no longer written: classification lives in the data catalog (<code>catalog/columns.json</code>).</li>
 <li>Relationships carry target, column pairs, cardinality, identifying flag.</li>
 </ul>
 
@@ -336,7 +336,7 @@ impact) matches by id.</p>
 </tr>
 <tr>
 <td>Classification</td>
-<td>C-01 personal information (both, blocking)</td>
+<td>none: personal data is reported from the data catalog as a warning (section 7.2)</td>
 </tr>
 <tr>
 <td>Impact</td>
@@ -359,6 +359,7 @@ Violations already on the base are never reported: only what a change introduces
 <li><strong>Extractor</strong> (<code>python -m tools.extract [SERVER] [--out DIR | --check]</code>): reads the catalog views   through <code>pyodbc</code> (Windows login, ODBC Driver 17, <code>requirements-extract.txt</code>, <code>ApplicationIntent=ReadOnly</code>),   reads all databases before it writes anything, and produces the model files, a <code>model.yaml</code> per model and <code>lineage/lineage.json</code>. <code>--check</code> writes nothing and reports what would change and how many
   foreign keys leave their subject area; <code>--out DIR</code> writes to a scratch folder. Extraction is Windows-only for now.</li>
 <li><strong>Inputs</strong> in <code>tools/extract/</code>: <code>databases.yaml</code> (database to id prefix), <code>subject_areas.yaml</code> (each object's home area, plus <code>shared</code> hub objects also listed in other areas; objects not listed fall back to their schema, or <code>Warehouse</code> for <code>*DW2019</code>), <code>logical_names.yaml</code> (polished business names; the rest are generated from physical names) and <code>synthetic_lineage.json</code> (consumers and ETL past the views, flagged synthetic).</li>
+<li><strong>Data catalog</strong> (the models repository's <code>catalog/</code>): <code>python -m tools.catalog_export [SERVER]</code> dumps the SQL Server data dictionary (names, types, descriptions; no classification) to <code>catalog/export.json</code>, and <code>python -m tools.catalog_tag</code> tags it into <code>catalog/columns.json</code> from DA overrides in <code>catalog/overrides.yaml</code>, then the name patterns of <code>standards/data-classification-patterns.yaml</code>, then the default (Internal). <code>tools/catalog.py</code> reads it; the checks read it from <code>main</code>, never from a pull request. The policy is <code>standards/data-classification-policy.md</code>; <code>tools/privacy.py</code> turns it into the Privacy section of the AI review comment, the <code>privacy:review</code> label and the check title count. Privacy results are warnings and never change the verdict.</li>
 <li><strong>Baseline</strong>: the extracted models as merged, marked by an annotated tag <code>demo-baseline-&lt;date&gt;</code> in the models repository (latest <code>demo-baseline-2026-12-24</code>). The older <code>demo-baseline</code> tag holds an obsolete layout.</li>
 <li><strong>Reload</strong>: <code>scripts/reload-demo.ps1|.sh</code> restores <code>models/</code> from the newest <code>demo-baseline-*</code> tag (or <code>--tag</code>). <code>--local</code> (default) commits the restore on a new <code>demo/reload-&lt;date&gt;</code> branch and pushes nothing; <code>--pr</code> branches from <code>origin/main</code>, pushes and opens a pull request that a DA decides with <code>/decision self-merge</code>. It refuses on a dirty tree, untracked files under <code>models/</code>, a missing tag, or a repository that is not the models repository, and is idempotent.</li>
 <li><strong>Seeds</strong>: nine <code>seed/</code> branches (<code>s01</code>..<code>s07</code>, <code>s02-fix</code>, <code>s09</code>), each one commit on the baseline, give repeatable demo scenarios (<code>docs/demo-script.md</code>). They are cherry-picked onto a branch from <code>main</code>.</li>
@@ -551,6 +552,13 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tools/impact.py</code></td><td>The impact report: who is downstream of a change, following column use through ETL mappings and views</td></tr>
 <tr><td><code>tools/review.py</code></td><td>The AI review around the model call: what goes in (<code>prepare</code>) and what is published (<code>extract</code>, <code>finish</code>)</td></tr>
 <tr><td><code>tools/similar.py</code></td><td>Finds the tables of a model that look like a new one, with local embeddings held in memory</td></tr>
+<tr><td><code>tools/classification.py</code></td><td>The data classification policy as code: levels, categories and the name patterns</td></tr>
+<tr><td><code>tools/catalog.py</code></td><td>Reads the file-based data catalog (<code>catalog/columns.json</code>): lookup by column and similar columns</td></tr>
+<tr><td><code>tools/catalog_export.py</code></td><td>Dumps the SQL Server data dictionary to <code>catalog/export.json</code> (run by a DA)</td></tr>
+<tr><td><code>tools/catalog_tag.py</code></td><td>Tags the export from DA overrides, name patterns and the default into <code>catalog/columns.json</code></td></tr>
+<tr><td><code>tools/privacy.py</code></td><td>Finds the personal data a change touches and writes the Privacy section of the AI review</td></tr>
+<tr><td><code>tools/textsafe.py</code></td><td>Makes text from a model or a pull request safe to put in a comment</td></tr>
+<tr><td><code>tools/strip_classification.py</code></td><td>One-off: removes the per-column <code>classification</code> line from every model file</td></tr>
 <tr><td><code>tools/routing.py</code></td><td>Origin and change-class labels and which data architects to ask for review</td></tr>
 <tr><td><code>tools/decisions.py</code></td><td>The <code>/decision</code> comment and the decision log (<code>reply</code>, <code>log</code>)</td></tr>
 <tr><td><code>tools/metrics.py</code></td><td>What the decision log says about the AI review, by origin of the change</td></tr>
@@ -584,6 +592,12 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tests/test_standards.py</code><br><code>tests/test_extract.py</code><br><code>tests/test_extract_cli.py</code></td><td>Tests of the rules and of the extractor (with a faked catalog; no SQL Server needed)</td></tr>
 <tr><td><code>tests/test_impact.py</code><br><code>tests/test_review.py</code><br><code>tests/test_routing.py</code><br><code>tests/test_decisions.py</code><br><code>tests/test_metrics.py</code><br><code>tests/test_pin_review.py</code></td><td>Tests of what CI runs around a pull request: impact, AI review, routing, decisions, metrics and the pin review</td></tr>
 <tr><td><code>tests/test_similar.py</code><br><code>tests/test_similar_model.py</code></td><td>Tests of the similar-table search: with a stand-in embedder, and with the real model on the sample models</td></tr>
+<tr><td><code>tests/test_classification.py</code></td><td>The name patterns and policy levels</td></tr>
+<tr><td><code>tests/test_catalog.py</code></td><td>Reading the data catalog, lookup and similar columns</td></tr>
+<tr><td><code>tests/test_catalog_export.py</code></td><td>The catalog export, with SQL Server faked</td></tr>
+<tr><td><code>tests/test_catalog_tag.py</code></td><td>Tagging: override, pattern, default</td></tr>
+<tr><td><code>tests/test_privacy.py</code></td><td>Assessing touched columns and the Privacy section</td></tr>
+<tr><td><code>tests/test_strip_classification.py</code></td><td>Removing the classification line and nothing else</td></tr>
 <tr><td><code>tests/test_preview.py</code><br><code>tests/test_activity.py</code><br><code>tests/test_session_status.py</code><br><code>tests/test_skills.py</code></td><td>Tests of the assistant side: preview, activity log, session status, and that the skills are well formed</td></tr>
 <tr><td><code>tests/test_erd_data.py</code><br><code>tests/test_erd_scope.py</code><br><code>tests/test_erd_html.py</code><br><code>tests/test_erd_viewer_js.py</code><br><code>tests/test_erd_layout_js.py</code><br><code>tests/test_erd_edit.py</code><br><code>tests/test_erd_session.py</code><br><code>tests/test_erd_server.py</code><br><code>tests/test_erd_editor_cli.py</code><br><code>tests/test_erd_editor_js.py</code><br><code>tests/test_erd_since.py</code></td><td>Tests of the ERD tooling: data, scope, page, viewer and editor scripts, edit operations, session, server, command line and fork point</td></tr>
 <tr><td><code>tests/test_no_personal_identifiers.py</code><br><code>tests/test_adopting_guide.py</code><br><code>tests/test_system_design_page.py</code></td><td>Document tests: no personal identifiers in tracked files, the adopting guide names what the tools need, and the structure and content of the system design page</td></tr>
@@ -712,7 +726,7 @@ characters, checks out that commit into <code>.app/</code>, installs <code>.app/
 <section id="s7-2">
 <h3>7.2 The AI review<a class="anchor" href="#s7-2" aria-label="Link to section 7.2"></a></h3>
 <ul>
-<li>Prompt built by <code>tools.review prepare</code>: rule catalog (AI and both-mode rules), exceptions, platform guidance, PR description, diff classification, impact report, validator findings, before and after text of each changed file and, when the change adds a table, the similar tables to compare it with. Every line that came from the PR is numbered so it cannot pass as an instruction.</li>
+<li>Prompt built by <code>tools.review prepare</code>: rule catalog (AI and both-mode rules), exceptions, platform guidance, PR description, diff classification, impact report, validator findings, before and after text of each changed file and, when the change adds a table, the similar tables to compare it with and, when it adds columns, the data classification policy and the new columns with their name-pattern matches and the most similar catalogued columns. Every line that came from the PR is numbered so it cannot pass as an instruction.</li>
 <li>Run: <code>claude --print --bare --model claude-opus-5-5 --effort medium --max-budget-usd 1 --tools ""
   --strict-mcp-config --disable-slash-commands --no-session-persistence</code> from an empty directory,
   with a JSON schema for the output (<code>findings[]</code>, <code>observations[]</code>, <code>similar[]</code>). <code>read_stream</code> rejects any run whose init message shows tools or MCP servers.</li>
@@ -1078,7 +1092,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 <li>Platforms: SQL Server only. A second platform needs <code>platforms/&lt;id&gt;/</code>, an extractor, and rules limited by <code>platforms</code>.</li>
 <li><code>lineage</code> comes from a file; the <code>LineageProvider</code> interface exists for a catalog-backed source. Past the views, consumers and ETL are synthetic and flagged so (5 of 102 edges at the last extraction).</li>
 <li>The lineage between AdventureWorks2019 and AdventureWorksDW2019 was created synthetically for demonstration purposes: SQL Server records no such dependency, so the five ETL edges from the source tables into the warehouse tables, and the two consumers (such as the Sales Overview report), come from <code>tools/extract/synthetic_lineage.json</code>. Impact reports that depend on them show a demonstration scenario, not discovered lineage.</li>
-<li>Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are never classified by it, so rule C-01 on a personal-data column needs a DA decision until OpenMetadata tags exist.</li>
+<li>Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are not classified by it: classification comes from the data catalog, which is a one-time export and can be out of date.</li>
 <li>A docs-only change in the app repository still runs the whole <code>tool-tests</code> suite (parked idea to skip it).</li>
 <li>Editor: about 1.5 s per edit on 91 tables (whole model reloaded each time); no retry after a failed
   edit; duplicate column names are caught in exact case only; slow-connection and YAML-bomb hardening not done; a failed rollback can leave files half changed (documented, check <code>git status</code>). The editor's other limits are in <code>docs/erd-editor.md</code>.</li>

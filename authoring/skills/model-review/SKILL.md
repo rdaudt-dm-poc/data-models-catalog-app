@@ -15,6 +15,10 @@ description, the diff classification, the impact report, the validator findings,
 the guidance for each platform the change touches, and each changed model file
 before and after. When the change adds a table, you also get similar tables of
 the same model: which ones to compare with each new table, and their definitions.
+When the change adds columns, you also get the data classification policy and a
+numbered list of the new columns, each with the match of its name against the
+policy's patterns and the most similar columns of the data catalog, with their
+levels and categories.
 
 If they are already in the message, use them. Otherwise commit the change (the
 review reads commits, not the working tree), then from the repository root run
@@ -49,9 +53,19 @@ review, say so in an observation.
    every candidate, including the unrelated ones, which are common. Do not
    report duplication as a finding: it is decided from these entries.
 
+7. For every column under NEW COLUMNS, decide its level and personal data
+   category under the policy, using what the names, type and description say and
+   the classified columns it resembles. Give the policy clause you applied and a
+   short reason, and apply the policy's judgement rules: context decides, mixed
+   tables count as personal, and when unsure choose the higher level and say why.
+   A name that matches a pattern is flagged for the data architect whatever you
+   answer, so answer on the merits. Never put privacy in `findings` or
+   `observations`: it is reported only through `privacy`, and it never changes
+   the verdict.
+
 ## Output
 
-Return JSON with three lists and nothing else:
+Return JSON with four lists and nothing else:
 
 - `findings`: `rule` (an ID from the catalog), `file`, `line` (the number shown
   in the file after the change), `message`, `suggestion`.
@@ -63,6 +77,11 @@ Return JSON with three lists and nothing else:
   (`reuse`, `extend` or `create new`) and `evidence` (the definitions and
   matching columns behind the answer; empty for `unrelated`, to keep the answer
   short). The list is empty when no similar tables are given.
+- `privacy`: one entry for every column under NEW COLUMNS, `column` (its id),
+  `category` (one of the policy's category names, or `none` when the column
+  holds no personal data), `level` (`Public`, `Internal`, `Confidential` or
+  `Restricted`), `clause` (the policy clause, such as `3.2`; empty for `none`)
+  and `reason`. The list is empty when there are no new columns.
 
 Report a finding only when you can point to what breaks the rule. When you are
 unsure, make it an observation and say what would settle it. Empty lists are a

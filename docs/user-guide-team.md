@@ -130,8 +130,8 @@ Rules of thumb (the full text is `.app/authoring/skills/model-change/SKILL.md`):
   model's `model.yaml`.
 - **Rename:** change the names, keep the id. A new id reads as a drop plus an add.
 - **Drop:** remove the column and every key, index and relationship that names it.
-- Every object and column needs a `description`, and a column holding personal data a
-  `classification` (`unclassified` when unsure).
+- Every object and column needs a `description`. Model files carry no classification: the
+  data catalog does, and the review warns the data architect about personal data.
 - Subject areas are edited only in the model's `model.yaml`; a table id listed there must exist.
 - Editing a file changes no database.
 

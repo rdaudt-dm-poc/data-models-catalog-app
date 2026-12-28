@@ -1,0 +1,67 @@
+# Name patterns for the data classification policy (standards/data-classification-policy.md).
+# Each entry is a case-insensitive glob over schema.table.column.
+# Where several match, the highest level wins, then the first listed.
+categories:
+  Identity:
+    level: Confidential
+    clause: "3.1"
+    match: ["*FirstName", "*MiddleName", "*LastName", "*FullName", "*ReviewerName",
+            "*EmergencyContactName", "*.Name.First", "*.Name.Middle", "*.Name.Last"]
+    not: []
+  Contact:
+    level: Confidential
+    clause: "3.2"
+    match: ["*EmailAddress", "*.EMail", "*Phone", "*PhoneNumber", "*TelephoneNumber",
+            "*AddressLine1", "*AddressLine2", "*PostalCode", "*.SpatialLocation",
+            "*.Person.Address.City", "*.vAdditionalContactInfo.Street",
+            "*.vAdditionalContactInfo.City"]
+    not: ["Purchasing.vVendorWithAddresses.*", "Sales.vStoreWithAddresses.*",
+          "dbo.DimReseller.AddressLine*"]
+  GovernmentID:
+    level: Restricted
+    clause: "3.3"
+    match: ["*NationalID*", "*TaxID", "*Passport*", "*LicenseNumber"]
+    not: []
+  Credential:
+    level: Restricted
+    clause: "3.4"
+    match: ["*LoginID", "*PasswordHash", "*PasswordSalt"]
+    not: []
+  PaymentCard:
+    level: Restricted
+    clause: "3.5"
+    match: ["*CardNumber", "*.CreditCard.ExpMonth", "*.CreditCard.ExpYear", "*CreditCardApprovalCode"]
+    not: []
+  Compensation:
+    level: Restricted
+    clause: "3.6"
+    match: ["*.EmployeePayHistory.Rate", "*BaseRate", "*PayFrequency", "*.SalesPerson*.Bonus",
+            "*.SalesPerson*.CommissionPct", "*.SalesQuota", "*SalesAmountQuota"]
+    not: []
+  Demographic:
+    level: Confidential
+    clause: "3.7"
+    match: ["*BirthDate", "*.Gender", "*MaritalStatus", "*YearlyIncome", "*TotalChildren",
+            "*NumberChildrenAtHome", "*Education", "*Occupation", "*HomeOwnerFlag",
+            "*HouseOwnerFlag", "*NumberCarsOwned", "*CommuteDistance"]
+    not: []
+  Health:
+    level: Restricted
+    clause: "3.8"
+    match: ["*SickLeaveHours", "*Medical*", "*Disability*"]
+    not: []
+  FreeText:
+    level: Confidential
+    clause: "3.9"
+    match: ["*.Resume", "*AdditionalContactInfo", "*.Person.Demographics",
+            "*.vIndividualCustomer.Demographics", "*SpecialInstructions",
+            "*.SalesOrderHeader.Comment", "*.ProductReview.Comments", "*EmployeePhoto"]
+    not: []
+  Online:
+    level: Confidential
+    clause: "3.10"
+    match: ["*IpAddress*", "*DatabaseUser", "*.ErrorLog.UserName", "*DeviceID", "*CookieID"]
+    not: []
+levels:
+  Public: ["*.Product.Name", "*ProductName", "*ListPrice", "*.ProductDescription.Description"]
+  Confidential: ["*StandardCost", "*CreditRating"]

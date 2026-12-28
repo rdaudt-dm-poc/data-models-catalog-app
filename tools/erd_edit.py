@@ -20,7 +20,7 @@ from tools.platforms import load_platforms
 from tools.validate import model_errors
 
 TABLE_FIELDS = {"description", "owner", "logical_name", "schema", "name"}
-COLUMN_FIELDS = {"name", "type", "nullable", "description", "logical_name", "classification", "pk"}
+COLUMN_FIELDS = {"name", "type", "nullable", "description", "logical_name", "pk"}
 RELATIONSHIP_FIELDS = {"to", "columns", "cardinality", "identifying"}
 
 
@@ -250,7 +250,6 @@ def _column_data(column: dict, ident: str) -> dict:
     out["description"] = column.get("description", "")
     out["physical"] = {"name": column["name"], "type": column["type"],
                        "nullable": column.get("nullable", True)}
-    out["classification"] = column.get("classification", "unclassified")
     return out
 
 
@@ -330,8 +329,6 @@ def _update_column(m: _Folder, edit: dict) -> None:
             physical[key] = fields[key]
     if "description" in fields:
         attribute["description"] = fields["description"]
-    if "classification" in fields:
-        attribute["classification"] = fields["classification"]
     if "logical_name" in fields:
         _set_logical(attribute, "id", fields["logical_name"])
     if "name" in fields and fields["name"] != old_name:

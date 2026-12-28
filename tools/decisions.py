@@ -245,6 +245,7 @@ def record(pr: dict, comments: list[dict], reviews: list[dict], checks: dict[str
         "rules_sha": verdict.get("rules_sha"),
         "ai_verdict": verdict.get("verdict"),
         "ai_runs": ai["runs"] if ai else 0,
+        "privacy": verdict.get("privacy", []),
         **change,
         "decision": name,
         "rejected": rejected,

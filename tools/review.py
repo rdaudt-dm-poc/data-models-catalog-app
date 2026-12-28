@@ -21,14 +21,17 @@ from pathlib import Path
 
 import yaml
 
-from tools import similar
+from tools import catalog as data_catalog
+from tools import paths, privacy, similar
 from tools.check_parse import load_change
+from tools.classification import CATEGORIES, LEVELS, classify_name, load_patterns
 from tools.diff_classify import classify
 from tools.impact import LINEAGE, assess, render
 from tools.layout import load_models, model_dir, platform_of
 from tools.lineage import FileLineage
 from tools.platforms import load_platforms
 from tools.standards import STANDARDS, _line, applicable, change_findings, new_findings
+from tools.textsafe import safe as _safe
 from tools.validate import model_errors
 
 SKILL = Path(__file__).parent.parent / "authoring" / "skills" / "model-review" / "SKILL.md"
@@ -42,7 +45,7 @@ RECOMMENDATIONS = ["reuse", "extend", "create new"]
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["findings", "observations", "similar"],
+    "required": ["findings", "observations", "similar", "privacy"],
     "properties": {
         "findings": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
@@ -59,8 +62,17 @@ SCHEMA = {
                            "relationship": {"type": "string", "enum": RELATIONSHIPS},
                            "recommendation": {"type": "string", "enum": RECOMMENDATIONS},
                            "evidence": _STRING}}},
+        "privacy": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["column", "category", "level", "clause", "reason"],
+            "properties": {"column": _STRING,
+                           "category": {"type": "string", "enum": [*CATEGORIES, "none"]},
+                           "level": {"type": "string", "enum": list(LEVELS)},
+                           "clause": _STRING, "reason": _STRING}}},
     },
 }
+MAX_NEW_COLUMNS = 100  # the model answers for each one: output tokens are bounded
+POLICY = STANDARDS / "data-classification-policy.md"
 
 
 class ReviewError(Exception):
@@ -73,7 +85,7 @@ def _numbered(text: str) -> str:
 
 def build_prompt(rules: str, exceptions: str, changed: dict[str, tuple[str, str]], changes: str,
                  impact: str, validator: str, body: str, platform_guidance: str = "",
-                 similar_tables: str = "") -> str:
+                 similar_tables: str = "", extra_sections: list | None = None) -> str:
     """changed maps path to (text before, text after)."""
     sections = [("RULE CATALOG", rules), ("STANDING EXCEPTIONS", exceptions or "(none)"),
                 ("PLATFORM GUIDANCE", platform_guidance or "(none)")]
@@ -89,6 +101,7 @@ def build_prompt(rules: str, exceptions: str, changed: dict[str, tuple[str, str]
         sections.append((f"FILE {name} AFTER", _numbered(after)))
     if similar_tables:
         sections.append(("SIMILAR TABLES", _numbered(similar_tables)))
+    sections += extra_sections or []
     return "\n\n".join(f"=== {title} ===\n{text}" for title, text in sections) + "\n"
 
 
@@ -259,16 +272,6 @@ def similar_section(new: list[dict], rows: list[dict], body: str) -> str:
     return "\n".join(lines)
 
 
-def _safe(text: str) -> str:
-    """Model text can echo the pull request: no markup, mentions or links."""
-    text = " ".join(text.split()).replace("<", "").replace(">", "")
-    text = text.replace("@", "@​").replace("://", ":​//").replace("www.", "www​.")
-    text = text.replace("](", "] (")
-    if len(text) <= 3000:
-        return text
-    return text[:3000].rsplit(" ", 1)[0] + " …"
-
-
 def _summary(result: dict | None, reason: str, heading: str = "No verdict.") -> str:
     if result is None:
         return f"**{heading}** {reason}"
@@ -286,24 +289,27 @@ def _summary(result: dict | None, reason: str, heading: str = "No verdict.") -> 
     return "\n".join(lines)
 
 
-def _data(result: dict | None, head_sha: str, runs: int) -> str:
+def _data(result: dict | None, head_sha: str, runs: int, privacy: list | None = None) -> str:
     """For tools.decisions. IDs and hashes only, on the second line, where no
     text from the model or the pull request can be."""
     data = {"verdict": result["verdict"] if result else None,
             "rules_sha": result["rules_sha"] if result else None, "head": head_sha, "runs": runs,
             "findings": [{key: f[key] for key in ("id", "rule", "severity")}
-                         for f in (result["findings"] if result else [])]}
+                         for f in (result["findings"] if result else [])],
+            "privacy": privacy or []}
     return f"<!-- ai-data {json.dumps(data)} -->"
 
 
 def comment(result: dict | None, failures: int, head_sha: str, reason: str = "",
-            heading: str = "No verdict.", runs: int = 0, similar_text: str = "") -> str:
+            heading: str = "No verdict.", runs: int = 0, similar_text: str = "",
+            privacy_text: str = "", privacy: list | None = None) -> str:
     foot = f"Reviewed commit {head_sha[:8]}."
     if result:
         foot += f" Rules {result['rules_sha']}."
-    return (f"{MARKER} failures={failures} -->\n{_data(result, head_sha, runs)}\n## AI review\n\n"
-            f"{_summary(result, reason, heading)[:40000]}\n\n"
-            + (f"{similar_text[:20000]}\n\n" if similar_text else "") + f"{foot}\n")
+    return (f"{MARKER} failures={failures} -->\n{_data(result, head_sha, runs, privacy)}\n## AI review\n\n"
+            + (f"{privacy_text[:16000]}\n" if privacy_text else "")
+            + f"{_summary(result, reason, heading)[:25000]}\n\n"
+            + (f"{similar_text[:12000]}\n\n" if similar_text else "") + f"{foot}\n")
 
 
 def failed_count(previous: str) -> int:
@@ -327,12 +333,15 @@ def _payload(conclusion: str, title: str, summary: str, head_sha: str) -> dict:
             "conclusion": conclusion, "output": {"title": title, "summary": summary[:60000]}}
 
 
-def check(result: dict | None, head_sha: str, texts: dict[str, str], reason: str = "") -> dict:
+def check(result: dict | None, head_sha: str, texts: dict[str, str], reason: str = "",
+          to_check: int = 0) -> dict:
     """The body of the ai-review check run. No verdict is a failure."""
     passed = bool(result) and result["verdict"] == "recommended"
     findings = result["findings"] if result else []
     blocking = sum(f["severity"] == "blocking" for f in findings)
     title = (f"{blocking} blocking, {len(findings) - blocking} advisory" if result else "No verdict")
+    if to_check:
+        title += f" · privacy: {to_check} to check"
     payload = _payload("success" if passed else "failure", title, _summary(result, reason), head_sha)
     annotations = []
     for f in [f for f in findings if f["file"] in texts][:50]:
@@ -387,6 +396,57 @@ def validator_findings(base_texts: dict[str, str], head_texts: dict[str, str], b
                                    FileLineage.from_file(LINEAGE), body)
 
 
+def _neighbour(entry: dict) -> str:
+    return (f"{entry['schema']}.{entry['table']}.{entry['column']} "
+            f"({entry['level']}{', ' + entry['category'] if entry['category'] else ''})")
+
+
+def _new_column_lines(new: list[dict], patterns: dict, near: dict) -> list[str]:
+    lines = []
+    for t in new:
+        hit = classify_name(t["schema"], t["table"], t["column"], patterns)
+        match = f"{hit[0]}{', ' + hit[1] if hit[1] else ''}" if hit else "none"
+        one = lambda text: " ".join(str(text).split())  # noqa: E731 - a newline would fake a numbered row
+        line = (f"{one(t['id'])} | table {one(t['table'])} | column {one(t['column'])} | type {one(t['type'])} | "
+                f"description: {one(t['description']) or '(none)'} | name pattern: {match}")
+        if near.get(t["id"]):
+            line += " | similar catalogued columns: " + "; ".join(_neighbour(e) for e in near[t["id"]])
+        lines.append(line)
+    return lines
+
+
+def privacy_sections(base: dict, head: dict, room: int) -> list[tuple[str, str]]:
+    """The policy and the new columns, when there are new columns and they fit in `room` characters.
+
+    Neighbours from the catalog give way first. A catalog or a search that fails only
+    means the model works without them: the answer is then judged on names alone.
+    """
+    new = [t for t in privacy.touched_columns(base, head) if t["kind"] == "new"]
+    if not new:
+        return []
+    patterns = load_patterns()
+    # The answer must cover every column listed, so the list is bounded: name matches first.
+    new.sort(key=lambda t: not (classify_name(t["schema"], t["table"], t["column"], patterns) or (0, None))[1])
+    new = new[:MAX_NEW_COLUMNS]
+    policy = POLICY.read_text(encoding="utf-8")
+    near = {}
+    try:
+        near = data_catalog.load(paths.models_root()).neighbours(
+            [{**t, "key": t["key"]} for t in new])
+    except (data_catalog.CatalogError, similar.SearchError) as error:
+        print(f"No neighbours for the new columns: {error}", file=sys.stderr)
+    room -= len(policy)
+    for neighbours in (near, {}):
+        lines = _new_column_lines(new, patterns, neighbours)
+        while lines and sum(len(l) + 8 for l in lines) > room:
+            lines.pop()  # columns left out are shown as not assessed
+        if len(lines) == len(new):
+            break
+    if not lines:
+        return []
+    return [("DATA CLASSIFICATION POLICY", policy), ("NEW COLUMNS", _numbered("\n".join(lines)))]
+
+
 def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str,
                asked: dict | None = None) -> str:
     """asked, when given, is filled with the candidate ids the answer must cover."""
@@ -409,6 +469,7 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
         compared = similar_tables(nearby, column_descriptions=False)
     if compared and size + len(compared) > LIMIT:
         raise similar.SearchError("the tables to compare with do not fit within the size limit")
+    extra = privacy_sections(base, head, LIMIT - size - len(compared))
     rules = yaml.safe_load(_read("rules.yaml"))
     chosen = {r["id"]: r for t in touched for r in applicable(rules, t)}
     catalog = [r for r in rules if r["id"] in chosen] if touched else rules
@@ -418,7 +479,28 @@ def prompt_for(base_texts: dict[str, str], head_texts: dict[str, str], body: str
         or "(no structural change)",
         render(assess(changes, base, lineage), lineage, ""),
         "\n".join(f"{f.rule} {f.element}: {f.message}" for f in found) or "(none)",
-        body, guidance, compared)
+        body, guidance, compared, extra)
+
+
+def privacy_result(base: dict, head: dict, raw) -> tuple[list[dict], str, int]:
+    """Flags, the comment section and how many need the data architect's eye.
+
+    Never raises: a privacy part that breaks must not take the review with it.
+    """
+    try:
+        touched = privacy.touched_columns(base, head)
+        if not touched:
+            return [], "", 0
+        try:
+            found = data_catalog.load(paths.models_root())
+        except data_catalog.CatalogError as error:
+            print(f"No catalog: {error}", file=sys.stderr)
+            found = None
+        flags = privacy.add_predictions(privacy.assess(touched, found, load_patterns()), raw)
+        return flags, privacy.section(flags, found.exported_at if found else None), privacy.count(flags)
+    except Exception as error:  # noqa: BLE001 - see the docstring
+        print(f"The privacy assessment failed: {error!r}", file=sys.stderr)
+        return [], "### Privacy\n\n**Not assessed.** The privacy assessment failed. See the Actions log.\n", 1
 
 
 def _write(path: Path, text: str) -> None:
@@ -489,10 +571,15 @@ def main() -> int:
     runs = run_count(_optional(args.previous))
     result, reason = None, _SKIPPED.get(status, "")
     body, compared = _optional(args.body), ""
-    new = []
+    new, flags, privacy_text, to_check = [], [], "", 0
     if status in ("review", "too_large"):
         base_models, head_models = _models(base_texts), _models(head_texts)
         new = similar.new_tables(base_models, head_models)
+        try:
+            answer = json.loads(_optional(args.raw))
+        except ValueError:
+            answer = None
+        flags, privacy_text, to_check = privacy_result(base_models, head_models, answer)
     if status == "too_large" and new:
         reason += " New tables were not checked for duplicates."
     if status == "review" and new and not _optional(args.raw):
@@ -520,18 +607,18 @@ def main() -> int:
         except (ReviewError, ValueError) as error:
             reason = f"The review did not complete: {_safe(str(error))}."
 
-    payload = check(result, args.head, head_texts, reason)
-    route = routing(result, previous)
+    payload = check(result, args.head, head_texts, reason, to_check)
+    route = {**routing(result, previous), "privacy": to_check > 0}
     if status == "unchanged":
         # Nothing was judged: the check passes, but this is not a recommendation.
         payload = _payload("success", "No model changes", reason, args.head)
-        route = {"passed": False, "failures": 0}
+        route = {"passed": False, "failures": 0, "privacy": False}
     elif status == "invalid":
-        route = {"passed": False, "failures": previous}
+        route = {"passed": False, "failures": previous, "privacy": False}
     _write(out / "check.json", json.dumps(payload))
     heading = "Nothing to review." if status == "unchanged" else "No verdict."
     _write(out / "comment.md", comment(result, route["failures"], args.head, reason, heading,
-                                      runs + bool(result), compared))
+                                      runs + bool(result), compared, privacy_text, privacy.record(flags)))
     _write(out / "routing.json", json.dumps(route))
     if result:
         _write(out / "result.json", json.dumps(result, indent=2))

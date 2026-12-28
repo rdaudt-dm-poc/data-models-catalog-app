@@ -93,7 +93,7 @@ is `sqlserver.aw2019.sales.sales_order_header.promo_code`.
   names it.
 - Keys and indexes list physical column names. A relationship maps this object's
   column to the column of the target object.
-- `classification`: ask when unsure; use `unclassified` rather than guessing.
+- `classification`: do not add it. Classification is kept in the data catalog, not in model files; leave an existing value as it is.
 - A view keeps its `sql` and `depends_on` true to each other. Editing a model
   file does not change any database.
 

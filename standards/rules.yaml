@@ -117,18 +117,6 @@
   platforms: [sqlserver]
   source: DM-STD-01 §5.2
   examples: {good: [OnlineOrderFlag], bad: [bit column named Paid]}
-- id: C-01
-  title: Personal information
-  statement: Attributes holding personal information are classified pii.
-  rationale: Handling rules depend on classification.
-  scope: attribute
-  severity: blocking
-  enforcement: both
-  source: DM-STD-01 §6.1
-  examples: {good: [EmailAddress classified pii], bad: [EmailAddress classified internal]}
-  # Names that certainly hold personal data; anything subtler is left to the AI reviewer.
-  params:
-    names: [FirstName, MiddleName, LastName, EmailAddress, Phone, PhoneNumber, BirthDate, NationalIDNumber, PasswordHash, PasswordSalt, Gender, MaritalStatus]
 - id: I-01
   title: Breaking changes justified
   statement: Breaking changes (drop, rename, type narrowing, nullability tightening) with downstream consumers carry a justification in the PR.
