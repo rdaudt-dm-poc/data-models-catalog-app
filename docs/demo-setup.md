@@ -7,7 +7,8 @@ The demo uses two repositories. The models repository (`data-models-catalog`) is
 what both roles clone. The app repository (`data-models-catalog-app`) holds the
 tools, rules and AI skills; the models repository runs it at the exact commit its
 `app.pin` names. Step 4 (`scripts/bootstrap`) fetches that app into each clone and
-installs the skills, so nothing else has to be installed for them.
+installs the skills, so nothing else has to be installed for them. It needs network
+access to PyPI and `download.pytorch.org`.
 
 ## You need
 
@@ -43,7 +44,7 @@ One clone of the models repository per role. The account in the URL tells Git
 whose sign-in to use. The paths match the demo script; if you use others, adjust
 the script's commands.
 
-    git clone https://rdaudt@github.com/rdaudt-dm-poc/data-models-catalog.git D:\projects\data-models-catalog
+    git clone https://rdaudt@github.com/rdaudt-dm-poc/data-models-catalog.git D:\projects\dmc-da
     git clone https://roquedaudt@github.com/rdaudt-dm-poc/data-models-catalog.git D:\projects\dmc-team
 
 The repositories are public, so cloning does not ask you to sign in.
@@ -88,7 +89,7 @@ existing Git Credential Manager configuration.
 
 **DA window:**
 
-    cd D:\projects\data-models-catalog
+    cd D:\projects\dmc-da
     $env:GH_CONFIG_DIR = "$env:APPDATA\gh-da"
     $env:DMC_EXPECTED_LOGIN = "rdaudt"
     Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
@@ -113,11 +114,12 @@ Do not switch `gh` accounts inside a running Claude session.
 ## 4. Set up both clones
 
 `scripts\bootstrap.ps1` checks out the app at the commit `app.pin` names into
-`.app\`, creates `.venv`, installs the app's requirements and copies its skills
-into `.claude\skills\`. None of these are committed. Run it in each clone, and
+`.app\`, creates `.venv`, installs the app's requirements (including the CPU build of
+PyTorch and the libraries for the duplicate table search, so the first run takes several
+minutes) and copies its skills into `.claude\skills\`. None of these are committed. Run it in each clone, and
 again whenever `app.pin` changes (the tools warn when `.app\` is out of date):
 
-    cd D:\projects\data-models-catalog
+    cd D:\projects\dmc-da
     .\scripts\bootstrap.ps1
 
     cd D:\projects\dmc-team
@@ -133,8 +135,9 @@ In the DA clone:
     .venv\Scripts\python -m tools.metrics
     git branch -r --list "origin/seed/*"
 
-Expected: the repository tests pass (they check the workflow files and the
-layout), all 128 model files validate (126 tables and views, two manifests), the
+Expected: the repository tests (they check the workflow files and the layout)
+pass except `test_the_app_is_not_in_this_repository[.claude/skills]`, a known
+false alarm: bootstrap put the skills there and Git does not track them. All 128 model files validate (126 tables and views, two manifests), the
 metrics print, and nine `seed/` branches are listed. The app's own tests run in the app repository, not here.
 The metrics already count earlier test pull requests; the demo script shows how
 to leave them out.

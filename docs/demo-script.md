@@ -12,7 +12,7 @@ what the design and the local checks predict; what the AI says can differ.
 | Who | Account | Browser | Clone |
 |---|---|---|---|
 | Project team | `roquedaudt` | A private window or a second profile | `D:\projects\dmc-team` |
-| Data architect (DA) | `rdaudt` | Normal window | `D:\projects\data-models-catalog` |
+| Data architect (DA) | `rdaudt` | Normal window | `D:\projects\dmc-da` |
 
 Check the avatar before every click. A branch must be **pushed** and its pull
 request **opened** by the same side: a DA's approval does not count on a branch
@@ -321,9 +321,11 @@ open, and delete only the branches created for this demo, including its
 - The Actions event policy did not stop an unlisted workflow
   (`docs/foundations-results.md`).
 - The log keeps earlier test entries; it cannot be rewritten.
-- Who is a DA (`config/people.yaml`) and the approved exceptions are in the app
-  repository, not the governed one. They take effect only when a DA approves a
-  move of `app.pin`; the comment on that pull request flags them.
+- Who is a DA is set in `config/project.yaml` in the models repository, read from
+  `main`; a DA approves changes to it.
+- The approved exceptions are in the app repository, not the governed one. They
+  take effect only when a DA approves a move of `app.pin`; the comment on that
+  pull request flags them.
 
 ## If something fails live
 
