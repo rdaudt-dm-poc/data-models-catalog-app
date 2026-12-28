@@ -1,5 +1,7 @@
 # Start-session skill and status helper Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.4.0). Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A read-only `tools/session_status.py` that reports the state of a modeling session, and a `start-session` skill that syncs the models repository and acts on that report.

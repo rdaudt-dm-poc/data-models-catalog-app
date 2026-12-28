@@ -1,5 +1,7 @@
 # Duplicate Table Detection Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.12.0). Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The AI review finds a new table that repeats a concept another table of the same model already holds.

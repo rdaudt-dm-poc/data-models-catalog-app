@@ -1,5 +1,7 @@
 # Platform in Object Ids Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.5.0). The one-off `tools/migrate_ids.py` was removed afterwards. Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every object, column and relationship id starts with `<platform>.<prefix>.`, where the prefix is declared in the model's `model.yaml` and enforced by the validator.

@@ -1,5 +1,7 @@
 # ERD editor (phase 2) Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.7.0). Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A local two-panel ERD editor: a form (plus raw YAML per table) over the model files on the left, a live read-only diagram on the right, started by a command or from the assistant.

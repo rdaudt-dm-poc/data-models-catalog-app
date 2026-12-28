@@ -1,5 +1,7 @@
 # ERD PR Viewer Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.6.0). `erd-preview.yml` is in the models repository. Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every PR that changes model files gets a link, in its own comment, to an interactive read-only ERD with the change drawn on it, published on GitHub Pages under `pr/<n>/`.

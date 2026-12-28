@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, PyYAML, pyodbc (new, extraction only), PowerShell and bash scripts, git tags.
 
-**Status:** PLAN ONLY. Not executed: the local SQL Server is not running. Tasks 1-4 and 6-7 need no SQL Server; Task 5 does.
+**Status (checked 2026-12-27):** Executed (v0.9.0): extractor changes, subject areas, reload scripts and the tag `demo-baseline-2026-12-24`. The seed branches were not re-checked for this status. Checkboxes below were not ticked during the work.
 
 **Spec:** none. The decisions below are my calls and need your review before execution.
 

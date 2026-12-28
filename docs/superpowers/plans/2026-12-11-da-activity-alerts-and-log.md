@@ -1,5 +1,7 @@
 # DA Activity Alerts and Log Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.5.2). The alert workflows are in the models repository. Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Alert the DA in Telegram about the team member's pushes, comments and dropped PRs, and give the DA a `recent-activity` skill that prints a log for an English-named window (default: since their last look).

@@ -1,5 +1,7 @@
 # Multi-platform models, subject areas, no schema folders: Implementation Plan
 
+**Status (checked 2026-12-27):** Built (v0.3.0). The object id format was changed afterwards by the 2026-12-09 plan. Checkboxes below were not ticked during the work.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The app supports many data platforms/technologies (separate canonical schema, rule applicability and AI guidance each), subject areas as a model-level list of tables, and no schema folders in the models repository, delivered as one cutover (approach A).
