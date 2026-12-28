@@ -23,10 +23,6 @@ def _names(model: dict, attribute: dict) -> tuple[str, str, str, str, str]:
     return p.get("service", ""), p.get("database", ""), p.get("schema", ""), p["name"], attribute["physical"]["name"]
 
 
-def _plain(attribute: dict) -> dict:
-    return {k: v for k, v in attribute.items() if k != "classification"}
-
-
 def _entry(kind: str, model: dict, attribute: dict, k, old_k) -> dict:
     return {"id": attribute["id"], "kind": kind, "schema": model["physical"].get("schema", ""),
             "table": model["physical"]["name"], "column": attribute["physical"]["name"],
@@ -51,7 +47,7 @@ def touched_columns(base: dict, head: dict) -> list[dict]:
             old_k = key(*_names(old, previous))
             if old_k != k:
                 found.append(_entry("renamed", model, attribute, k, old_k))
-            elif _plain(previous) != _plain(attribute):
+            elif previous != attribute:
                 found.append(_entry("changed", model, attribute, k, old_k))
     for table_id, old in sorted(before.items()):
         kept = {a["id"] for a in after[table_id]["attributes"]} if table_id in after else set()

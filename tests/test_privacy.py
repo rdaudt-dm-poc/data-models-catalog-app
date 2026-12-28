@@ -13,7 +13,7 @@ NEW_ID = "t.person.home_phone"
 def attribute(name, id=None, **more):
     return {"id": id or f"t.person.{name.lower()}", "description": "", "logical": {"name": name},
             "physical": {"name": name, "type": "nvarchar(25)", "nullable": True},
-            "classification": "unclassified", **more}
+            **more}
 
 
 def table(columns, name="Person", schema="Person"):
@@ -106,12 +106,6 @@ def test_dropped_column_is_looked_up():
     dropped = head(columns=[attribute("Title")])
     [flag] = assess(touched_columns(BASE, dropped), CATALOG, PATTERNS)
     assert (flag["kind"], flag["source"], flag["category"]) == ("dropped", "catalog", "Identity")
-
-
-def test_classification_only_edit_touches_no_column():
-    changed = copy.deepcopy(BASE)
-    changed["models/p/m/Person.yaml"]["attributes"][0]["classification"] = "pii"
-    assert touched_columns(BASE, changed) == []
 
 
 def test_label_needed_for_personal_restricted_or_not_assessed_only():
