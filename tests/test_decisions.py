@@ -249,3 +249,27 @@ def test_the_log_gets_one_line_per_close():
     assert json.loads(text) == entry and text.endswith("\n")
     assert decisions.append(text, entry) is None
     assert len(decisions.append(text, dict(entry, closed_at=EARLY)).splitlines()) == 2
+
+
+FLAGS = [{"id": "x.card_number", "source": "predicted", "level": "Restricted", "category": "PaymentCard"}]
+
+
+def test_entry_records_the_privacy_flags_the_da_saw():
+    comment = ai_comment()
+    data = json.loads(comment["body"].splitlines()[1][len("<!-- ai-data "):-len(" -->")])
+    comment["body"] = comment["body"].replace(json.dumps(data), json.dumps({**data, "privacy": FLAGS}))
+    entry = decisions.record(pull(), [comment], [], RED, PEOPLE, APP, RULES,
+                             {"change_classes": [], "impact": None, "models": 1})
+    assert entry["privacy"] == FLAGS
+
+
+def test_flags_of_an_older_commit_are_not_recorded():
+    comment = ai_comment()
+    comment["body"] = comment["body"].replace('"findings"', '"privacy": %s, "findings"' % json.dumps(FLAGS))
+    entry = decisions.record(pull(head="b" * 40), [comment], [], RED, PEOPLE, APP, RULES,
+                             {"change_classes": [], "impact": None, "models": 1})
+    assert entry["privacy"] == []
+
+
+def test_old_comment_without_privacy_still_logs():
+    assert record([])["privacy"] == []
