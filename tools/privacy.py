@@ -169,5 +169,7 @@ def section(flags: list[dict], exported_at: str | None) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def record(flags: list[dict]) -> list[dict]:
-    return [{k: f[k] for k in ("id", "source", "level", "category")} for f in flags]
+def record(flags: list[dict], limit: int = 150) -> list[dict]:
+    """What the decision log keeps: ids and results, the flagged ones first, capped."""
+    ordered = sorted(flags, key=lambda f: not needs_label([f]))
+    return [{k: f[k] for k in ("id", "source", "level", "category")} for f in ordered[:limit]]

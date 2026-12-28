@@ -501,3 +501,95 @@ def test_an_answer_without_the_candidate_list_is_not_extracted(tmp_path, monkeyp
     monkeypatch.setattr(sys, "argv", ["review", "extract", str(tmp_path / "stream.jsonl"),
                                       "--out", str(tmp_path / "raw.json")])
     assert review.main() == 1 and not (tmp_path / "raw.json").exists()
+
+
+# --- privacy
+
+CARD_NUMBER = "sqlserver.aw2019.sales.card.card_number"
+
+
+def privacy_answer(column=CARD_NUMBER, category="PaymentCard", level="Restricted"):
+    return {"column": column, "category": category, "level": level, "clause": "3.5", "reason": "a card number"}
+
+
+def reply_with(privacy=(), similar=()):
+    return json.dumps({"findings": [], "observations": [], "similar": list(similar),
+                       "privacy": list(privacy)})
+
+
+def catalog_file(*entries):
+    path = Path.cwd() / "catalog" / "columns.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"exported_at": "2026-12-28", "columns": list(entries)}), encoding="utf-8")
+
+
+def test_privacy_never_changes_the_verdict(run):
+    answered = run("finish", reply_with([privacy_answer()], [row()]))
+    with_privacy = (json.loads(answered("check.json"))["conclusion"], json.loads(answered("routing.json")))
+    plain = run("finish", reply_with([], [row()]))
+    without = (json.loads(plain("check.json"))["conclusion"], json.loads(plain("routing.json")))
+    assert with_privacy[0] == without[0] == "success"
+    assert with_privacy[1]["failures"] == without[1]["failures"] == 0
+    assert with_privacy[1]["privacy"] is True
+
+
+def test_privacy_section_is_above_the_verdict(run):
+    text = run("finish", reply_with([privacy_answer()], [row()]))("comment.md")
+    lines = text.splitlines()
+    assert lines[0].startswith("<!-- ai-review") and lines[1].startswith("<!-- ai-data")
+    assert text.index("### Privacy") < text.index("**Recommended.**")
+    assert text.index("## AI review") < text.index("### Privacy")
+    assert "Predicted" in text and "PaymentCard" in text
+
+
+def test_review_that_did_not_run_still_shows_name_matches(run):
+    read = run("finish")
+    text = read("comment.md")
+    assert "Not assessed" in text and "PaymentCard" in text
+    assert json.loads(read("routing.json"))["privacy"] is True
+    assert "privacy:" in json.loads(read("check.json"))["output"]["title"]
+
+
+def test_broken_catalog_still_completes_the_review(run):
+    (Path.cwd() / "catalog").mkdir()
+    (Path.cwd() / "catalog" / "columns.json").write_text("{", encoding="utf-8")
+    read = run("finish", reply_with([], [row()]))
+    assert json.loads(read("check.json"))["conclusion"] == "success"
+    assert "Not assessed" in read("comment.md") and "No catalog was available" in read("comment.md")
+    assert json.loads(read("routing.json"))["privacy"] is True
+
+
+def test_a_failing_privacy_part_does_not_break_the_review(run, monkeypatch):
+    def boom(*a):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(review.privacy, "touched_columns", boom)
+    read = run("finish", reply_with([], [row()]))
+    assert json.loads(read("check.json"))["conclusion"] == "success"
+    assert "privacy assessment failed" in read("comment.md")
+
+
+def test_prompt_lists_new_columns_with_the_policy(run, monkeypatch):
+    monkeypatch.setattr(review.similar, "candidates", lambda *a: {NEW_ID: []})
+    prompt = run("prepare")("prompt.txt")
+    assert "=== DATA CLASSIFICATION POLICY ===" in prompt and "AW-DCP-01" in prompt
+    column = next(line for line in prompt.split("=== NEW COLUMNS ===")[1].splitlines() if CARD_NUMBER in line)
+    assert column.split("|")[0].strip().isdigit()
+    assert "name pattern: Restricted, PaymentCard" in column
+
+
+def test_prompt_shows_catalog_neighbours_and_survives_their_failure(run, monkeypatch):
+    import numpy as np
+    monkeypatch.setattr(review.similar, "candidates", lambda *a: {NEW_ID: []})
+    monkeypatch.setattr(review.similar, "default_embedder", lambda: lambda texts: np.ones((len(texts), 2)))
+    catalog_file({"service": "local-sqlserver", "database": "AdventureWorks2019", "schema": "Sales",
+                  "table": "CreditCard", "column": "CardNumber", "type": "nvarchar(25)", "nullable": False,
+                  "description": "", "level": "Restricted", "category": "PaymentCard", "decided_by": "pattern"})
+    assert "Sales.CreditCard.CardNumber (Restricted, PaymentCard)" in run("prepare")("prompt.txt")
+
+    def fail():
+        raise review.similar.SearchError("no model")
+
+    monkeypatch.setattr(review.similar, "default_embedder", fail)
+    prompt = run("prepare")("prompt.txt")
+    assert "similar catalogued columns" not in prompt and "=== NEW COLUMNS ===" in prompt
