@@ -282,7 +282,7 @@ lineage/lineage.json          dependency edges (in the app; extractor writes it)
 <li><code>kind</code>: table or view.</li>
 <li><code>physical</code>: <code>service</code>, <code>database</code>, <code>schema</code>, <code>name</code>.</li>
 <li>Each attribute: <code>id</code>, <code>logical.name</code>, <code>description</code>, <code>physical.{name,type,nullable}</code>,
-  <code>classification</code> is optional and no longer written: classification lives in the data catalog (<code>catalog/columns.json</code>).</li>
+  <code>classification</code> is not allowed in model files: classification lives in the data catalog (<code>catalog/columns.json</code>).</li>
 <li>Relationships carry target, column pairs, cardinality, identifying flag.</li>
 </ul>
 

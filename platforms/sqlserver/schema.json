@@ -79,8 +79,7 @@
             "type": {"$ref": "#/$defs/text"},
             "nullable": {"type": "boolean"}
           }
-        },
-        "classification": {"enum": ["public", "internal", "confidential", "pii", "unclassified"]}
+        }
       }
     },
     "relationship": {

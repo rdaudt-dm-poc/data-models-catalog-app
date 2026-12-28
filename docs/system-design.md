@@ -120,7 +120,7 @@ Validated by `platforms/sqlserver/schema.json`. Required: `id`, `kind`, `descrip
 - `kind`: table or view.
 - `physical`: `service`, `database`, `schema`, `name`.
 - Each attribute: `id`, `logical.name`, `description`, `physical.{name,type,nullable}`,
-  `classification` is optional and no longer written: classification lives in the data catalog (`catalog/columns.json`).
+  `classification` is not allowed in model files: classification lives in the data catalog (`catalog/columns.json`).
 - Relationships carry target, column pairs, cardinality, identifying flag.
 
 ### 4.3 Stable identity

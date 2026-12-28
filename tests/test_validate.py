@@ -16,7 +16,6 @@ def attribute(name="CustomerID"):
         "logical": {"name": name},
         "description": "",
         "physical": {"name": name, "type": "int", "nullable": False},
-        "classification": "unclassified",
     }
 
 
@@ -213,18 +212,11 @@ def test_misspelled_field_is_reported():
     assert "ownr" in only_error(files(table(ownr="x")))
 
 
-def test_unknown_classification_is_reported():
+def test_classification_in_a_model_file_is_rejected():
     model = table()
-    model["attributes"][0]["classification"] = "secret"
+    model["attributes"][0]["classification"] = "unclassified"
 
-    assert "secret" in only_error(files(model))
-
-
-def test_a_model_without_classification_is_valid():
-    model = table()
-    del model["attributes"][0]["classification"]
-
-    assert model_errors(files(model)) == []
+    assert "classification" in only_error(files(model))
 
 
 def test_view_without_sql_is_reported():

@@ -205,12 +205,6 @@ def test_an_added_column_has_no_classification():
     assert "classification" not in text[text.index("name: Notes"):]
 
 
-def test_an_edit_keeps_the_classification_the_column_already_has():
-    column_id = f"{DEPARTMENT}.group_name"
-    result = apply_edit(files(), {"op": "update_column", "id": column_id, "fields": {"description": "New."}})
-    assert next(t for t in result.values() if t and column_id in t).count("classification: unclassified") >= 1
-
-
 def test_does_not_mutate_input():
     base = files()
     copy = dict(base)
@@ -266,7 +260,7 @@ def test_moved_file_keeps_the_line_ending_of_its_own_source_in_a_mixed_folder():
 
 def test_existing_error_in_a_renamed_file_does_not_block_the_rename():
     base = files()
-    broken = base[BUILD].replace("classification: unclassified", "classification: nonsense", 1)
+    broken = base[BUILD].replace("nullable: false", "nullable: maybe", 1)
     base[BUILD] = broken
     assert any("AWBuildVersion" in e for e in model_errors({p: t for p, t in base.items() if p.startswith(MODEL)}))
     result = apply_edit(base, {"op": "set_table", "id": BUILD_ID, "fields": {"name": "BuildVersion"}})
@@ -292,7 +286,7 @@ def test_a_file_changed_between_calls_is_not_served_from_the_cache():
     base = files()
     apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("One")})
     other = f"{MODEL}/dbo.ErrorLog.yaml"
-    base[other] = base[other].replace("classification: unclassified", "classification: nonsense", 1)
+    base[other] = base[other].replace("nullable: false", "nullable: maybe", 1)
     result = apply_edit(base, {"op": "add_column", "table": BUILD_ID, "column": column("One")})
     assert list(result) == [BUILD]
     with pytest.raises(EditError):
