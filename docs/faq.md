@@ -418,7 +418,6 @@ built. Branch in the repository itself.
 | K-02 | Relationship columns exist with matching types | Script | Blocking |
 | T-01 | No `text`, `ntext`, `image` (SQL Server) | Script | Blocking |
 | T-02 | Yes/no columns are `bit` and end in `Flag` (SQL Server) | Script + AI | Advisory |
-| C-01 | Personal information classified `pii` | Script + AI | Blocking |
 | I-01 | Breaking changes with consumers are justified | Script + AI | Blocking |
 | I-02 | Dependent views updated or listed as accepted breakage | AI | Blocking |
 | M-01 | No duplicate concepts | AI compares, code decides | Blocking |
@@ -433,9 +432,9 @@ Only new violations are reported. Renaming one bad name to another bad name coun
 
 ### Are the scripted checks complete?
 
-No. N-05 recognises only the listed abbreviations. C-01's script matches a list of column
-names (`FirstName`, `EmailAddress`, `BirthDate` and so on, including names ending in them);
-subtler cases are left to the AI. N-01 detects plurals by the word ending.
+No. N-05 recognises only the listed abbreviations. N-01 detects plurals by the word ending.
+Personal data is not a rule: the data catalog and the name patterns raise a Privacy warning
+in the AI review comment, and it never blocks.
 
 ### Can there be exceptions?
 

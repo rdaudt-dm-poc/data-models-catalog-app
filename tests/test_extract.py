@@ -93,7 +93,7 @@ def test_table_identity_names_and_placeholders(models):
     assert order["physical"]["service"] == "local-sqlserver"
     assert order["owner"] == "sales-team"
     assert order["attributes"][0]["id"] == "sqlserver.aw2019.sales.sales_order_header.sales_order_id"
-    assert order["attributes"][0]["classification"] == "unclassified"
+    assert all("classification" not in a for a in order["attributes"])
     assert model(models, "Address")["description"] == "Street data."
     assert order["logical"] == {"name": "Sales Order"}
     assert order["attributes"][0]["logical"] == {"name": "Sales Order Identifier"}

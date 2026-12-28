@@ -220,6 +220,13 @@ def test_unknown_classification_is_reported():
     assert "secret" in only_error(files(model))
 
 
+def test_a_model_without_classification_is_valid():
+    model = table()
+    del model["attributes"][0]["classification"]
+
+    assert model_errors(files(model)) == []
+
+
 def test_view_without_sql_is_reported():
     model = view([])
     del model["sql"]

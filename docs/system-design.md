@@ -120,7 +120,7 @@ Validated by `platforms/sqlserver/schema.json`. Required: `id`, `kind`, `descrip
 - `kind`: table or view.
 - `physical`: `service`, `database`, `schema`, `name`.
 - Each attribute: `id`, `logical.name`, `description`, `physical.{name,type,nullable}`,
-  `classification` (for example `unclassified`, used by the personal-information rule).
+  `classification` is optional and no longer written: classification lives in the data catalog (`catalog/columns.json`).
 - Relationships carry target, column pairs, cardinality, identifying flag.
 
 ### 4.3 Stable identity
@@ -150,7 +150,7 @@ Each `platforms/<id>/` holds `platform.yaml` (`id`, `name`, `aliases`, `namespac
 | Descriptions | D-01 present (deterministic, blocking); D-02 meaningful (AI, advisory) |
 | Keys | K-01 primary key present, K-02 relationships complete (deterministic, blocking) |
 | Types | T-01 deprecated types (deterministic, blocking, SQL Server); T-02 yes/no attributes (both, advisory, SQL Server) |
-| Classification | C-01 personal information (both, blocking) |
+| Classification | none: personal data is reported from the data catalog as a warning (section 7.2) |
 | Impact | I-01 breaking changes justified (both, blocking); I-02 dependent views updated (AI, blocking) |
 
 `standards/exceptions.yaml` lists standing exceptions as `{rule, element, reason}` where `element` is a stable id and `*` is a wildcard. `standards/RULES.md` is generated (`python -m tools.rules_md`). 
@@ -158,11 +158,12 @@ Violations already on the base are never reported: only what a change introduces
 
 ### 4.7 The demo data and its baseline
 
-The models repository holds two extracted SQL Server models as the demo data: `AdventureWorks2019` (prefix `aw2019`, 91 objects: 71 tables and 20 views, in 13 subject areas) and `AdventureWorksDW2019` (prefix `awdw2019`, 35 objects: 30 tables and 5 views, in 11 areas). Every column is `unclassified`.
+The models repository holds two extracted SQL Server models as the demo data: `AdventureWorks2019` (prefix `aw2019`, 91 objects: 71 tables and 20 views, in 13 subject areas) and `AdventureWorksDW2019` (prefix `awdw2019`, 35 objects: 30 tables and 5 views, in 11 areas).
 
 - **Extractor** (`python -m tools.extract [SERVER] [--out DIR | --check]`): reads the catalog views   through `pyodbc` (Windows login, ODBC Driver 17, `requirements-extract.txt`, `ApplicationIntent=ReadOnly`),   reads all databases before it writes anything, and produces the model files, a `model.yaml` per model and `lineage/lineage.json`. `--check` writes nothing and reports what would change and how many
   foreign keys leave their subject area; `--out DIR` writes to a scratch folder. Extraction is Windows-only for now.
 - **Inputs** in `tools/extract/`: `databases.yaml` (database to id prefix), `subject_areas.yaml` (each object's home area, plus `shared` hub objects also listed in other areas; objects not listed fall back to their schema, or `Warehouse` for `*DW2019`), `logical_names.yaml` (polished business names; the rest are generated from physical names) and `synthetic_lineage.json` (consumers and ETL past the views, flagged synthetic).
+- **Data catalog** (the models repository's `catalog/`): `python -m tools.catalog_export [SERVER]` dumps the SQL Server data dictionary (names, types, descriptions; no classification) to `catalog/export.json`, and `python -m tools.catalog_tag` tags it into `catalog/columns.json` from DA overrides in `catalog/overrides.yaml`, then the name patterns of `standards/data-classification-patterns.yaml`, then the default (Internal). `tools/catalog.py` reads it; the checks read it from `main`, never from a pull request. The policy is `standards/data-classification-policy.md`; `tools/privacy.py` turns it into the Privacy section of the AI review comment, the `privacy:review` label and the check title count. Privacy results are warnings and never change the verdict.
 - **Baseline**: the extracted models as merged, marked by an annotated tag `demo-baseline-<date>` in the models repository (latest `demo-baseline-2026-12-24`). The older `demo-baseline` tag holds an obsolete layout.
 - **Reload**: `scripts/reload-demo.ps1|.sh` restores `models/` from the newest `demo-baseline-*` tag (or `--tag`). `--local` (default) commits the restore on a new `demo/reload-<date>` branch and pushes nothing; `--pr` branches from `origin/main`, pushes and opens a pull request that a DA decides with `/decision self-merge`. It refuses on a dirty tree, untracked files under `models/`, a missing tag, or a repository that is not the models repository, and is idempotent.
 - **Seeds**: nine `seed/` branches (`s01`..`s07`, `s02-fix`, `s09`), each one commit on the baseline, give repeatable demo scenarios (`docs/demo-script.md`). They are cherry-picked onto a branch from `main`.
@@ -260,7 +261,7 @@ characters, checks out that commit into `.app/`, installs `.app/requirements.txt
 
 ### 7.2 The AI review
 
-- Prompt built by `tools.review prepare`: rule catalog (AI and both-mode rules), exceptions, platform guidance, PR description, diff classification, impact report, validator findings, and before and after text of each changed file. Every line that came from the PR is numbered so it cannot pass as an instruction.
+- Prompt built by `tools.review prepare`: rule catalog (AI and both-mode rules), exceptions, platform guidance, PR description, diff classification, impact report, validator findings, before and after text of each changed file and, when the change adds columns, the data classification policy and the new columns with their name-pattern matches and the most similar catalogued columns. Every line that came from the PR is numbered so it cannot pass as an instruction.
 - Run: `claude --print --bare --model claude-opus-5-5 --effort medium --max-budget-usd 1 --tools ""
   --strict-mcp-config --disable-slash-commands --no-session-persistence` from an empty directory,
   with a JSON schema for the output (`findings[]`, `observations[]`). `read_stream` rejects any run whose init message shows tools or MCP servers.
@@ -446,7 +447,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
 - Platforms: SQL Server only. A second platform needs `platforms/<id>/`, an extractor, and rules limited by `platforms`.
 - `lineage` comes from a file; the `LineageProvider` interface exists for a catalog-backed source. Past the views, consumers and ETL are synthetic and flagged so (5 of 102 edges at the last extraction).
-- Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are never classified by it, so rule C-01 on a personal-data column needs a DA decision until OpenMetadata tags exist.
+- Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are not classified by it: classification comes from the data catalog, which is a one-time export and can be out of date.
 - A docs-only change in the app repository still runs the whole `tool-tests` suite (parked idea to skip it).
 - Editor: about 1.5 s per edit on 91 tables (whole model reloaded each time); no retry after a failed
   edit; duplicate column names are caught in exact case only; slow-connection and YAML-bomb hardening not done; a failed rollback can leave files half changed (documented, check `git status`). The full list is in `docs/superpowers/ERD-EDITOR-WHATS-NEXT.md`.

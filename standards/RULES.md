@@ -18,7 +18,6 @@ Checks report only violations that a pull request introduces.
 | K-02 | Relationships declare cardinality; their columns exist with matching types. | blocking | validator | all |
 | T-01 | No deprecated types (text, ntext, image). | blocking | validator | sqlserver |
 | T-02 | Yes/no attributes use bit and end in Flag. | advisory | validator and AI reviewer | sqlserver |
-| C-01 | Attributes holding personal information are classified pii. | blocking | validator and AI reviewer | all |
 | I-01 | Breaking changes (drop, rename, type narrowing, nullability tightening) with downstream consumers carry a justification in the PR. | blocking | validator and AI reviewer | all |
 | I-02 | Views that depend on a changed column are updated in the same PR, or listed as accepted breakage. | blocking | AI reviewer | all |
 | M-01 | A new table does not repeat a concept another table of the same model already holds, unless the pull request justifies it on a line starting "Justification:" followed by the new table's name. | blocking | AI reviewer | all |

@@ -87,7 +87,7 @@ filter always starts at "All loaded".
   are on the diagram. Tables outside the loaded scope are in a collapsed read-only
   group, and edges to them are drawn dashed.
 - Click a table to open its form: table fields (description, owner, logical name, schema,
-  name), its columns (name, type, nullable, description, logical name, classification,
+  name), its columns (name, type, nullable, description, logical name,
   primary key), and its relationships (target, column pairs, cardinality, identifying).
   Add and delete columns and relationships; delete asks a second time. Deleting a
   column that is part of the primary key also removes it from the key (on purpose:

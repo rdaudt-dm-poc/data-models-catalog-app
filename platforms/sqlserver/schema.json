@@ -65,7 +65,7 @@
     "attribute": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "description", "physical", "classification"],
+      "required": ["id", "description", "physical"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "logical": {"$ref": "#/$defs/logical"},

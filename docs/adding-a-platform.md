@@ -66,7 +66,7 @@ are shared across platforms and kept in the schema: every object has an `id`, a
 The tools read these fields on every platform, so the schema must require them:
 `id`, `kind` (`table` or `view`), `description`, `owner`, `physical.name`,
 `attributes` (a list, possibly empty), and on each attribute `id`, `description`,
-`classification`, `physical.name`, `physical.type` and `physical.nullable`.
+`physical.name`, `physical.type` and `physical.nullable`.
 `keys`, `indexes`, `relationships` and `depends_on` are optional for the tools. Other
 `physical` fields are free: apart from `service`, they are joined in file order to
 say where an object lives (SQL Server: `database.schema.name`), so changing one is
@@ -108,7 +108,7 @@ Example (`platform_params` is not used by any rule in `standards/rules.yaml` yet
   `python -m tools.rules_md`.
 
 A new platform therefore starts with the platform-neutral rules (naming, keys,
-descriptions, classification). Add `platforms: [<id>]` rules or `platform_params` for
+descriptions). Add `platforms: [<id>]` rules or `platform_params` for
 anything specific to it, and check that existing rules limited to `sqlserver` are
 not needed on the new platform.
 
