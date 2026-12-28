@@ -23,8 +23,11 @@ the pull request branch. Design: `docs/superpowers/specs/2026-12-18-erd-co-desig
    pull request again with the same skill. The diagram shows `◆` marks on what the other
    person changed since their own last commit. They edit and save the same way.
 6. At the last meeting they go over the current state and reach a conclusion. The DA
-   then decides through the normal decision flow and approves the pull request. Nothing
-   about who approves or merges changes.
+   then decides through the normal decision flow. Nothing about who approves or merges
+   changes. A DA who pushed the last save cannot approve the pull request (the
+   `review-gate` ruleset requires approval by someone other than the last pusher): another
+   DA approves, the project member pushes a later change and the DA then approves, or the
+   DA merges through the bypass with a `/decision`.
 
 ## Commands
 
