@@ -1180,6 +1180,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tools/catalog.py</code></td><td>Reads the file-based data catalog (<code>catalog/columns.json</code>): lookup by column and similar columns</td></tr>
 <tr><td><code>tools/catalog_export.py</code></td><td>Dumps the SQL Server data dictionary to <code>catalog/export.json</code> (run by a DA)</td></tr>
 <tr><td><code>tools/catalog_tag.py</code></td><td>Tags the export from DA overrides, name patterns and the default into <code>catalog/columns.json</code></td></tr>
+<tr><td><code>tools/model_show.py</code></td><td>Shows tables, columns and relationships as they are on disk right now, and the model files changed since the last commit. The assistant uses it so it never answers from stale memory</td></tr>
 <tr><td><code>tools/areas.py</code></td><td>Writes the Subject areas section of the AI review: new tables in no area, the assignment the author proposed, new areas and moved tables</td></tr>
 <tr><td><code>tools/privacy.py</code></td><td>Finds the personal data a change touches and writes the Privacy section of the AI review</td></tr>
 <tr><td><code>tools/textsafe.py</code></td><td>Makes text from a model or a pull request safe to put in a comment</td></tr>
@@ -1221,6 +1222,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tests/test_catalog.py</code></td><td>Reading the data catalog, lookup and similar columns</td></tr>
 <tr><td><code>tests/test_catalog_export.py</code></td><td>The catalog export, with SQL Server faked</td></tr>
 <tr><td><code>tests/test_catalog_tag.py</code></td><td>Tagging: override, pattern, default</td></tr>
+<tr><td><code>tests/test_model_show.py</code></td><td>The current-state reader</td></tr>
 <tr><td><code>tests/test_areas.py</code></td><td>The Subject areas section of the AI review</td></tr>
 <tr><td><code>tests/test_privacy.py</code></td><td>Assessing touched columns and the Privacy section</td></tr>
 <tr><td><code>tests/test_strip_classification.py</code></td><td>Removing the classification line and nothing else</td></tr>

@@ -69,6 +69,9 @@ One file per object: `models/<platform>/<Model>/<stem>.yaml`. There are no
 schema folders. Copy the field order of a neighbouring file. The platform's
 schema under `platforms/` defines what is allowed.
 
+Read the file again before you change it or describe it (`python -m tools.model_show
+<table>`): the person may have edited it since you last looked.
+
 Subject areas are groups of tables, and they are edited only in the model's
 `model.yaml`. Every table id listed there must exist, and a table may be in no
 area, one or several. A model with only physical tables is fine where the

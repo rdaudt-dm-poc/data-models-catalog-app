@@ -81,8 +81,20 @@ Say this once, when you hand over the link:
 
 ## 4. While they work
 
-Answer questions about the model as usual. If they ask you to change something,
-edit the files as `model-change` describes; the editor shows the result.
+The person edits the files in the editor and you cannot see it happen, so what you
+know of the model goes out of date. Before you answer any question about tables,
+columns or relationships while the editor is open or after it was open, read the
+files again with `python -m tools.model_show <table>`. Never answer from what you
+wrote or read earlier.
+
+Catch up whenever the person says they changed something, and also before you edit
+files, run `python -m tools.preview` or open a pull request: run
+`python -m tools.model_show` (it ends with the model files that differ from the
+last commit) and `git diff -- models/`, then say in plain words what they changed,
+for example "You added the column Notes to Widget". Never overwrite their edit.
+
+If they ask you to change something, edit the files as `model-change` describes;
+the editor shows the result.
 
 ## 5. Send the change
 
@@ -107,6 +119,9 @@ environment's interpreter starts the real one as a child, so first check that th
 process id is still the one you started, then run `taskkill /PID <pid> /T /F`
 (without `/F` Windows answers that the process "can only be terminated forcefully"
 and the editor keeps running). On macOS and Linux run `kill <pid>`.
+
+After it has stopped, catch up as in step 4 before the next answer: the person may
+have made edits you have not seen. The editor closing sends you no signal.
 
 Never stop a process by name (`/IM python.exe`, `pkill python` or similar).
 Never stop a process you did not start.
