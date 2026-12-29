@@ -3366,7 +3366,39 @@ shared demo).</p>
 <p>No. Today it is a file standing in for one: nothing queries a live catalog tool. A connected catalog, such as OpenMetadata, would replace the export and tagging steps and keep producing a <code>columns.json</code> of the same shape. That integration is not built.</p>
 </section>
 <section id="f19">
-<h2>19. Glossary<a class="anchor" href="#f19" aria-label="Link to section 19"></a></h2>
+<h2>19. Subject areas<a class="anchor" href="#f19" aria-label="Link to section 19"></a></h2>
+<p>How tables are grouped in a model, and what that grouping does and does not mean.</p>
+</section>
+<section id="f19-1">
+<h3>What is a subject area?<a class="anchor" href="#f19-1" aria-label="Link to this question"></a></h3>
+<p>A named group of tables and views in one model, such as <em>Sales</em> or <em>Product Catalog</em>. It is a way to browse and draw a large model in pieces. It is not part of a table file and it is not a rule: no check judges what belongs in an area, and an area is not a schema, a permission or an owner. AdventureWorks2019 has 13 of them.</p>
+</section>
+<section id="f19-2">
+<h3>Where are subject areas defined?<a class="anchor" href="#f19-2" aria-label="Link to this question"></a></h3>
+<p>Only in the model's <code>model.yaml</code>, under <code>subject_areas</code>: an area name that maps to a list of object ids. The table files do not carry an area. So a change to an area is a change to <code>model.yaml</code>, in a pull request like any other, and a DA approves it.</p>
+</section>
+<section id="f19-3">
+<h3>What does the validator require?<a class="anchor" href="#f19-3" aria-label="Link to this question"></a></h3>
+<p><code>model-schema</code> checks that every id listed in an area is a table or view of that model, and that an area does not list the same id twice. That is all. A table may be in <strong>no area, one area or several</strong>. A model with no areas at all is valid.</p>
+</section>
+<section id="f19-4">
+<h3>How do I put a new table in an area?<a class="anchor" href="#f19-4" aria-label="Link to this question"></a></h3>
+<p>Add its id to the area's list in <code>model.yaml</code>, in the same pull request that adds the table file. With the assistant, say which area in your request; in the ERD editor, the add-table form has an optional subject area. A table you leave out of every area still exists and is still checked. It just does not appear when someone browses by area.</p>
+</section>
+<section id="f19-5">
+<h3>What happens to an area when I rename or delete a table?<a class="anchor" href="#f19-5" aria-label="Link to this question"></a></h3>
+<p>A rename changes nothing: areas list ids, and the id does not change. A delete in the ERD editor also removes the id from every area. If you delete the file by hand, remove its id from <code>model.yaml</code> too, or <code>model-schema</code> fails with "which is not a table or view of this model".</p>
+</section>
+<section id="f19-6">
+<h3>How do I see just one area as a diagram?<a class="anchor" href="#f19-6" aria-label="Link to this question"></a></h3>
+<p>In the ERD editor choose <em>A subject area</em> as the starting scope, or start it with <code>--model &lt;Model&gt; --area &lt;area&gt;</code>. The areas are listed in the model's description file. Scope can be widened by a neighbour depth of 0 to 3, so the tables an area's foreign keys point to can be drawn too. Once a diagram is open, its layout menu also has a <em>By subject area</em> option.</p>
+</section>
+<section id="f19-7">
+<h3>How were the areas of the demo models chosen?<a class="anchor" href="#f19-7" aria-label="Link to this question"></a></h3>
+<p>By hand, in <code>tools/extract/subject_areas.yaml</code>, which the extractor reads. Each object has one home area, and hub tables that many others point to can also be listed as shared in other areas so a diagram shows them. An object named in neither list falls into a default area named after its schema (or Warehouse for a <code>*DW2019</code> database). The extractor reports how many foreign keys leave their area. Areas are business terms in Title Case.</p>
+</section>
+<section id="f20">
+<h2>20. Glossary<a class="anchor" href="#f20" aria-label="Link to section 20"></a></h2>
 <table data-filterable>
 <thead>
 <tr>
@@ -3390,6 +3422,10 @@ shared demo).</p>
 <tr>
 <td>Pin (<code>app.pin</code>)</td>
 <td>The app commit CI runs</td>
+</tr>
+<tr>
+<td>Subject area</td>
+<td>A named group of tables in a model's <code>model.yaml</code>, used for browsing and diagrams</td>
 </tr>
 <tr>
 <td>Data catalog</td>
