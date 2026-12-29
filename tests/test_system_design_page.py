@@ -259,3 +259,17 @@ def test_the_app_file_map_lists_every_tracked_tool_and_test_file():
     skip = ("tests/fixtures/", "docs/superpowers/", "tools/erd_assets/", "tests/__pycache__")
     missing = [f for f in tracked if not f.startswith(skip) and f"<code>{f}</code>" not in table]
     assert not missing, missing
+
+
+def test_the_tour_player_matches_the_written_steps():
+    import json
+    text = PAGE.read_text(encoding="utf-8")
+    data = json.loads(re.search(r'<script type="application/json" id="data-tour">(.*?)</script>', text, re.S).group(1))
+    titles = [s["title"] for s in data["steps"]]
+    written = re.findall(r'<section id="t(\d+)" class="tour-step">.*?<h2>\d+\. (.*?)<a class="anchor"', text, re.S)
+    assert [t for _, t in written] == titles, "the player and the written steps must tell the same story"
+    scenes = {s["scene"] for s in data["steps"]}
+    for scene in scenes:
+        assert f"{scene}:" in text.split("var SCENES = {", 1)[1].split("};", 1)[0], scene
+    assert 'data-widget="tour"' in text and 'data-source="data-tour"' in text
+
