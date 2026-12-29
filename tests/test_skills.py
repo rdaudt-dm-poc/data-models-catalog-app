@@ -164,3 +164,8 @@ def test_the_erd_editor_skill_catches_up_with_what_the_person_edited():
     assert "git diff -- models/" in text and "catch up" in text.lower()
     # after the editor stops, before the next answer
     assert text.index("After it has stopped, catch up") > text.index("## 6. Stop it")
+
+
+def test_the_assistant_reports_classification_from_the_catalog_and_never_guesses():
+    text = read(AUTHORING_DIR / "CLAUDE.md")
+    assert "data classification" in text and "[not catalogued]" in text and "Never guess a classification" in text

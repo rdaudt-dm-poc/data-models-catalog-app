@@ -11,6 +11,7 @@ from tools.diff_classify import BREAKING, classify
 from tools.impact import assess
 from tools.erd_scope import Scope, ScopeEmpty, check_depth, check_size, describe, expand, matches_model, resolve
 from tools.layout import load_manifests, load_models, model_dir
+from tools.tags import column_tag, highest
 
 VERSION = 1
 
@@ -30,7 +31,7 @@ def _status(ident, base: dict, head: dict) -> str:
     return "unchanged" if ident in head else "removed"
 
 
-def _columns(base_obj: dict | None, head_obj: dict | None, changes: list) -> list[dict]:
+def _columns(base_obj: dict | None, head_obj: dict | None, changes: list, catalog=None) -> list[dict]:
     base_cols = {a["id"]: a for a in (base_obj or {}).get("attributes") or []}
     head_cols = {a["id"]: a for a in (head_obj or {}).get("attributes") or []}
     base_primary = set(((base_obj or {}).get("keys") or {}).get("primary") or [])
@@ -58,7 +59,8 @@ def _columns(base_obj: dict | None, head_obj: dict | None, changes: list) -> lis
         primary = head_primary if ident in head_cols else base_primary
         cols.append({"id": ident, "name": phys.get("name", ""), "type": phys.get("type", ""),
                      "nullable": bool(phys.get("nullable")), "pk": phys.get("name") in primary,
-                     "status": status, "detail": detail, "marks": [c.kind for c in mine]})
+                     "status": status, "detail": detail, "marks": [c.kind for c in mine],
+                     "tag": column_tag(catalog, head_obj if ident in head_cols else base_obj, attr)})
     return cols
 
 
@@ -91,7 +93,7 @@ def _marks(changes: list) -> list[dict]:
             for c in changes]
 
 
-def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> dict:
+def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict, catalog=None) -> dict:
     by_object: dict[str, list] = {}
     # classify wants {path: model}; only the ids matter here, so the keys are placeholders.
     for c in classify({f"b/{i}": o for i, o in base_objs.items()}, {f"h/{i}": o for i, o in head_objs.items()}):
@@ -105,9 +107,10 @@ def _build_model(key: str, base_objs: dict, head_objs: dict, manifest: dict) -> 
         status = _status(ident, base_objs, head_objs)
         if status == "unchanged" and mine:
             status = "renamed" if any(c.kind == "object_renamed" for c in mine) else "changed"
+        columns = _columns(base_objs.get(ident), head_objs.get(ident), mine, catalog)
         nodes.append({"id": ident, "name": f"{schema}.{name}" if schema else name, "schema": schema,
                       "kind": "view" if obj.get("kind") == "view" else "table", "status": status,
-                      "columns": _columns(base_objs.get(ident), head_objs.get(ident), mine),
+                      "columns": columns, "level": highest([c["tag"] for c in columns]),
                       "marks": _marks(mine), "impact": []})
     areas = {area: list(ids or []) for area, ids in (manifest.get("subject_areas") or {}).items()}
     area_of = {i: a for a, ids in areas.items() for i in ids}
@@ -174,7 +177,7 @@ def _attach_impact(models: list[dict], base_texts: dict[str, str], head_texts: d
 
 
 def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
-                  lineage=None, title: str = "", scope: Scope | None = None) -> dict:
+                  lineage=None, title: str = "", scope: Scope | None = None, catalog=None) -> dict:
     """With no scope, the PR's own change (changed + 1 hop) is loaded; only the hard cap applies."""
     pr_mode = scope is None
     scope = scope or Scope(changed=True, depth=1)
@@ -185,7 +188,7 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
     if scope.model and not keys:
         raise ScopeEmpty(f"no model matches {scope.model}")
     models = [_build_model(k, base.get(k, {}), head.get(k, {}),
-                           head_manifests.get(k) or base_manifests.get(k) or {}) for k in keys]
+                           head_manifests.get(k) or base_manifests.get(k) or {}, catalog) for k in keys]
     notes = []
     if lineage is None:
         notes.append("Impact omitted: lineage is not available.")
@@ -200,7 +203,9 @@ def build_diagram(base_texts: dict[str, str], head_texts: dict[str, str], *,
         raise error
     check_size(sum(len(ids) for ids, _ in picked), scope, ask=not pr_mode)
     kept = [_prune(m, ids, scope) for m, (ids, _) in zip(models, picked) if ids]
-    return {"version": VERSION, "title": title, "notes": notes, "models": kept}
+    # exported_at lets the page say how old the classification is; None means there is no catalog.
+    return {"version": VERSION, "title": title, "notes": notes, "models": kept,
+            "catalog": {"exported_at": catalog.exported_at} if catalog is not None else None}
 
 
 def merge_since(diagram: dict, since_diagram: dict) -> dict:

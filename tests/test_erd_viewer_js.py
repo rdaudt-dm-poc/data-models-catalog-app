@@ -189,3 +189,34 @@ def test_a_since_mark_is_drawn_on_the_node_label_and_the_column_row():
     assert out["a"][1].startswith("◆ ") and out["a"][1].endswith("c  int")
     assert not any("◆" in t for t in out["b"])
     assert "since your last save: changed" in out["side"]
+
+
+def test_data_classification_is_drawn_as_text_and_never_as_no_personal_data():
+    out = run("""
+    const mk = (name, tag) => ({ name, type: 'int', status: 'unchanged', tag });
+    const n = node('a');
+    n.level = 'Restricted';
+    n.columns = [mk('pub', { level: 'Public', category: null }), mk('mail', { level: 'Confidential', category: 'Contact' }),
+                 mk('card', { level: 'Restricted', category: 'PaymentCard' }), mk('fresh', null),
+                 { name: 'gone', type: 'int', status: 'removed', tag: null }];
+    const withCatalog = { title: 't', notes: [], catalog: { exported_at: '2026-12-28' },
+                          models: [model([], { nodes: [n], index: [{ id: 'a', name: 'a' }] })] };
+    V.setDiagram(withCatalog);
+    const texts = g => find(g, e => e.tag === 'text').map(e => e.textContent);
+    const cols = texts(drawn()[0]);
+    drawn()[0].fire('pointerdown', { clientX: 5, clientY: 5, pointerId: 1 }); svg().fire('pointerup', {});
+    const side = find(root, e => /side/.test(e.attrs.class || '')).map(e => e.textContent).join('|');
+    const legend = find(root, e => e.attrs.class === 'legend')[0].textContent;
+    V.setDiagram({ title: 't', notes: [], catalog: null, models: [model(['b'])] });
+    const none = find(root, e => e.attrs.class === 'legend')[0].textContent;
+    console.log(JSON.stringify({ cols, side, legend, none, plain: texts(drawn()[0]) }));
+    """)
+    cols = out["cols"]
+    assert cols[0].endswith("[Restricted]")                      # the table's highest level
+    assert cols[1].endswith("pub  int")                          # Public and Internal stay quiet
+    assert cols[2].endswith("[Confidential · Contact]") and cols[3].endswith("[Restricted · PaymentCard]")
+    assert cols[4].endswith("[?]")                               # not catalogued
+    assert not any("gone" in c and "[" in c for c in cols)       # a removed column carries no tag
+    assert "mail: Confidential · Contact" in out["side"] and "fresh: not catalogued" in out["side"]
+    assert "exported 2026-12-28" in out["legend"]
+    assert "No data catalog" in out["none"] and not any("[" in t for t in out["plain"])

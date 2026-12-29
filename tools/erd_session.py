@@ -28,6 +28,7 @@ from tools.impact import LINEAGE
 from tools import yamlio
 from tools.layout import load_manifests, load_models, model_dir, platform_of, table_files
 from tools.lineage import FileLineage
+from tools.tags import load_optional
 from tools.validate import model_errors
 
 LAYOUT_FILE = "erd-layout.json"
@@ -131,6 +132,7 @@ class Session:
         self._lock = threading.RLock()
         self._scope: Scope | None = None
         self._lineage = _lineage()
+        self._catalog = load_optional(self.root)
         try:
             self._seen = _read_files(self.root)
         except OSError:
@@ -261,7 +263,8 @@ class Session:
 
     def _build(self, files: dict[str, str], scope: Scope | None) -> dict:
         title = (scope.model if scope else "") or ""
-        diagram = build_diagram(self._base, files, lineage=self._lineage, title=title, scope=scope)
+        diagram = build_diagram(self._base, files, lineage=self._lineage, title=title, scope=scope,
+                                 catalog=self._catalog)
         if self._since is None:
             return diagram
         try:

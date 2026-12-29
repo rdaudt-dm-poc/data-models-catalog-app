@@ -1115,6 +1115,8 @@
     row.title = el("span", "card-title");
     head.appendChild(row.mark);
     head.appendChild(row.title);
+    row.tagEl = el("span", "card-tag");   // read-only: the catalog decides, a data architect overrides
+    head.appendChild(row.tagEl);
     var msg = el("span", "msg");
     head.appendChild(confirmDelete("Delete column", function () { action("column.delete", ids, null, msg); }));
     head.appendChild(msg);
@@ -1299,16 +1301,19 @@
     });
 
     // Marks and titles from the diagram, which compares with main.
-    var colStatus = dict(), removed = [];
+    var colStatus = dict(), colTag = dict(), removed = [];
+    var hasCatalog = isObj(S.payload && S.payload.diagram && S.payload.diagram.catalog);
     arr(node && node.columns).forEach(function (c) {
       if (!isObj(c)) return;
       colStatus[str(c.id)] = c.status;
+      colTag[str(c.id)] = isObj(c.tag) ? str(c.tag.level) + (c.tag.category ? " \u00b7 " + str(c.tag.category) : "") : "not catalogued";
       if (c.status === "removed") removed.push(str(c.name));
     });
     cols.forEach(function (c) {
       var row = open.rows[c.id], status = own(colStatus, c.id) ? colStatus[c.id] : "";
       row.mark.textContent = prefix(status) ? prefix(status) + "(" + status + ")" : "";
       row.title.textContent = incoming[colKey(c.id, "name")] || c.id;
+      row.tagEl.textContent = hasCatalog && own(colTag, c.id) ? "[" + colTag[c.id] + "]" : "";
     });
     open.removed.textContent = removed.length ? "Removed since main: " + removed.join(", ") : "";
     rels.forEach(function (r) {

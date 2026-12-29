@@ -42,6 +42,7 @@
 .card { background: #fff; border: 1px solid #d5dce3; border-radius: 4px; padding: 0.4rem; margin: 0.4rem 0; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; }
 .card-title { font-weight: 600; flex: 1; overflow-wrap: anywhere; }
+.card-tag { font-size: 0.78rem; color: #4b5866; }
 .mark { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; color: #9a6700; }
 .confirm { display: inline-flex; gap: 0.3rem; align-items: center; }
 .confirm-text { color: #b42318; font-weight: 600; }

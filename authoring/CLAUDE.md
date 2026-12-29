@@ -82,6 +82,12 @@ yourself a moment ago. Never answer from memory of the model. When something you
 told the person turns out to differ from the files, say so plainly and give the
 current state.
 
+`model_show` also prints each column's data classification from the catalog, such as
+`[Confidential, Contact]`. Report it when the person asks or when it matters.
+`[not catalogued]` means the catalog does not list the column (new, renamed or missing
+from the export), which is not the same as no personal data. Never guess a classification
+yourself: predictions for new columns are made by the AI review, not here.
+
 ## What you may not do
 
 - Approve or merge a pull request, or push to `main`.

@@ -2,6 +2,10 @@
 
 Usage: python -m tools.model_show [PATTERN ...] [--model FOLDER]
 
+Each column shows its data classification from the catalog: "[Confidential, Contact]",
+"[Internal]" or "[not catalogued]" (new, renamed or missing from the export; that does
+not mean no personal data). Nothing is predicted here.
+
 PATTERN matches the table name, "schema.name" or the id (case-insensitive,
 `*` allowed); no pattern shows every table. Reads the files in the working tree
 every time, so it also shows what a person changed in the ERD editor or in
@@ -15,6 +19,7 @@ from pathlib import Path
 
 from tools import yamlio
 from tools.layout import is_manifest, model_dir
+from tools import tags
 from tools.paths import models_root
 
 
@@ -32,7 +37,7 @@ def _matches(table: dict, patterns: list[str]) -> bool:
     return any(fnmatchcase(n.lower(), p.lower()) for p in patterns for n in names)
 
 
-def render(files: dict[str, str], patterns: list[str], model: str | None = None) -> str:
+def render(files: dict[str, str], patterns: list[str], model: str | None = None, catalog=None) -> str:
     manifests = {model_dir(p): yamlio.load(t) for p, t in files.items() if is_manifest(p)}
     out = []
     for path, text in files.items():
@@ -52,7 +57,8 @@ def render(files: dict[str, str], patterns: list[str], model: str | None = None)
         for a in table.get("attributes") or []:
             p = a.get("physical") or {}
             flags = ("PK " if p.get("name") in key else "") + ("null" if p.get("nullable", True) else "not null")
-            out.append(f"  - {p.get('name')} {p.get('type')} {flags}: {a.get('description') or '(no description)'}")
+            label = f" [{tags.text(tags.column_tag(catalog, table, a))}]" if catalog is not None else ""
+            out.append(f"  - {p.get('name')} {p.get('type')} {flags}{label}: {a.get('description') or '(no description)'}")
         for r in table.get("relationships") or []:
             cols = ", ".join(f"{k}->{v}" for k, v in (r.get("columns") or {}).items())
             out.append(f"  rel -> {r.get('to')} ({r.get('cardinality', '')}) {cols}")
@@ -74,7 +80,12 @@ def main() -> int:
     parser.add_argument("--model", help="a model folder, like models/sqlserver/AdventureWorks2019")
     args = parser.parse_args()
     root = models_root()
-    print(render(load(root), args.pattern, args.model))
+    catalog = tags.load_optional(root)
+    print(render(load(root), args.pattern, args.model, catalog))
+    print(f"Data classification from the catalog exported {catalog.exported_at}; "
+          "[not catalogued] is not the same as no personal data." if catalog
+          else "No data catalog: classification is not shown.")
+    print()
     print(uncommitted(root))
     return 0
 

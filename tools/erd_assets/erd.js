@@ -23,7 +23,7 @@
   function dict() { return Object.create(null); }
   // `user` holds the places of nodes the user dragged (or setPositions restored): id -> {x, y}.
   var state = { mi: 0, scope: "all", layout: "LR", pos: dict(), ids: [], view: { x: 20, y: 20, k: 1 },
-                selected: null, detail: true, byId: dict(), user: dict() };
+                selected: null, detail: true, byId: dict(), user: dict(), tags: true };
   var moveCb = null, moveTimer = null;
   // A pan or node drag is in progress: diagrams and positions arriving now wait for it to end.
   var dragging = false, deferred = [];
@@ -36,6 +36,32 @@
   function sinceOf(x) { return x && SINCE.hasOwnProperty(x.since) ? x.since : ""; }
   function sinceMark(x) { return sinceOf(x) ? "\u25c6 " : ""; }
   function sinceClass(x) { return sinceOf(x) ? " since" : ""; }
+
+  // Data classification from the catalog. Text, never colour alone. A column the catalog does not
+  // list is "[?]": it may be new or renamed, so it is never shown as free of personal data.
+  var LEVELS = { Public: 1, Internal: 1, Confidential: 1, Restricted: 1 };
+  var LOUD = { Confidential: 1, Restricted: 1 };
+  function hasCatalog() { return !!(diagram && diagram.catalog && typeof diagram.catalog === "object"); }
+  function tagOf(c) {
+    var t = c && c.tag;
+    return t && typeof t === "object" && LEVELS.hasOwnProperty(t.level) ? t : null;
+  }
+  function tagWords(t) { return t.level + (typeof t.category === "string" && t.category ? " \u00b7 " + t.category : ""); }
+  function tagText(c) {
+    if (!state.tags || !hasCatalog() || c.status === "removed") return "";
+    var t = tagOf(c);
+    if (!t) return "  [?]";
+    return t.category || LOUD.hasOwnProperty(t.level) ? "  [" + tagWords(t) + "]" : "";
+  }
+  function tagClass(c) {
+    if (!state.tags || !hasCatalog() || c.status === "removed") return "";
+    var t = tagOf(c);
+    if (!t) return " tag-none";
+    return LOUD.hasOwnProperty(t.level) ? " tag-" + t.level.toLowerCase() : "";
+  }
+  function levelText(n) {
+    return state.tags && hasCatalog() && LOUD.hasOwnProperty(n.level) ? "  [" + n.level + "]" : "";
+  }
 
   function make(tag, attrs, text, svg) {
     var e = svg ? document.createElementNS(NS, tag) : document.createElement(tag);
@@ -59,11 +85,11 @@
 
   // ---- node geometry -------------------------------------------------------------------
   function columnLabel(c) {
-    return sinceMark(c) + prefixOf(c.status) + (c.pk ? "PK " : "") + c.name + (c.nullable ? "?" : "") + "  " + c.type;
+    return sinceMark(c) + prefixOf(c.status) + (c.pk ? "PK " : "") + c.name + (c.nullable ? "?" : "") + "  " + c.type + tagText(c);
   }
   function titleLabel(n) {
     var breaking = (n.marks || []).some(function (m) { return m.breaking; });
-    return sinceMark(n) + (breaking ? "\u26a0" : "") + prefixOf(n.status) + n.name;
+    return sinceMark(n) + (breaking ? "\u26a0" : "") + prefixOf(n.status) + n.name + levelText(n);
   }
   function fullSize(n) {
     var longest = titleLabel(n).length + 2;
@@ -119,7 +145,7 @@
       g.appendChild(svgEl("line", { "class": "rule", x1: 0, y1: HEAD_H, x2: p.w, y2: HEAD_H }));
       (n.columns || []).forEach(function (c, i) {
         var cs = statusOf(c.status);
-        g.appendChild(svgEl("text", { "class": "col " + STATUS_CLASS[cs] + sinceClass(c), x: PAD, y: HEAD_H + 14 + i * ROW_H },
+        g.appendChild(svgEl("text", { "class": "col " + STATUS_CLASS[cs] + sinceClass(c) + tagClass(c), x: PAD, y: HEAD_H + 14 + i * ROW_H },
                             columnLabel(c)));
       });
     }
@@ -275,6 +301,15 @@
       ui.side.appendChild(div("side-row", (m.breaking ? "\u26a0 " : "") + m.kind + " " + m.element +
                               (m.detail ? ": " + m.detail : "")));
     });
+    if (hasCatalog()) {
+      ui.side.appendChild(div("side-head", "Data classification"));
+      var listed = (n.columns || []).filter(function (c) { return c.status !== "removed"; });
+      if (!listed.length) ui.side.appendChild(div("side-row", "no columns"));
+      listed.forEach(function (c) {
+        var t = tagOf(c);
+        ui.side.appendChild(div("side-row", c.name + ": " + (t ? tagWords(t) : "not catalogued")));
+      });
+    }
     ui.side.appendChild(div("side-head", "Impact"));
     if (!(n.impact || []).length) ui.side.appendChild(div("side-row", "none"));
     (n.impact || []).forEach(function (h) {
@@ -368,6 +403,15 @@
     ui.layout = picker("Layout", LAYOUTS, state.layout, function (v) { state.layout = v; reset(state.scope); });
     bar.appendChild(ui.scope.wrap);
     bar.appendChild(ui.layout.wrap);
+    if (hasCatalog()) {
+      var tagBox = make("input", { type: "checkbox", "aria-label": "Show data classification" });
+      tagBox.checked = state.tags;
+      tagBox.addEventListener("change", function () { state.tags = tagBox.checked; reset(state.scope, true); });
+      var tagLabel = make("label", { "class": "picker" });
+      tagLabel.appendChild(tagBox);
+      tagLabel.appendChild(make("span", {}, " Data classification"));
+      bar.appendChild(tagLabel);
+    }
     var fitBtn = make("button", { type: "button" }, "Fit");
     fitBtn.addEventListener("click", function () { fit(false); });
     bar.appendChild(fitBtn);
@@ -417,6 +461,13 @@
       box.appendChild(item);
     });
     box.appendChild(div("legend-item", "PK primary key \u00b7 ? nullable \u00b7 dashed = removed or not loaded"));
+    if (hasCatalog()) {
+      var when = typeof diagram.catalog.exported_at === "string" ? diagram.catalog.exported_at : "an unknown date";
+      box.appendChild(div("legend-item", "[Level \u00b7 Category] from the data catalog exported " + when +
+                          " \u00b7 [?] not in the catalog \u00b7 no tag = Public or Internal"));
+    } else {
+      box.appendChild(div("legend-item", "No data catalog: classification is not shown"));
+    }
     return box;
   }
 

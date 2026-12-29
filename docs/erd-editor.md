@@ -93,6 +93,11 @@ filter always starts at "All loaded".
   table take an optional description; every column needs one before review); delete asks a second time. Deleting a
   column that is part of the primary key also removes it from the key (on purpose:
   the key keeps its other columns); a column used by a relationship cannot be deleted.
+- Columns show their data classification from the catalog (`catalog/columns.json`), as on
+  the viewer (`docs/erd-viewer.md`): on the diagram, in the table's side panel and as a
+  read-only tag on each column card. The editor never writes it: a classification is a data
+  architect's decision, made in `catalog/overrides.yaml`. A column you just added shows
+  `[not catalogued]` until the catalog is exported again.
 - Column names must be unique in a table. The check is exact-case: `Name` and `name`
   are two different names to it, as `platform.yaml` has no case setting.
 - "Add table" creates a table file in the loaded model: schema, name, kind, description,

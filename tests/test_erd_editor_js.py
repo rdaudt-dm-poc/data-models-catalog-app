@@ -1066,3 +1066,24 @@ def test_a_hostile_table_name_in_the_since_list_is_text():
     assert out["lines"] == ["◆ <img src=x onerror=alert(1)> (added)"]
     assert "img" not in out["tags"]
     assert not any("<" in a for a in out["attrs"])
+
+
+def test_a_column_card_shows_its_data_classification_read_only():
+    out = run("""
+    const withTags = () => {
+      const p = payload({ nodes: [
+        tnode('t1', 'HR.T1', [col('t1.c1', 'c1', { pk: true, tag: { level: 'Restricted', category: 'GovernmentID', by: 'pattern' } })],
+              { status: 'changed' }),
+        tnode('t2', 'HR.T2', [col('t2.id', 'id')])] });
+      p.diagram.catalog = { exported_at: '2026-12-28' };
+      return p;
+    };
+    respond('GET /api/diagram', () => [200, withTags()]);
+    respond('GET /api/models', () => [200, MODELS]);
+    respond('GET /api/table', () => tableReply(tableData()));
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    const tags = find(panel, e => /card-tag/.test(e.attrs.class || '')).map(e => e.textContent);
+    console.log(JSON.stringify({ tags, inputs: byLabel(panel, 'Column classification').length }));
+    """)
+    assert out["tags"] == ["[Restricted · GovernmentID]"] and out["inputs"] == 0

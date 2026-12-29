@@ -15,6 +15,7 @@ from tools.erd_scope import PageTooLarge, Scope, ScopeError, ScopeTooLarge
 from tools.impact import LINEAGE, _safe
 from tools.lineage import FileLineage
 from tools.paths import models_root
+from tools.tags import load_optional
 from tools.preview import working_files
 from tools.validate import model_errors
 
@@ -131,7 +132,8 @@ def _pr_mode(args) -> tuple[str | None, str | None]:
         scope = None
         if args.depth is not None:
             scope = Scope(changed=True, depth=args.depth, allow_large=True)
-        diagram = build_diagram(base, head, lineage=_lineage(), title="ERD preview", scope=scope)
+        diagram = build_diagram(base, head, lineage=_lineage(), title="ERD preview", scope=scope,
+                                 catalog=load_optional(models_root()))
         if not diagram["models"]:
             return None, "No table, column or relationship changed, so there is nothing to draw."
         _write_page(diagram, args.out)
@@ -152,7 +154,8 @@ def _browse_mode(args) -> int:
                       whole_model=not (args.table or args.area),
                       depth=1 if args.depth is None else args.depth, allow_large=args.allow_large)
         # Same text on both sides: nothing is marked changed.
-        diagram = build_diagram(files, files, lineage=_lineage(report=True), title=args.model, scope=scope)
+        diagram = build_diagram(files, files, lineage=_lineage(report=True), title=args.model, scope=scope,
+                                 catalog=load_optional(models_root()))
         if not diagram["models"]:
             raise ScopeError("nothing to show")
         _write_page(diagram, args.out)
