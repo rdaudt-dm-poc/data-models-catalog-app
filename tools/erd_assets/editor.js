@@ -40,11 +40,16 @@
     var dot = typeof kind === "string" ? kind.indexOf(".") : -1;
     var group = dot > 0 ? kind.slice(0, dot) : "", field = dot > 0 ? kind.slice(dot + 1) : "";
     var v = value && typeof value === "object" ? value : {};
+    // A description is sent only when the person typed one.
+    function withDescription(column, from) {
+      if (get(from, "description")) column.description = get(from, "description");
+      return column;
+    }
     if (kind === "table.add") {
       var c = get(v, "column") || {};
       var out = { op: "add_table", model: ids.model, schema: get(v, "schema"), name: get(v, "name"),
                   kind: get(v, "kind"), description: get(v, "description"), owner: get(v, "owner"),
-                  columns: [{ name: get(c, "name"), type: get(c, "type"), nullable: !!get(c, "nullable") }],
+                  columns: [withDescription({ name: get(c, "name"), type: get(c, "type"), nullable: !!get(c, "nullable") }, c)],
                   primary: get(v, "pk") ? [get(c, "name")] : [] };
       if (get(v, "area")) out.area = get(v, "area");
       return out;
@@ -53,7 +58,8 @@
     if (kind === "table.yaml") return { op: "set_table_yaml", id: ids.table, text: value };
     if (kind === "column.add") {
       return { op: "add_column", table: ids.table,
-               column: { name: get(v, "name"), type: get(v, "type"), nullable: !!get(v, "nullable"), pk: !!get(v, "pk") } };
+               column: withDescription({ name: get(v, "name"), type: get(v, "type"), nullable: !!get(v, "nullable"),
+                                         pk: !!get(v, "pk") }, v) };
     }
     if (kind === "column.delete") return { op: "delete_column", id: ids.column };
     if (kind === "rel.add") {
@@ -1024,6 +1030,7 @@
     box.appendChild(el("h3", null, "New column"));
     var name = input("text", "New column name"), type = input("text", "New column type");
     var nullable = input("checkbox", "New column nullable"), pk = input("checkbox", "New column primary key");
+    var description = input("text", "New column description");
     nullable.checked = true;
     var grid = el("div", "grid");
     grid.appendChild(labelled("Name", name));
@@ -1031,12 +1038,14 @@
     grid.appendChild(labelled("Nullable", nullable, "field check"));
     grid.appendChild(labelled("Primary key", pk, "field check"));
     grid.appendChild(el("span", "hint-text", PK_HINT));
+    grid.appendChild(labelled("Description", description));
     box.appendChild(grid);
     var msg = el("span", "msg");
     msg.setAttribute("aria-live", "polite");
     box.appendChild(button("Add column", function () {
-      action("column.add", ids, { name: name.value, type: type.value, nullable: nullable.checked, pk: pk.checked }, msg,
-             function () { name.value = ""; type.value = ""; nullable.checked = true; pk.checked = false; });
+      action("column.add", ids, { name: name.value, type: type.value, nullable: nullable.checked, pk: pk.checked,
+                                  description: description.value }, msg,
+             function () { name.value = ""; type.value = ""; description.value = ""; nullable.checked = true; pk.checked = false; });
     }));
     box.appendChild(msg);
     return box;
@@ -1328,7 +1337,8 @@
     var schema = input("text", "New table schema"), name = input("text", "New table name");
     var kind = select("New table kind"), description = input("text", "New table description");
     var owner = input("text", "New table owner"), col = input("text", "First column name");
-    var type = input("text", "First column type"), nullable = input("checkbox", "First column nullable");
+    var type = input("text", "First column type"), colDescription = input("text", "First column description"),
+        nullable = input("checkbox", "First column nullable");
     var pk = input("checkbox", "First column is the primary key"), area = select("New table subject area");
     pk.checked = true;
     setOptions(kind, [["table", "table"], ["view", "view"]], "table");
@@ -1336,7 +1346,7 @@
     var ownerMsg = el("span", "msg");
     ownerMsg.setAttribute("aria-live", "polite");
     [["Schema", schema], ["Name", name], ["Kind", kind], ["Description", description], ["Owner (required)", owner],
-     ["First column name", col], ["First column type", type]].forEach(function (x) {
+     ["First column name", col], ["First column type", type], ["First column description", colDescription]].forEach(function (x) {
       var l = labelled(x[0], x[1]);
       if (x[1] === owner) l.appendChild(ownerMsg);
       grid.appendChild(l);
@@ -1352,7 +1362,7 @@
     var msg = el("span", "msg");
     msg.setAttribute("aria-live", "polite");
     function reset() {
-      [schema, name, description, owner, col, type].forEach(function (i) { i.value = ""; });
+      [schema, name, description, owner, col, type, colDescription].forEach(function (i) { i.value = ""; });
       nullable.checked = false;
       pk.checked = true;
       kind.value = "table";
@@ -1369,7 +1379,8 @@
       indexPairs().forEach(function (p) { before[p[0]] = true; });
       action("table.add", { model: S.model ? S.model.key : "" },
              { schema: schema.value, name: name.value, kind: kind.value, description: description.value,
-               owner: owner.value, column: { name: col.value, type: type.value, nullable: nullable.checked },
+               owner: owner.value, column: { name: col.value, type: type.value, nullable: nullable.checked,
+                         description: colDescription.value },
                pk: pk.checked, area: area.value }, msg, function () {
         reset();
         toggleNewTable(false);
