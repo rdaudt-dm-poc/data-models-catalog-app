@@ -77,6 +77,9 @@ Say this once, when you hand over the link:
 - Edits are saved to the files as they go, and so are the positions of moved tables.
 - Nothing is sent to the data architects until they ask you to.
 - You can still change the same files yourself, and the editor picks it up.
+- Columns show their data classification from the catalog, for example `[Confidential · Contact]`.
+  `[?]` means the catalog does not list the column (new or renamed), which is not the same as
+  no personal data. It is read-only here: a data architect changes a classification.
 - They can close the editor tab at any time.
 
 ## 4. While they work
