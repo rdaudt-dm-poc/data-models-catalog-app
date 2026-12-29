@@ -103,7 +103,8 @@ def test_no_network_references():
 
 
 def test_top_level_sections_are_numbered_in_order():
-    numbers = [int(re.match(r"(\d+)\.", text).group(1)) for tag, text in load_page().headings if tag == "h2"]
+    # the primer part has unnumbered h2 headings; only the design sections are numbered
+    numbers = [int(m.group(1)) for tag, text in load_page().headings if tag == "h2" and (m := re.match(r"(\d+)\.", text))]
     assert numbers == list(range(1, 15))
 
 
