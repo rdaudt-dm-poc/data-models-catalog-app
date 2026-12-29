@@ -31,6 +31,9 @@ body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; background
 .node.stub .box { stroke: #5b6b7c; stroke-width: 1.5; stroke-dasharray: 5 4; fill: #f2f4f6; vector-effect: non-scaling-stroke; }
 .node.stub .title { fill: #5b6b7c; font-style: italic; }
 .stublabel { font-style: italic; fill: #6b7785; }
+.col.tag-confidential { fill: #8a4b00; }
+.col.tag-restricted { fill: #a4161a; font-weight: 600; }
+.col.tag-none { fill: #6b7785; }
 .col.s-added { fill: #1a7f37; font-weight: 600; }
 .col.s-changed, .col.s-renamed { fill: #9a6700; font-weight: 600; }
 .col.s-removed { fill: #b42318; text-decoration: line-through; }

@@ -14,8 +14,21 @@ checked.
 To change tables and relationships on the diagram instead of only looking, see
 `docs/erd-editor.md`.
 
-The viewer is read-only. It reads the model YAML, each `model.yaml` and
-`lineage/lineage.json`, and nothing else. It never blocks a pull request.
+The viewer is read-only. It reads the model YAML, each `model.yaml`,
+`lineage/lineage.json` and the data catalog (`catalog/columns.json`), and nothing else.
+It never blocks a pull request.
+
+**Data classification.** When the catalog is readable, columns show their level and
+category from it, as text: `[Confidential · Contact]`, `[Restricted · PaymentCard]`. A
+table's title shows its highest level when that is Confidential or Restricted. Public and
+Internal columns with no category stay unmarked. `[?]` means the catalog does not list the
+column (new, renamed or missing from the export), which is not the same as no personal
+data. Click a table to see every column's classification in the side panel. The
+**Data classification** checkbox in the toolbar turns the tags off, and the legend gives
+the export date. Without a catalog the legend says so. Nothing is predicted here: the
+predictions for new columns are in the AI review. In a pull request preview the catalog is
+read from `main`, because the workflow runs in a checkout of `main`, never from the
+pull request.
 
 ## Run it locally
 
