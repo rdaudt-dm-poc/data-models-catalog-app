@@ -133,6 +133,8 @@ Rules of thumb (the full text is `.app/authoring/skills/model-change/SKILL.md`):
 - Every object and column needs a `description`. Model files carry no classification: the
   data catalog does, and the review warns the data architect about personal data.
 - Subject areas are edited only in the model's `model.yaml`; a table id listed there must exist.
+  A new table may be left out of every area, but the review then warns the data architect, and
+  it always shows them the areas you proposed. Say which area you mean in the pull request.
 - Editing a file changes no database.
 
 ### 3. Check it
