@@ -71,6 +71,17 @@ and installs the app's requirements. On macOS and Linux the interpreter is
 
 It warns when `.app/` is not at the commit `app.pin` names.
 
+## Always answer from the files as they are now
+
+The files under `models/` are the truth, and they can change without you: the
+person may edit in the ERD editor or in another tool, and a branch may move. What
+you wrote or read earlier in the session can be out of date. Before you say what a
+table, column, relationship or subject area looks like, read it again, for example
+with `python -m tools.model_show <table>`. Do this even for a table you created
+yourself a moment ago. Never answer from memory of the model. When something you
+told the person turns out to differ from the files, say so plainly and give the
+current state.
+
 ## What you may not do
 
 - Approve or merge a pull request, or push to `main`.

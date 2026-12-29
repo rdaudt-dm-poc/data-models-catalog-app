@@ -150,3 +150,17 @@ def test_co_design_save_flow_edge_cases_are_pinned():
 
 def test_model_change_searches_for_similar_tables():
     assert "python -m tools.similar" in read(SKILLS / "model-change" / "SKILL.md")
+
+
+def test_the_assistant_must_answer_from_the_files_as_they_are_now():
+    claude = read(AUTHORING_DIR / "CLAUDE.md")
+    assert "Always answer from the files as they are now" in claude
+    assert "python -m tools.model_show" in claude and "Never answer from memory" in claude
+
+
+def test_the_erd_editor_skill_catches_up_with_what_the_person_edited():
+    text = read(SKILLS / "erd-editor" / "SKILL.md")
+    assert text.count("python -m tools.model_show") >= 2
+    assert "git diff -- models/" in text and "catch up" in text.lower()
+    # after the editor stops, before the next answer
+    assert text.index("After it has stopped, catch up") > text.index("## 6. Stop it")
