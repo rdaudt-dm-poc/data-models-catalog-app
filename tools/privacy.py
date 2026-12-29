@@ -46,7 +46,9 @@ def touched_columns(base: dict, head: dict) -> list[dict]:
                 continue
             old_k = key(*_names(old, previous))
             if old_k != k:
-                found.append(_entry("renamed", model, attribute, k, old_k))
+                names = _names(old, previous)
+                found.append({**_entry("renamed", model, attribute, k, old_k),
+                              "old_name": ".".join(names[2:])})
             elif previous != attribute:
                 found.append(_entry("changed", model, attribute, k, old_k))
     for table_id, old in sorted(before.items()):
@@ -63,7 +65,7 @@ def assess(touched: list[dict], catalog: Catalog | None, patterns: dict) -> list
         # a renamed or dropped column is known to the catalog under its old name
         lookup = t["old_key"] if t["kind"] in ("renamed", "dropped") else t["key"]
         hit = classify_name(t["schema"], t["table"], t["column"], patterns)
-        flag = {**t, "pattern": hit, "level": None, "category": None}
+        flag = {**t, "pattern": hit, "level": None, "category": None, "decided_by": None}
         if t["kind"] == "new":
             flag["source"] = "predicted-pending"
         elif catalog is None:
@@ -73,7 +75,7 @@ def assess(touched: list[dict], catalog: Catalog | None, patterns: dict) -> list
             if entry is None:
                 flag["source"] = "not-assessed"
             else:
-                flag.update(level=entry["level"], category=entry["category"],
+                flag.update(level=entry["level"], category=entry["category"], decided_by=entry["decided_by"],
                             source="unmatched" if entry["decided_by"] == "default"
                             else "catalog-old-name" if t["kind"] == "renamed" else "catalog")
         flags.append(flag)
@@ -105,7 +107,9 @@ def add_predictions(flags: list[dict], raw) -> list[dict]:
 
 
 def needs_label(flags: list[dict]) -> bool:
-    return any(f["source"] == "not-assessed" or f.get("category") or (f.get("pattern") or (None, None))[1]
+    # A name match is a hint; a DA's override of the column is the decision, so it does not raise the label.
+    return any(f["source"] == "not-assessed" or f.get("category")
+               or (f.get("decided_by") != "override" and (f.get("pattern") or (None, None))[1])
                or f.get("level") == "Restricted" for f in flags)
 
 
@@ -113,12 +117,14 @@ def count(flags: list[dict]) -> int:
     return sum(needs_label([f]) for f in flags)
 
 
-def _name(f: dict) -> str:
-    return "`" + safe(f"{f['schema']}.{f['table']}.{f['column']}").replace("`", "'") + "`"
+def _name(f: dict, full: str | None = None) -> str:
+    return "`" + safe(full or f"{f['schema']}.{f['table']}.{f['column']}").replace("`", "'") + "`"
 
 
 def _line(f: dict) -> str:
     text = f"- {_name(f)} ({f['kind']})"
+    if f["kind"] == "renamed" and f.get("old_name"):
+        text = f"- {_name(f, f['old_name'])} → {_name(f)} (renamed)"
     if f["source"] == "not-assessed":
         text += ": not assessed"
     else:
