@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 from tools import catalog as data_catalog
-from tools import paths, privacy, similar
+from tools import areas, paths, privacy, similar
 from tools.check_parse import load_change
 from tools.classification import CATEGORIES, LEVELS, classify_name, load_patterns
 from tools.diff_classify import classify
@@ -302,12 +302,13 @@ def _data(result: dict | None, head_sha: str, runs: int, privacy: list | None = 
 
 def comment(result: dict | None, failures: int, head_sha: str, reason: str = "",
             heading: str = "No verdict.", runs: int = 0, similar_text: str = "",
-            privacy_text: str = "", privacy: list | None = None) -> str:
+            privacy_text: str = "", privacy: list | None = None, areas_text: str = "") -> str:
     foot = f"Reviewed commit {head_sha[:8]}."
     if result:
         foot += f" Rules {result['rules_sha']}."
     return (f"{MARKER} failures={failures} -->\n{_data(result, head_sha, runs, privacy)}\n## AI review\n\n"
             + (f"{privacy_text[:16000]}\n" if privacy_text else "")
+            + (f"{areas_text[:8000]}\n\n" if areas_text else "")
             + f"{_summary(result, reason, heading)[:25000]}\n\n"
             + (f"{similar_text[:12000]}\n\n" if similar_text else "") + f"{foot}\n")
 
@@ -617,8 +618,16 @@ def main() -> int:
         route = {"passed": False, "failures": previous, "privacy": False}
     _write(out / "check.json", json.dumps(payload))
     heading = "Nothing to review." if status == "unchanged" else "No verdict."
+    areas_text = ""
+    if status != "invalid":
+        try:
+            areas_text = areas.section(base_texts, head_texts)
+        except Exception as error:  # noqa: BLE001 - the notice must not hide the review
+            print(f"The subject area notice failed: {error!r}", file=sys.stderr)
+            areas_text = "## Subject areas\n\n**Not assessed.** See the Actions log."
     _write(out / "comment.md", comment(result, route["failures"], args.head, reason, heading,
-                                      runs + bool(result), compared, privacy_text, privacy.record(flags)))
+                                      runs + bool(result), compared, privacy_text, privacy.record(flags),
+                                      areas_text))
     _write(out / "routing.json", json.dumps(route))
     if result:
         _write(out / "result.json", json.dumps(result, indent=2))

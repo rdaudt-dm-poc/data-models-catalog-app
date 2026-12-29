@@ -39,6 +39,12 @@ and `ai-review` passing and the branch up to date; no pushes straight to `main`.
 The AI review advises only. It can be wrong; "unknown" in the impact report is not "safe",
 because lineage is partial and view use is judged by column name.
 
+The AI review comment always has a **Subject areas** section. It warns about new tables that
+are in no area (allowed, but yours to decide), shows the areas the author proposed for new
+tables, flags new areas, and lists changes to existing assignments. To change an assignment,
+ask the author to edit `model.yaml` on the pull request, or merge and fix it in a later pull
+request.
+
 ## With the assistant
 
 Run `claude` in your clone and say what you need.

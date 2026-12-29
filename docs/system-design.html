@@ -1180,6 +1180,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tools/catalog.py</code></td><td>Reads the file-based data catalog (<code>catalog/columns.json</code>): lookup by column and similar columns</td></tr>
 <tr><td><code>tools/catalog_export.py</code></td><td>Dumps the SQL Server data dictionary to <code>catalog/export.json</code> (run by a DA)</td></tr>
 <tr><td><code>tools/catalog_tag.py</code></td><td>Tags the export from DA overrides, name patterns and the default into <code>catalog/columns.json</code></td></tr>
+<tr><td><code>tools/areas.py</code></td><td>Writes the Subject areas section of the AI review: new tables in no area, the assignment the author proposed, new areas and moved tables</td></tr>
 <tr><td><code>tools/privacy.py</code></td><td>Finds the personal data a change touches and writes the Privacy section of the AI review</td></tr>
 <tr><td><code>tools/textsafe.py</code></td><td>Makes text from a model or a pull request safe to put in a comment</td></tr>
 <tr><td><code>tools/strip_classification.py</code></td><td>One-off: removes the per-column <code>classification</code> line from every model file</td></tr>
@@ -1220,6 +1221,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tests/test_catalog.py</code></td><td>Reading the data catalog, lookup and similar columns</td></tr>
 <tr><td><code>tests/test_catalog_export.py</code></td><td>The catalog export, with SQL Server faked</td></tr>
 <tr><td><code>tests/test_catalog_tag.py</code></td><td>Tagging: override, pattern, default</td></tr>
+<tr><td><code>tests/test_areas.py</code></td><td>The Subject areas section of the AI review</td></tr>
 <tr><td><code>tests/test_privacy.py</code></td><td>Assessing touched columns and the Privacy section</td></tr>
 <tr><td><code>tests/test_strip_classification.py</code></td><td>Removing the classification line and nothing else</td></tr>
 <tr><td><code>tests/test_preview.py</code><br><code>tests/test_activity.py</code><br><code>tests/test_session_status.py</code><br><code>tests/test_skills.py</code></td><td>Tests of the AI assistant side: preview, activity log, session status, and that the skills are well formed</td></tr>
@@ -3383,18 +3385,22 @@ shared demo).</p>
 </section>
 <section id="f19-4">
 <h3>How do I put a new table in an area?<a class="anchor" href="#f19-4" aria-label="Link to this question"></a></h3>
-<p>Add its id to the area's list in <code>model.yaml</code>, in the same pull request that adds the table file. With the assistant, say which area in your request; in the ERD editor, the add-table form has an optional subject area. A table you leave out of every area still exists and is still checked. It just does not appear when someone browses by area.</p>
+<p>Add its id to the area's list in <code>model.yaml</code>, in the same pull request that adds the table file. With the assistant, say which area in your request; in the ERD editor, the add-table form has an optional subject area. A table you leave out of every area still exists and is still checked. It just does not appear when someone browses by area. The AI review comment says which it was: see the next question.</p>
 </section>
 <section id="f19-5">
-<h3>What happens to an area when I rename or delete a table?<a class="anchor" href="#f19-5" aria-label="Link to this question"></a></h3>
-<p>A rename changes nothing: areas list ids, and the id does not change. A delete in the ERD editor also removes the id from every area. If you delete the file by hand, remove its id from <code>model.yaml</code> too, or <code>model-schema</code> fails with "which is not a table or view of this model".</p>
+<h3>What does the AI review say about areas, and what can a DA do with it?<a class="anchor" href="#f19-5" aria-label="Link to this question"></a></h3>
+<p>Every AI review comment has a <strong>Subject areas</strong> section, built by code (<code>tools/areas.py</code>), so it appears even when the review gives no verdict. It warns about new tables that are in no area (allowed, so it never blocks), shows the area the author put each new table in, flags areas that are new, and lists existing tables whose areas changed. It reports what the author wrote and does not judge it. If the DA disagrees, or wants an area for tables left out, they ask the author to edit <code>model.yaml</code> on the pull request, or merge and fix it in a later pull request that changes only <code>model.yaml</code>. Nothing tracks unassigned tables after the merge.</p>
 </section>
 <section id="f19-6">
-<h3>How do I see just one area as a diagram?<a class="anchor" href="#f19-6" aria-label="Link to this question"></a></h3>
-<p>In the ERD editor choose <em>A subject area</em> as the starting scope, or start it with <code>--model &lt;Model&gt; --area &lt;area&gt;</code>. The areas are listed in the model's description file. Scope can be widened by a neighbour depth of 0 to 3, so the tables an area's foreign keys point to can be drawn too. Once a diagram is open, its layout menu also has a <em>By subject area</em> option.</p>
+<h3>What happens to an area when I rename or delete a table?<a class="anchor" href="#f19-6" aria-label="Link to this question"></a></h3>
+<p>A rename changes nothing: areas list ids, and the id does not change. A delete in the ERD editor also removes the id from every area. If you delete the file by hand, remove its id from <code>model.yaml</code> too, or <code>model-schema</code> fails with "which is not a table or view of this model".</p>
 </section>
 <section id="f19-7">
-<h3>How were the areas of the demo models chosen?<a class="anchor" href="#f19-7" aria-label="Link to this question"></a></h3>
+<h3>How do I see just one area as a diagram?<a class="anchor" href="#f19-7" aria-label="Link to this question"></a></h3>
+<p>In the ERD editor choose <em>A subject area</em> as the starting scope, or start it with <code>--model &lt;Model&gt; --area &lt;area&gt;</code>. The areas are listed in the model's description file. Scope can be widened by a neighbour depth of 0 to 3, so the tables an area's foreign keys point to can be drawn too. Once a diagram is open, its layout menu also has a <em>By subject area</em> option.</p>
+</section>
+<section id="f19-8">
+<h3>How were the areas of the demo models chosen?<a class="anchor" href="#f19-8" aria-label="Link to this question"></a></h3>
 <p>By hand, in <code>tools/extract/subject_areas.yaml</code>, which the extractor reads. Each object has one home area, and hub tables that many others point to can also be listed as shared in other areas so a diagram shows them. An object named in neither list falls into a default area named after its schema (or Warehouse for a <code>*DW2019</code> database). The extractor reports how many foreign keys leave their area. Areas are business terms in Title Case.</p>
 </section>
 <section id="f20">

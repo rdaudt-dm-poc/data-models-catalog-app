@@ -72,7 +72,9 @@ schema under `platforms/` defines what is allowed.
 Subject areas are groups of tables, and they are edited only in the model's
 `model.yaml`. Every table id listed there must exist, and a table may be in no
 area, one or several. A model with only physical tables is fine where the
-platform's schema allows it.
+platform's schema allows it. For a new table, ask which subject area it belongs
+in and put it there. If the person does not know, leave it out and say so in the
+pull request: the review warns the data architect, who may assign one.
 
 IDs are how a change is recognised, so:
 
