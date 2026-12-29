@@ -278,6 +278,7 @@ h2:hover .anchor,h3:hover .anchor{opacity:1}
 .hero .eyebrow{font-size:.75rem;text-transform:uppercase;font-weight:700;letter-spacing:.15em;color:#b9cbd6}
 .hero h1{max-width:18ch;font-size:clamp(2.2rem,4vw,3.45rem);line-height:1.1;margin:.55rem 0 .8rem}
 .hero p{max-width:70ch;font-size:1.06rem;color:#d3dbdf;margin-bottom:1.35rem}
+.reader-view .hero+p{margin-top:1.2rem}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .hero-actions .primary-button{background:var(--ivory);color:var(--ink);border:1px solid var(--ivory);padding:.68rem .9rem}
 .hero-actions .link-button{color:#d7e6ee}
@@ -434,7 +435,7 @@ legend{font-size:.91rem;font-weight:700;padding:0 5px}
 .design-intro-note{border-left:3px solid var(--steel);background:var(--card);padding:14px 17px;margin:1rem 0;border-radius:0 5px 5px 0;font-size:.9rem}
 .design-intro-note p{margin:5px 0}
 .design-intro-note summary{cursor:pointer;font-size:.88rem;font-weight:700}
-.design-view h1{font-size:clamp(2rem,3.6vw,3rem);margin-top:1.2rem}
+.design-view>h1{font-size:clamp(2rem,3.6vw,3rem);margin-top:1.2rem}
 #design-view h2{font-size:clamp(1.55rem,2.35vw,2rem)}
 #design-view h3{font-size:1.26rem}
 #design-view section{padding-top:4px;margin-top:12px}
@@ -646,7 +647,7 @@ tag: &lt;optional&gt;</code></pre><p>CI obtains the exact pinned commit; the loc
 <li><a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository" target="_blank" rel="noopener noreferrer">GitHub rulesets and bypass settings</a>; <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners" target="_blank" rel="noopener noreferrer">CODEOWNERS</a></li>
 <li><a href="https://docs.github.com/en/actions/get-started/understand-github-actions" target="_blank" rel="noopener noreferrer">Understanding GitHub Actions</a> and <a href="https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target" target="_blank" rel="noopener noreferrer">Securely using pull_request_target</a></li>
 <li><a href="https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">About GitHub Apps</a>; <a href="https://docs.github.com/en/pages/getting-started-with-github-pages" target="_blank" rel="noopener noreferrer">GitHub Pages</a></li>
-</ul></details><footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#design">System design →</a></footer></article><article id="design-view" class="reader-view design-view" aria-label="System design" hidden><div id="design" class="design-intro" tabindex="-1"><div class="design-breadcrumb"><span class="design-kicker">Data-Model-As-Code · Original system design</span><a href="#primer">← Optional primer</a></div><div class="design-intro-note"><p><strong>Read with context.</strong> All original numbered sections, diagrams, tables and glossary are included below. Terminology and introductory wording have been clarified without changing the technical design. The new “Primer” links explain the platform concepts being used, and each primer topic links back to specific examples.</p><details><summary>Source consistency notes</summary><p>§7's opening description of trusted triggers is broader than its own detailed table and §7.4 notification events. The primer distinguishes privileged model-review automation from the separately described tests and notifications. Verify actual release and workflow definitions against the repositories before operational reliance.</p></details></div></div><h1>Data-Model-As-Code: system design</h1>
+</ul></details><footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#design">System design →</a></footer></article><article id="design-view" class="reader-view design-view" aria-label="System design" hidden><div id="design" class="hero" tabindex="-1"><span class="eyebrow">Data-Model-As-Code · System design</span><div class="hero-mark"></div><h1>System design</h1><p>Who does what, how the repositories fit together, how a model change travels from request to decision, and what keeps it trustworthy.</p><div class="hero-actions"><a class="primary-button" href="#s1">Start with the purpose →</a><a class="link-button" href="#primer">Open the primer ↗</a></div></div><div class="design-intro"><div class="design-intro-note"><p><strong>Read with context.</strong> All original numbered sections, diagrams, tables and glossary are included below. Terminology and introductory wording have been clarified without changing the technical design. The new “Primer” links explain the platform concepts being used, and each primer topic links back to specific examples.</p><details><summary>Source consistency notes</summary><p>§7's opening description of trusted triggers is broader than its own detailed table and §7.4 notification events. The primer distinguishes privileged model-review automation from the separately described tests and notifications. Verify actual release and workflow definitions against the repositories before operational reliance.</p></details></div></div>
 <p>Status as of 2026-12-28: app <code>v0.15.0</code>, models repository pinned to it (<code>app.pin</code>).
 This document describes the system as built.
 Where a statement comes from a design document rather than from running code, it says so.
@@ -1686,9 +1687,8 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </tbody>
 </table>
 </section>
-<footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#primer">← Primer</a> · <a href="#faq">FAQ →</a></footer></article><article id="faq-view" class="reader-view design-view faq-view" aria-label="FAQ" hidden><div id="faq" class="design-intro" tabindex="-1"><div class="design-breadcrumb"><span class="design-kicker">Data-Model-As-Code · Frequently asked questions</span><a href="#primer">← Optional primer</a></div></div><h1>Data-Model-As-Code: FAQ</h1>
-<p>How the solution works, what is AI and what is not, what happens to a data model change,
-and what a data architect (DA) can do with it.</p>
+<footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#primer">← Primer</a> · <a href="#faq">FAQ →</a></footer></article><article id="faq-view" class="reader-view design-view faq-view" aria-label="FAQ" hidden><div id="faq" class="hero" tabindex="-1"><span class="eyebrow">Data-Model-As-Code · FAQ</span><div class="hero-mark"></div><h1>Frequently asked questions</h1><p>How the solution works, what is AI and what is not, what happens to a data model change,
+and what a data architect (DA) can do with it.</p><div class="hero-actions"><a class="primary-button" href="#f1">Start with the basics →</a><a class="link-button" href="#design">Open the system design ↗</a></div></div>
 <p>Based on app <code>v0.15.0</code> and the models repository's workflows and rulesets as committed.
 Where this page and the code disagree, the code is right. Rules are defined only in
 <code>standards/rules.yaml</code>; the summaries here are for reading.</p>
