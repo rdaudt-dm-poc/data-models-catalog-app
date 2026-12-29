@@ -10,7 +10,6 @@ ALLOWED_PATHS = (
     "docs/demo-script.md",
     "docs/e2e-walkthrough.md",
     "docs/foundations-results.md",  # a record of what was verified for the demo
-    "docs/system-design.md",  # frozen copy
     "docs/superpowers/",  # design history
 )
 
