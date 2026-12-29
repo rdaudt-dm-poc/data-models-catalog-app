@@ -131,7 +131,8 @@ Rules of thumb (the full text is `.app/authoring/skills/model-change/SKILL.md`):
 - **Rename:** change the names, keep the id. A new id reads as a drop plus an add.
 - **Drop:** remove the column and every key, index and relationship that names it.
 - Every object and column needs a `description`. Model files carry no classification: the
-  data catalog does, and the review warns the data architect about personal data.
+  data catalog does, and the review warns the data architect about personal data. Ask the
+  assistant for a table and it also tells you each column's classification from the catalog.
 - Subject areas are edited only in the model's `model.yaml`; a table id listed there must exist.
   A new table may be left out of every area, but the review then warns the data architect, and
   it always shows them the areas you proposed. Say which area you mean in the pull request.
@@ -187,6 +188,11 @@ Optional. It edits your working tree live and never runs a git write.
 
 Get onto your `model/` branch first (step 1 above). When you are done, commit and send as
 usual. All flags, the panels and what the marks mean: `docs/erd-editor.md`.
+
+Columns show their data classification from the data catalog, for example
+`[Confidential · Contact]`. `[?]` means the catalog does not list the column, for example a
+column you just added; that is not the same as no personal data. You cannot change a
+classification here: a data architect does.
 
 To only look: `python -m tools.erd_html` writes a read-only interactive page
 (`docs/erd-viewer.md`). Pull requests in the models repository can also get a diagram

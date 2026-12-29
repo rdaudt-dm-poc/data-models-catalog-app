@@ -81,7 +81,10 @@ Everything is the GitHub page, plus `gh` and a few local tools.
         .venv/Scripts/python -m tools.preview
 
    The diagram of the change: `python -m tools.erd_editor --model <name>` on that branch,
-   or the pull request's diagram preview.
+   or the pull request's diagram preview. Both show each column's data classification from
+   the catalog (`[Restricted · GovernmentID]`); `[?]` is a column the catalog does not list.
+   The preview reads the catalog from `main`. You change a classification in
+   `catalog/overrides.yaml`, never on the diagram.
 
 ### Approve and merge
 

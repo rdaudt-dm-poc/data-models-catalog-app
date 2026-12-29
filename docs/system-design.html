@@ -1195,7 +1195,7 @@ Test files are grouped by what they cover. Filter by a path or a word.</p>
 <tr><td><code>tools/session_status.py</code></td><td>The state of a modeling session as JSON: branch, changes, requests, who is a data architect. Read-only</td></tr>
 <tr><td><code>tools/migrate_layout.py</code></td><td>One-off migration to the platform layout (kept for reference)</td></tr>
 <tr><td><code>tools/erd.py</code></td><td>Mermaid ERD of the changed objects, with every name sanitised</td></tr>
-<tr><td><code>tools/erd_data.py</code></td><td>Diagram data for the viewer: one model per directory, base and head matched by stable id</td></tr>
+<tr><td><code>tools/erd_data.py</code></td><td>Diagram data for the viewer: one model per directory, base and head matched by stable id, with each column's data classification from the catalog when there is one</td></tr>
 <tr><td><code>tools/erd_scope.py</code></td><td>Which objects a diagram loads and the limits on how many</td></tr>
 <tr><td><code>tools/erd_html.py</code></td><td>Builds the self-contained ERD page from the diagram data (untrusted input)</td></tr>
 <tr><td><code>tools/erd_edit.py</code></td><td>The editor's edit operations on path-to-text mappings; returns only the paths that change</td></tr>
@@ -3370,6 +3370,10 @@ shared demo).</p>
 <section id="f18-8">
 <h3>Is this a connected data catalog?<a class="anchor" href="#f18-8" aria-label="Link to this question"></a></h3>
 <p>No. Today it is a file standing in for one: nothing queries a live catalog tool. A connected catalog, such as OpenMetadata, would replace the export and tagging steps and keep producing a <code>columns.json</code> of the same shape. That integration is not built.</p>
+</section>
+<section id="f18-9">
+<h3>Where else can I see a column's classification?<a class="anchor" href="#f18-9" aria-label="Link to this question"></a></h3>
+<p>Beside the Privacy section of the review, three places show the catalog's level and category for columns that exist in the catalog, read-only: the <strong>ERD viewer and the pull request diagram preview</strong> (a tag such as <code>[Confidential · Contact]</code> after the column, the table's highest level on its title, a list in the side panel, and a <em>Data classification</em> toggle), the <strong>ERD editor</strong> (the same diagram, and a tag on each column card), and the <strong>modeling assistant</strong> (<code>python -m tools.model_show</code> prints it for every column it describes). A column the catalog does not list shows as <code>[?]</code> or <em>not catalogued</em>: it may be new, renamed or missing from the export, so it is never shown as free of personal data. Public and Internal columns with no category are left unmarked on the diagram. Nothing is predicted in these places: predictions for new columns are made only by the AI review. The pull request preview reads the catalog from <code>main</code>, for the same reason as the check (see above). The editor never writes a classification; a data architect changes one in <code>catalog/overrides.yaml</code>.</p>
 </section>
 <section id="f19">
 <h2>19. Subject areas<a class="anchor" href="#f19" aria-label="Link to section 19"></a></h2>
