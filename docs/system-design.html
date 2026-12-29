@@ -805,6 +805,10 @@ only advises, and decided by a human data architect (DA).</p>
    platform today.</li>
 <li><strong>Optional conveniences, never gates.</strong> The ERD viewer and editor help people see and
    draft changes. Nothing requires them, and the editor never publishes.</li>
+<li><strong>The AI is one replaceable step.</strong> Claude Code is the assumed assistant on a person's machine and
+   the assumed harness of the AI review in CI. The checks, rules, impact report, decision log and data catalog do not
+   depend on it, and the AI review itself is a single text-in, schema-checked-text-out step (see FAQ 2.11).
+   Using another model or harness has not been tried.</li>
 </ol>
 <p><strong>Non-goals</strong> (as built): the system does not deploy data definition language (DDL) statements to a database, does not hold data,
 and is not a live metadata catalog. The extractor reads SQL Server structure when a DA runs it and writes files. The extractor does not classify personal data: classification comes from the file-based data catalog (section 4.7) and reaches a pull request as a warning.</p>
@@ -1708,6 +1712,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 <h2>13. Known limits<a class="anchor" href="#s13" aria-label="Link to section 13"></a></h2>
 <div class="concept-refs" data-enhancement="primer-links" aria-label="Related primer concepts"><span class="refs-label">Primer</span><a class="ref-chip" href="#p-outputs" title="Primer: Review outputs, Pages and the decision log">Review outputs &amp; log</a></div><ul>
 <li>Platforms: SQL Server only. A second platform needs <code>platforms/&lt;id&gt;/</code>, an extractor, and rules limited by <code>platforms</code>.</li>
+<li>Harness: Claude Code is the assumed assistant and CI harness (principle 8). The checks do not depend on it, but another harness has not been tried and would need its own call, output parser and skill loading.</li>
 <li><code>lineage</code> comes from a file; the <code>LineageProvider</code> interface exists for a catalog-backed source. Past the views, consumers and ETL are synthetic and flagged so (5 of 102 edges at the last extraction).</li>
 <li>The lineage between AdventureWorks2019 and AdventureWorksDW2019 was created synthetically for demonstration purposes: SQL Server records no such dependency, so the five ETL edges from the source tables into the warehouse tables, and the two consumers (such as the Sales Overview report), come from <code>tools/extract/synthetic_lineage.json</code>. Impact reports that depend on them show a demonstration scenario, not discovered lineage.</li>
 <li>Extraction runs on Windows only (Windows login through ODBC Driver 17). Columns are not classified by it: classification comes from the data catalog, which is a one-time export and can be out of date.</li>
@@ -2057,6 +2062,16 @@ repeatable.</p>
 <h3>What still works if the AI is down?<a class="anchor" href="#f2-10" aria-label="Link to this question"></a></h3>
 <p>Validation, standards, impact, labels, ERD preview and decisions. But <code>ai-review</code> is a
 required check, so it fails, and a DA must merge through the bypass with a decision.</p>
+</section>
+<section id="f2-11">
+<h3>Is the solution tied to Claude Code?<a class="anchor" href="#f2-11" aria-label="Link to this question"></a></h3>
+<p>Today, yes, in two places, and nowhere else:</p>
+<ul>
+<li><strong>On a person's machine</strong> the AI modeling assistant is Claude Code: <code>scripts/bootstrap</code> copies the app's skills into <code>.claude/skills</code>, and the clone's <code>CLAUDE.md</code> imports the app's guidance.</li>
+<li><strong>In CI</strong> the AI review runs the <code>claude</code> command-line tool, installed at a pinned version by <code>review.yml</code>, with no tools.</li>
+</ul>
+<p>Everything else does not depend on it: model validation, the standards rules, the impact report, routing, the decision log, the data catalog and the ERD tools are ordinary Python and shell, and they run the same with no AI at all. The AI review is also narrow. It receives numbered text, has no tools, and must answer in JSON that is checked against a schema and the rule catalog. The verdict and the severities are computed outside the model.</p>
+<p>To use another model or harness you would change three things: the <code>claude</code> call in <code>review.yml</code>, the parser of its output (<code>read_stream</code> in <code>tools/review.py</code>), and the skills and bootstrap step for the assistant. The rules, the catalog and the decision log stay as they are. This has not been tried: Claude Code is what was built and tested.</p>
 </section>
 <section id="f3">
 <h2>3. Drafting a change<a class="anchor" href="#f3" aria-label="Link to section 3"></a></h2>
