@@ -2045,7 +2045,7 @@ approve.</p>
 <h3>What can the CI model see and do?<a class="anchor" href="#f2-8" aria-label="Link to this question"></a></h3>
 <p>It sees a prompt: the rule catalog, standing exceptions, platform guidance, PR description,
 change classification, impact report, validator findings, the before and after of each
-changed model file, and similar tables. It has <strong>no tools</strong>: no shell, no network, no files.
+changed model file and, when a change adds tables or columns, the similar tables and the classification policy with the new columns, their name-pattern matches and the most similar catalogued columns. It has <strong>no tools</strong>: no shell, no network, no files.
 A run that reports any tool or MCP server is rejected.</p>
 </section>
 <section id="f2-9">
@@ -3282,14 +3282,76 @@ shared demo).</p>
 <li>The AI can be wrong and varies between runs.</li>
 <li>Lineage is partial and partly synthetic.</li>
 <li>Duplicate detection: new tables, one model at a time.</li>
-<li>Extracted columns are all <code>unclassified</code>; personal-data tags are expected later.</li>
+<li>Personal-data tags come from a file-based data catalog that is a one-time export and can be out of date. Nothing connects to a live catalog. Name patterns and the AI's predictions are hints for a DA, not decisions.</li>
 <li>Very large changes get no AI review.</li>
 <li>Some decision paths are covered by tests but were not verified live
   (<code>decisions-results.md</code>).</li>
 </ul>
 </section>
 <section id="f18">
-<h2>18. Glossary<a class="anchor" href="#f18" aria-label="Link to section 18"></a></h2>
+<h2>18. The data catalog and privacy<a class="anchor" href="#f18" aria-label="Link to section 18"></a></h2>
+<p>How personal and sensitive data is flagged in a change, and what the data catalog contributes.</p>
+</section>
+<section id="f18-1">
+<h3>What is the data catalog here?<a class="anchor" href="#f18-1" aria-label="Link to this question"></a></h3>
+<p>A few files in the <code>catalog/</code> folder of the models repository, not a live service:</p>
+<ul>
+<li><code>export.json</code>: a one-time dump of the SQL Server data dictionary, one entry per column with names, types and descriptions, and no classification.</li>
+<li><code>overrides.yaml</code>: the decisions of data architects about individual columns, each with a reason.</li>
+<li><code>columns.json</code>: the tagged result that the checks read. It is generated and never edited by hand.</li>
+</ul>
+</section>
+<section id="f18-2">
+<h3>What does the solution use it for?<a class="anchor" href="#f18-2" aria-label="Link to this question"></a></h3>
+<p>One job: to tell the DA which columns in a change look like personal or sensitive data, measured against <code>standards/data-classification-policy.md</code>. It is not a rule: it produces warnings, never a failed check. It does not hold lineage (that comes from <code>lineage/</code>) and it is not part of the model files: <code>classification</code> is not allowed there.</p>
+</section>
+<section id="f18-3">
+<h3>How does a column get its level and category?<a class="anchor" href="#f18-3" aria-label="Link to this question"></a></h3>
+<p>Tagging (<code>python -m tools.catalog_tag</code>) takes the first of these that applies:</p>
+<ol>
+<li>a DA override in <code>overrides.yaml</code>;</li>
+<li>a name pattern from <code>standards/data-classification-patterns.yaml</code> (the highest matching level wins);</li>
+<li>the default: Internal, with no category.</li>
+</ol>
+<p>Levels: Public, Internal, Confidential, Restricted. Categories: Identity, Contact, GovernmentID, Credential, PaymentCard, Compensation, Demographic, Health, FreeText, Online.</p>
+</section>
+<section id="f18-4">
+<h3>What do I see on a pull request?<a class="anchor" href="#f18-4" aria-label="Link to this question"></a></h3>
+<p>When a change adds, alters, renames or drops columns, the AI review comment gets a <strong>Privacy</strong> section directly under <code>## AI review</code>. Columns are listed under what is known about them:</p>
+<ul>
+<li><strong>Catalog says</strong>: the level and category from the catalog (and, for a renamed column, the old name, to reapply after deployment).</li>
+<li><strong>Catalog default, but the name matches a policy pattern</strong>: nobody has reviewed it, but the name looks sensitive.</li>
+<li><strong>Predicted</strong>: a new column the catalog does not know yet. The AI estimates its level and category against the policy and cites the clause (at most 100 new columns per review).</li>
+<li><strong>Not assessed</strong>: the catalog or the answer was missing.</li>
+</ul>
+<p>The check title gains <code>· privacy: N to check</code>, and the <code>privacy:review</code> label is set while a column needs a DA's eye. None of it changes the verdict, the conclusion or the number of failures: a privacy finding warns and never blocks.</p>
+</section>
+<section id="f18-5">
+<h3>Why does the check read the catalog from main?<a class="anchor" href="#f18-5" aria-label="Link to this question"></a></h3>
+<p>So that a pull request cannot change its own privacy result. Both CI jobs check out <code>main</code> and read the catalog from there. A change to the catalog is itself a pull request, and a DA approves it like any other change in the models repository.</p>
+</section>
+<section id="f18-6">
+<h3>How do I correct a tag or refresh the catalog?<a class="anchor" href="#f18-6" aria-label="Link to this question"></a></h3>
+<ul>
+<li><strong>Correct one column:</strong> add an entry to <code>catalog/overrides.yaml</code> (service, database, schema, table, column, level, category and a reason), run <code>python -m tools.catalog_tag</code>, and open a pull request with both files. A DA override also stops the name-match label for that column.</li>
+<li><strong>Refresh from the database:</strong> a DA runs <code>python -m tools.catalog_export [SERVER]</code> (read-only, Windows login) and then <code>catalog_tag</code>. Until the next export, a column added by a merged change shows as Predicted again.</li>
+</ul>
+<p>The comment says when the catalog was exported, so you can judge how fresh it is.</p>
+</section>
+<section id="f18-7">
+<h3>What if the catalog is missing, old or wrong?<a class="anchor" href="#f18-7" aria-label="Link to this question"></a></h3>
+<ul>
+<li><strong>Missing or unreadable:</strong> the Privacy section says <em>Not assessed</em>, never "no personal data", and the label is set. The rest of the review is unaffected.</li>
+<li><strong>Old:</strong> the export date is in the comment. New columns are predicted, not assumed safe.</li>
+<li><strong>Wrong:</strong> a DA records an override with a reason. A name match is only a hint, and the DA decides.</li>
+</ul>
+</section>
+<section id="f18-8">
+<h3>Is this a connected data catalog?<a class="anchor" href="#f18-8" aria-label="Link to this question"></a></h3>
+<p>No. Today it is a file standing in for one: nothing queries a live catalog tool. A connected catalog, such as OpenMetadata, would replace the export and tagging steps and keep producing a <code>columns.json</code> of the same shape. That integration is not built.</p>
+</section>
+<section id="f19">
+<h2>19. Glossary<a class="anchor" href="#f19" aria-label="Link to section 19"></a></h2>
 <table data-filterable>
 <thead>
 <tr>
@@ -3313,6 +3375,14 @@ shared demo).</p>
 <tr>
 <td>Pin (<code>app.pin</code>)</td>
 <td>The app commit CI runs</td>
+</tr>
+<tr>
+<td>Data catalog</td>
+<td>Files in <code>catalog/</code> that say which columns look like personal or sensitive data</td>
+</tr>
+<tr>
+<td>Override</td>
+<td>A DA's decision about one column's level and category, with a reason, in <code>catalog/overrides.yaml</code></td>
 </tr>
 <tr>
 <td>Blocking / advisory</td>
