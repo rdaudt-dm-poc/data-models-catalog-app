@@ -174,3 +174,19 @@ def test_record_is_small():
     flags = [{"id": f"x{i}", "source": "predicted", "level": "Restricted", "category": "Contact"}
              for i in range(500)]
     assert len(record(flags)) <= 60
+
+
+def test_a_da_override_is_not_flagged_again_for_a_matching_name():
+    overridden = Catalog("x", [entry("LastName", "Internal", None, "override"),
+                               entry("Title", "Internal", None, "default")])
+    changed = copy.deepcopy(BASE)
+    changed["models/p/m/Person.yaml"]["attributes"][0]["description"] = "edited"
+    [flag] = assess(touched_columns(BASE, changed), overridden, PATTERNS)
+    assert flag["pattern"] == ("Confidential", "Identity") and not needs_label([flag])
+    [by_pattern] = assess(touched_columns(BASE, changed), CATALOG, PATTERNS)
+    assert needs_label([by_pattern])
+
+
+def test_a_renamed_column_line_names_the_old_column():
+    text = section(assess(touched_columns(BASE, renamed(BASE)), CATALOG, PATTERNS), "2026-12-28")
+    assert "`Person.Person.LastName` → `Person.Person.Surname` (renamed)" in text

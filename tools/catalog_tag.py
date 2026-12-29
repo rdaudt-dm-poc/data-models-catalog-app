@@ -44,7 +44,7 @@ def tag(export: dict, overrides: list[dict], patterns: dict) -> dict:
             raise ValueError(f"two overrides name the same column: {'.'.join(o[f] for f in NAMES[1:])}")
         by_key[k] = o
     known = {entry_key(c) for c in export["columns"]}
-    gone = [o["column"] for k, o in by_key.items() if k not in known]
+    gone = [".".join(o[f] for f in NAMES[1:]) for k, o in by_key.items() if k not in known]
     if gone:
         raise ValueError("overrides name columns that are not in the export: " + ", ".join(gone))
     columns = []
@@ -68,7 +68,7 @@ def main() -> int:
         path = root / OVERRIDES
         overrides = (yaml.safe_load(path.read_text(encoding="utf-8")) or []) if path.exists() else []
         result = tag(data, overrides, load_patterns())
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, yaml.YAMLError) as error:
         print(f"Not tagged: {error}")
         return 1
     (root / COLUMNS).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n",

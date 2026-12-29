@@ -23,7 +23,7 @@ JSON = {"Content-Type": "application/json"}
 
 def column(name):
     return {"name": name, "type": "nvarchar(50)", "nullable": True, "description": "Free text.",
-            "logical_name": "", "classification": "internal", "pk": False}
+            "logical_name": "", "pk": False}
 
 
 def add(table, name):

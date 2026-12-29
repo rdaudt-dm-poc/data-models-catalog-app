@@ -57,3 +57,14 @@ def test_main_writes_columns_and_stops_on_a_bad_override(tmp_path, monkeypatch):
 def test_two_overrides_for_one_column_fail():
     with pytest.raises(ValueError, match="FirstName"):
         tag(EXPORT, [override(column="FirstName"), override(column="FirstName", level="Public")], PATTERNS)
+
+
+def test_a_missing_override_is_named_in_full_and_bad_yaml_is_a_message(tmp_path, monkeypatch, capsys):
+    with pytest.raises(ValueError, match=r"Person\.Person\.Gone"):
+        tag(EXPORT, [override(column="Gone")], PATTERNS)
+    monkeypatch.setenv("DMC_MODELS_ROOT", str(tmp_path))
+    (tmp_path / "catalog").mkdir()
+    (tmp_path / "catalog/export.json").write_text(json.dumps(EXPORT))
+    (tmp_path / "catalog/overrides.yaml").write_text("a: [unclosed")
+    assert catalog_tag.main() == 1
+    assert "Not tagged" in capsys.readouterr().out
