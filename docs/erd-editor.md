@@ -89,7 +89,8 @@ filter always starts at "All loaded".
 - Click a table to open its form: table fields (description, owner, logical name, schema,
   name), its columns (name, type, nullable, description, logical name,
   primary key), and its relationships (target, column pairs, cardinality, identifying).
-  Add and delete columns and relationships; delete asks a second time. Deleting a
+  Add and delete columns and relationships (a new column and the first column of a new
+  table take an optional description; every column needs one before review); delete asks a second time. Deleting a
   column that is part of the primary key also removes it from the key (on purpose:
   the key keeps its other columns); a column used by a relationship cannot be deleted.
 - Column names must be unique in a table. The check is exact-case: `Name` and `name`

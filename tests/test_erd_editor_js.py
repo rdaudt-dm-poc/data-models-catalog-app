@@ -56,6 +56,9 @@ EDIT_CASES = [
     ("column.pk", {"table": "T", "column": "C"}, True, {"op": "update_column", "id": "C", "fields": {"pk": True}}),
     ("column.add", {"table": "T"}, {"name": "x", "type": "int", "nullable": True, "pk": False},
      {"op": "add_column", "table": "T", "column": {"name": "x", "type": "int", "nullable": True, "pk": False}}),
+    ("column.add", {"table": "T"}, {"name": "x", "type": "int", "nullable": True, "pk": False, "description": "Why."},
+     {"op": "add_column", "table": "T",
+      "column": {"name": "x", "type": "int", "nullable": True, "pk": False, "description": "Why."}}),
     ("column.delete", {"table": "T", "column": "C"}, None, {"op": "delete_column", "id": "C"}),
     ("rel.to", {"table": "T", "rel": "R"}, "T2", {"op": "update_relationship", "id": "R", "fields": {"to": "T2"}}),
     ("rel.cardinality", {"table": "T", "rel": "R"}, "one-to-one",
@@ -115,6 +118,8 @@ def test_edits_built_by_the_page_are_accepted_by_the_edit_module():
         ["column.description", {"table": shift, "column": column}, "Shift name."],
         ["column.nullable", {"table": shift, "column": column}, True],
         ["column.add", {"table": shift}, {"name": "Notes", "type": "nvarchar(50)", "nullable": True, "pk": False}],
+        ["column.add", {"table": shift}, {"name": "Remark", "type": "nvarchar(50)", "nullable": True, "pk": False,
+                                          "description": "A remark."}],
         ["rel.add", {"table": shift}, {"to": dept, "columns": [["ShiftID", "DepartmentID"]],
                                        "cardinality": "many-to-one", "identifying": False}],
         ["table.add", {"model": model}, {"schema": "Sales", "name": "Widget", "kind": "table", "description": "W.",
@@ -394,6 +399,21 @@ def test_delete_column_needs_two_clicks_and_add_column_posts_add_column():
     assert out["all"] == [{"op": "delete_column", "id": "t1.c1"},
                           {"op": "add_column", "table": "t1",
                            "column": {"name": "Notes", "type": "nvarchar(50)", "nullable": True, "pk": False}}]
+
+
+def test_add_column_form_sends_the_description():
+    out = run("""
+    scoped();
+    respond('POST /api/edit', () => [200, payload()]);
+    const { panel } = await boot();
+    listItem(panel, 'HR.T1').fire('click'); await flush();
+    byLabel(panel, 'New column name')[0].value = 'Notes';
+    byLabel(panel, 'New column type')[0].value = 'nvarchar(50)';
+    byLabel(panel, 'New column description')[0].value = 'Free text.';
+    button(panel, 'Add column').fire('click'); await flush();
+    console.log(JSON.stringify({ body: edits()[0].body, cleared: byLabel(panel, 'New column description')[0].value }));
+    """)
+    assert out["body"]["column"]["description"] == "Free text." and out["cleared"] == ""
 
 
 def test_relationship_form_lists_targets_fetches_target_columns_and_posts():
