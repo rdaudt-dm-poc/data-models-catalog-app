@@ -447,6 +447,17 @@ legend{font-size:.91rem;font-weight:700;padding:0 5px}
 #design-view details.textual summary{cursor:pointer;font-weight:700;color:var(--muted)}
 #design-view #s6 ol>li.current{background:var(--soft)}
 #design-view #s6 ol>li{padding:6px 5px}
+#faq-view h2{font-size:clamp(1.55rem,2.35vw,2rem)}
+#faq-view h3{font-size:1.26rem}
+#faq-view section{padding-top:4px;margin-top:12px}
+#faq-view section>p{max-width:95ch}
+#faq-view figure.widget{margin:1.25rem 0;padding:14px;border:1px solid var(--line);background:var(--card);border-radius:6px}
+#faq-view .fl-panel{background:var(--soft);border-radius:4px;padding:11px 14px}
+#faq-view .sq-status{padding:8px 0}
+#faq-view .sq-controls{gap:7px 12px;font-size:.83rem}
+#faq-view details.textual{padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:5px}
+#faq-view details.textual summary{cursor:pointer;font-weight:700;color:var(--muted)}
+#faq-view blockquote{margin:1rem 0;padding:8px 16px;border-left:3px solid var(--steel);background:var(--card);border-radius:0 5px 5px 0}#faq-view blockquote p{margin:.4rem 0}#faq-view h3{margin-top:1.4rem}
 .concept-refs{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0 12px;padding:9px 10px;border-left:2px solid var(--steel);background:var(--soft);border-radius:0 4px 4px 0;line-height:1.25}
 .concept-refs .refs-label{font-weight:700;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
 .concept-refs .ref-chip{padding:4px 7px;font-size:.72rem;font-weight:700;background:var(--card)}
@@ -470,14 +481,14 @@ legend{font-size:.91rem;font-weight:700;padding:0 5px}
 @media print{#topbar,#toc,#return-strip,.topic-nav,.hero-actions,.copy,.anchor,.simulator,.quiz-actions{display:none!important}#layout{display:block}#content{width:100%;padding:0;max-width:none}#content .reader-view[hidden]{display:block!important}.hero{min-height:0;background:white;color:black;border:1px solid #aaa}.hero p{color:black}.hero:before,.hero:after{display:none}#design-view{break-before:page}figure.widget{break-inside:avoid}a{color:inherit}.fl svg,.sq svg{min-width:0!important}}
 
 .workflow-example{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;gap:20px;margin:20px 0}.workflow-example h3{margin:0 0 .3rem}.workflow-example p{font-size:.88rem;margin:.25rem 0 .8rem}.workflow-example pre{font-size:.9rem;margin:0;min-width:0}.workflow-example dl{margin:0}.workflow-example dt{font-size:.86rem;font-weight:700}.workflow-example dd{margin:0 0 10px;font-size:.84rem;color:var(--muted)}@media(max-width:650px){.workflow-example{grid-template-columns:1fr;gap:12px}}
-</style><noscript><style>#design-view[hidden]{display:block!important} #theme-toggle,#toc-toggle,#search-box,.simulator,.quiz-actions{display:none!important}</style></noscript></head><body><a class="skip-link" href="#content">Skip to content</a><header id="topbar"><div class="topbar-inner">
+</style><noscript><style>#design-view[hidden],#faq-view[hidden]{display:block!important} #theme-toggle,#toc-toggle,#search-box,.simulator,.quiz-actions{display:none!important}</style></noscript></head><body><a class="skip-link" href="#content">Skip to content</a><header id="topbar"><div class="topbar-inner">
 <a class="brand-link" href="#primer" aria-label="roque-daudt — primer home"><span class="brand-lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 220" aria-hidden="true" >
 <title>roque-daudt standalone wordmark</title><g aria-label="roque-daudt" fill="#F4F1EA" stroke="#F4F1EA" stroke-width="5" stroke-linejoin="round" transform="translate(40.000 28.000) scale(0.17600271 -0.17600271) translate(-99.000 -742.000)"><path d="M99 0V525H167V382L160 407Q182 467 234.0 498.5Q286 530 363 530V461Q359 461 355.0 461.5Q351 462 347 462Q264 462 217.0 411.5Q170 361 170 268V0Z" transform="translate(0 0)"/><path d="M313 -5Q237 -5 176.5 29.5Q116 64 81.0 124.5Q46 185 46 263Q46 342 81.0 402.0Q116 462 176.0 496.0Q236 530 313 530Q391 530 451.5 496.0Q512 462 546.5 402.0Q581 342 581 263Q581 185 546.5 124.5Q512 64 451.0 29.5Q390 -5 313 -5ZM313 58Q370 58 414.0 83.5Q458 109 483.5 155.5Q509 202 509 263Q509 325 483.5 371.0Q458 417 414.0 442.5Q370 468 314 468Q258 468 214.0 442.5Q170 417 144.0 371.0Q118 325 118 263Q118 202 144.0 155.5Q170 109 214.0 83.5Q258 58 313 58Z" transform="translate(366 0)"/><path d="M308 -5Q233 -5 173.5 29.0Q114 63 80.0 123.0Q46 183 46 263Q46 342 80.0 402.5Q114 463 173.5 496.5Q233 530 308 530Q378 530 432.5 499.0Q487 468 519.0 408.5Q551 349 551 263Q551 177 518.5 117.5Q486 58 431.5 26.5Q377 -5 308 -5ZM313 58Q369 58 413.5 83.5Q458 109 483.5 155.5Q509 202 509 263Q509 324 483.5 370.0Q458 416 413.5 442.0Q369 468 313 468Q258 468 214.0 442.0Q170 416 144.0 370.0Q118 324 118 263Q118 202 144.0 155.5Q170 109 214.0 83.5Q258 58 313 58ZM508 -194V156L518 262L511 367V525H579V-194Z" transform="translate(958 0)"/><path d="M316 -5Q249 -5 199.0 20.0Q149 45 121.5 95.0Q94 145 94 220V525H165V228Q165 144 206.5 101.5Q248 59 323 59Q378 59 418.5 81.5Q459 104 480.5 147.0Q502 190 502 250V525H573V0H505V144L516 118Q491 60 438.5 27.5Q386 -5 316 -5Z" transform="translate(1601 0)"/><path d="M322 -5Q240 -5 178.0 29.5Q116 64 81.0 124.5Q46 185 46 263Q46 341 79.5 401.0Q113 461 171.5 495.5Q230 530 303 530Q377 530 434.5 496.5Q492 463 525.0 402.5Q558 342 558 263Q558 258 557.5 252.5Q557 247 557 241H100V294H519L491 273Q491 330 466.5 374.5Q442 419 400.0 444.0Q358 469 303 469Q249 469 206.0 444.0Q163 419 139.0 374.0Q115 329 115 271V260Q115 200 141.5 154.5Q168 109 215.5 83.5Q263 58 324 58Q372 58 413.5 75.0Q455 92 485 127L525 81Q490 39 437.5 17.0Q385 -5 322 -5Z" transform="translate(2238 0)"/><path d="M60 240V302H322V240Z" transform="translate(2807 0)"/><path d="M308 -5Q233 -5 173.5 29.0Q114 63 80.0 123.5Q46 184 46 263Q46 343 80.0 403.0Q114 463 173.5 496.5Q233 530 308 530Q377 530 431.5 499.0Q486 468 518.5 408.5Q551 349 551 263Q551 178 519.0 118.0Q487 58 432.5 26.5Q378 -5 308 -5ZM313 58Q369 58 413.5 83.5Q458 109 483.5 155.5Q509 202 509 263Q509 325 483.5 371.0Q458 417 413.5 442.5Q369 468 313 468Q258 468 214.0 442.5Q170 417 144.0 371.0Q118 325 118 263Q118 202 144.0 155.5Q170 109 214.0 83.5Q258 58 313 58ZM511 0V158L518 264L508 370V742H579V0Z" transform="translate(3154 0)"/><path d="M428 0V116L425 135V329Q425 396 387.5 432.0Q350 468 276 468Q225 468 179.0 451.0Q133 434 101 406L69 459Q109 493 165.0 511.5Q221 530 283 530Q385 530 440.5 479.5Q496 429 496 326V0ZM247 -5Q188 -5 144.5 14.5Q101 34 78.0 68.5Q55 103 55 148Q55 189 74.5 222.5Q94 256 138.5 276.5Q183 297 258 297H439V244H260Q184 244 154.5 217.0Q125 190 125 150Q125 105 160.0 78.0Q195 51 258 51Q318 51 361.5 78.5Q405 106 425 158L441 109Q421 57 371.5 26.0Q322 -5 247 -5Z" transform="translate(3797 0)"/><path d="M316 -5Q249 -5 199.0 20.0Q149 45 121.5 95.0Q94 145 94 220V525H165V228Q165 144 206.5 101.5Q248 59 323 59Q378 59 418.5 81.5Q459 104 480.5 147.0Q502 190 502 250V525H573V0H505V144L516 118Q491 60 438.5 27.5Q386 -5 316 -5Z" transform="translate(4352 0)"/><path d="M308 -5Q233 -5 173.5 29.0Q114 63 80.0 123.5Q46 184 46 263Q46 343 80.0 403.0Q114 463 173.5 496.5Q233 530 308 530Q377 530 431.5 499.0Q486 468 518.5 408.5Q551 349 551 263Q551 178 519.0 118.0Q487 58 432.5 26.5Q378 -5 308 -5ZM313 58Q369 58 413.5 83.5Q458 109 483.5 155.5Q509 202 509 263Q509 325 483.5 371.0Q458 417 413.5 442.5Q369 468 313 468Q258 468 214.0 442.5Q170 417 144.0 371.0Q118 325 118 263Q118 202 144.0 155.5Q170 109 214.0 83.5Q258 58 313 58ZM511 0V158L518 264L508 370V742H579V0Z" transform="translate(4989 0)"/><path d="M265 -5Q191 -5 151.0 35.0Q111 75 111 148V641H182V152Q182 106 205.5 81.0Q229 56 273 56Q320 56 351 83L376 32Q355 13 325.5 4.0Q296 -5 265 -5ZM17 466V525H342V466Z" transform="translate(5632 0)"/></g></svg><span class="brand-rule"></span></span><span class="brand-divider"></span><span class="brand-project"><strong>Data-Model-As-Code</strong><span>Technical design &amp; primer</span></span></a>
-<nav class="part-tabs" aria-label="Reader sections"><a class="part-tab" data-part="primer" href="#primer" aria-current="page">Primer</a><a class="part-tab" data-part="design" href="#design">System design</a></nav><span class="spacer"></span>
-<div id="search-box"><input id="search" type="search" placeholder="Search both parts (/)" aria-label="Search both parts" autocomplete="off"><ul id="search-results" aria-label="Search results" hidden></ul></div>
+<nav class="part-tabs" aria-label="Reader sections"><a class="part-tab" data-part="primer" href="#primer" aria-current="page">Primer</a><a class="part-tab" data-part="design" href="#design">System design</a><a class="part-tab" data-part="faq" href="#faq">FAQ</a></nav><span class="spacer"></span>
+<div id="search-box"><input id="search" type="search" placeholder="Search all parts (/)" aria-label="Search all parts" autocomplete="off"><ul id="search-results" aria-label="Search results" hidden></ul></div>
 <button id="theme-toggle" type="button" aria-label="Theme: system">Theme: system</button><button id="toc-toggle" type="button" aria-expanded="false" aria-controls="toc">Contents</button></div></header><div id="layout"><nav id="toc" aria-label="Contents"></nav><main id="content" tabindex="-1"><div id="return-strip" hidden><a id="return-link" href="#primer">Return to previous passage</a><button type="button" id="dismiss-return" aria-label="Dismiss return link">Dismiss</button></div><article id="primer-view" class="reader-view primer-view" aria-label="Primer">
 <div id="primer" class="hero" tabindex="-1"><span class="eyebrow">Data-Model-As-Code · Optional primer</span><div class="hero-mark"></div><h1>Git, GitHub and continuous integration</h1><p>This optional primer introduces Git, GitHub, GitHub Actions and continuous integration (CI) concepts relevant to Data-Model-As-Code (DMAC). Readers already familiar with these concepts may proceed directly to the system design.</p><div class="hero-actions"><a class="primary-button" href="#p-stack">Start the primer →</a><a class="link-button" href="#design">Open system design ↗</a></div></div>
-<div class="intro-band"><p><strong>Two connected resources.</strong><br>Explore the primer in sequence or consult individual topics as needed. The system design and its interactive diagrams are included in this same file.</p><div class="guide-steps"><a href="#p-repository">Git fundamentals</a><span>→</span><a href="#p-pr">GitHub governance</a><span>→</span><a href="#p-ci">Actions & CI</a><span>→</span><a href="#p-practice">Apply</a></div></div>
+<div class="intro-band"><p><strong>Three connected resources.</strong><br>Explore the primer in sequence or consult individual topics as needed. The system design with its interactive diagrams, and the FAQ, are included in this same file.</p><div class="guide-steps"><a href="#p-repository">Git fundamentals</a><span>→</span><a href="#p-pr">GitHub governance</a><span>→</span><a href="#p-ci">Actions & CI</a><span>→</span><a href="#p-practice">Apply</a></div></div>
 <section class="primer-topic" id="p-stack" data-group="Foundations"><span class="section-kicker">Foundations</span><h2>Git, GitHub and Actions<a class="anchor" href="#p-stack" aria-label="Link to Git, GitHub and Actions"></a></h2><p class="topic-subtitle">Three layers, one governed model-change process</p>
 <p class="lead">In Data-Model-As-Code, each table or view has a structured text file, every accepted change has a recorded history, and proposed changes pass through a governed review process. Git, GitHub and GitHub Actions provide complementary capabilities for this process.</p>
 <div class="stack-diagram" aria-label="Three complementary layers">
@@ -1675,7 +1686,1590 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 </tbody>
 </table>
 </section>
-<footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#primer">← Primer</a></footer></article></main></div><script type="application/json" id="data-life-of-change">{"participants": [{"id": "U", "label": "Project team member"}, {"id": "A", "label": "Local AI assistant"}, {"id": "W", "label": "Local working tree"}, {"id": "G", "label": "GitHub (models repo)"}, {"id": "C", "label": "GitHub Actions (AI-powered)"}, {"id": "D", "label": "Data architect"}], "steps": [{"n": 1, "title": "Draft", "anchor": "s6-step-1"}, {"n": 2, "title": "Preview", "anchor": "s6-step-2"}, {"n": 3, "title": "Describe", "anchor": "s6-step-3"}, {"n": 4, "title": "Submit", "anchor": "s6-step-4"}, {"n": 5, "title": "Automated review", "anchor": "s6-step-5"}, {"n": 6, "title": "Decision", "anchor": "s6-step-6"}, {"n": 7, "title": "Merge and log", "anchor": "s6-step-7"}], "messages": [{"step": 1, "from": "U", "to": "A", "text": "describes a need", "kind": "call"}, {"step": 1, "from": "A", "to": "W", "text": "edits models/ (skill model-change)", "kind": "call"}, {"step": 2, "from": "A", "to": "U", "text": "shows design and impact (impact-preview, tools.preview)", "kind": "call"}, {"step": 3, "from": "A", "to": "W", "text": "writes the PR body (pull_request_template.md)", "kind": "call"}, {"step": 4, "from": "U", "to": "A", "text": "confirms", "kind": "call"}, {"step": 4, "from": "A", "to": "G", "text": "branch model/\u003ctopic\u003e, push, draft PR (open-model-pr)", "kind": "call"}, {"step": 5, "from": "G", "to": "C", "text": "pull_request_target", "kind": "call"}, {"step": 5, "from": "C", "to": "D", "text": "PR opened or pushed", "kind": "notification"}, {"step": 5, "from": "C", "to": "G", "text": "model-schema, standards, ai-review, labels, impact comment, ERD preview", "kind": "result"}, {"step": 5, "from": "C", "to": "D", "text": "AI review verdict", "kind": "notification"}, {"step": 5, "from": "C", "to": "U", "text": "AI review verdict", "kind": "notification"}, {"step": 6, "from": "D", "to": "G", "text": "approve / reject / /decision comment", "kind": "call"}, {"step": 6, "from": "C", "to": "U", "text": "DA review or comment", "kind": "notification"}, {"step": 7, "from": "G", "to": "G", "text": "merge (gated)", "kind": "call"}, {"step": 7, "from": "C", "to": "U", "text": "merged", "kind": "notification"}, {"step": 7, "from": "C", "to": "G", "text": "decision log line on decision-log branch", "kind": "result"}]}</script>
+<footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#primer">← Primer</a> · <a href="#faq">FAQ →</a></footer></article><article id="faq-view" class="reader-view design-view faq-view" aria-label="FAQ" hidden><div id="faq" class="design-intro" tabindex="-1"><div class="design-breadcrumb"><span class="design-kicker">Data-Model-As-Code · Frequently asked questions</span><a href="#primer">← Optional primer</a></div></div><h1>Data-Model-As-Code: FAQ</h1>
+<p>How the solution works, what is AI and what is not, what happens to a data model change,
+and what a data architect (DA) can do with it.</p>
+<p>Based on app <code>v0.15.0</code> and the models repository's workflows and rulesets as committed.
+Where this page and the code disagree, the code is right. Rules are defined only in
+<code>standards/rules.yaml</code>; the summaries here are for reading.</p>
+<section id="f1">
+<h2>1. The basics<a class="anchor" href="#f1" aria-label="Link to section 1"></a></h2>
+
+</section>
+<section id="f1-1">
+<h3>What is this?<a class="anchor" href="#f1-1" aria-label="Link to this question"></a></h3>
+<p>A way to keep data models as files in git. A model change is a pull request (PR): drafted
+with help, checked automatically, reviewed by an AI that only advises, and decided by a
+human data architect.</p>
+</section>
+<section id="f1-2">
+<h3>What problem does it solve?<a class="anchor" href="#f1-2" aria-label="Link to this question"></a></h3>
+<p>Model changes get a consistent standard, a visible impact on downstream consumers, a
+recorded decision and a full history, without relying on a reviewer to remember every rule.</p>
+</section>
+<section id="f1-3">
+<h3>What are the guiding principles?<a class="anchor" href="#f1-3" aria-label="Link to this question"></a></h3>
+<ul>
+<li><strong>Models are code.</strong> One YAML file per table or view, reviewed in a PR.</li>
+<li><strong>Checks advise, a person decides.</strong> Only a DA approves. No AI approves or merges.</li>
+<li><strong>One definition of a rule.</strong> <code>standards/rules.yaml</code>.</li>
+<li><strong>The enforcing code is pinned.</strong> Changing what is enforced is itself reviewed.</li>
+<li><strong>PR content is data.</strong> It is never executed.</li>
+</ul>
+</section>
+<section id="f1-4">
+<h3>Does it change any database?<a class="anchor" href="#f1-4" aria-label="Link to this question"></a></h3>
+<p>No. It does not deploy DDL, hold data, or act as a live metadata catalog. Merging a PR
+changes the <em>model</em>, not a database.</p>
+</section>
+<section id="f1-5">
+<h3>Which platforms are supported?<a class="anchor" href="#f1-5" aria-label="Link to this question"></a></h3>
+<p>SQL Server only, today. The core is platform-neutral; each platform adds a folder under
+<code>platforms/</code> (see <code>adding-a-platform.md</code>).</p>
+</section>
+<section id="f1-6">
+<h3>Who is involved?<a class="anchor" href="#f1-6" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Actor</th>
+<th>What they do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project team member</td>
+<td>Describes a need, agrees a design, confirms submission</td>
+</tr>
+<tr>
+<td>Data architect (DA)</td>
+<td>Reviews, decides, merges, moves the app pin, approves rule changes</td>
+</tr>
+<tr>
+<td>Modeling assistant</td>
+<td>Claude Code on your machine, with the app's skills</td>
+</tr>
+<tr>
+<td>AI reviewer</td>
+<td>The <code>claude</code> CLI in CI, with no tools</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>GitHub Actions plus a GitHub App that reports the checks</td>
+</tr>
+<tr>
+<td>App maintainer</td>
+<td>Changes the tools by PR in the app repository</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f1-7">
+<h3>How does the system know whether I am a DA?<a class="anchor" href="#f1-7" aria-label="Link to this question"></a></h3>
+<p>From <code>config/project.yaml</code> in the models repository, under <code>people:</code> (<code>da</code> or <code>project</code>),
+read from <code>main</code> and never from the PR. So a PR cannot grant its own author a role. The DA
+also belongs to the GitHub team that owns the repository (<code>CODEOWNERS</code>).</p>
+</section>
+<section id="f1-8">
+<h3>Why are there two repositories?<a class="anchor" href="#f1-8" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Holds</th>
+<th>Merging needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App (<code>data-models-catalog-app</code>)</td>
+<td>Tools, rules, platforms, skills, lineage</td>
+<td>A PR and the <code>tool-tests</code> check</td>
+</tr>
+<tr>
+<td>Models (<code>data-models-catalog</code>)</td>
+<td>Models, workflows, rulesets, <code>config/project.yaml</code>, <code>app.pin</code></td>
+<td>The full review gate</td>
+</tr>
+</tbody>
+</table>
+<p>The models repository runs the app at the exact commit <code>app.pin</code> names. An app change has
+no effect until a DA approves a PR that moves the pin.</p>
+</section>
+<section id="f1-9">
+<h3>Where do the models live?<a class="anchor" href="#f1-9" aria-label="Link to this question"></a></h3>
+<p>models/<platform>/<Model>/
+      model.yaml                  platform, prefix, subject areas
+      <schema>.<name>.yaml        one table or view</p>
+</section>
+<section id="f1-10">
+<h3>What are stable ids and why do they matter?<a class="anchor" href="#f1-10" aria-label="Link to this question"></a></h3>
+<p>Every object, column and relationship has an id such as
+<code>sqlserver.aw2019.sales.currency</code>. It does not come from the physical name, so a rename
+keeps its id and is seen as a rename. <strong>If you change the id, the system sees a drop plus
+an add.</strong></p>
+</section>
+<section id="f2">
+<h2>2. AI and deterministic workflows<a class="anchor" href="#f2" aria-label="Link to section 2"></a></h2>
+
+</section>
+<section id="f2-1">
+<h3>Where exactly is AI used?<a class="anchor" href="#f2-1" aria-label="Link to this question"></a></h3>
+<p>In two places:</p>
+<ol>
+<li><strong>On your machine:</strong> the modeling assistant (Claude Code with the app's skills).</li>
+<li><strong>In CI:</strong> one job, <code>ai</code>, inside the <code>review</code> workflow.</li>
+</ol>
+<p>Everything else is ordinary code.</p>
+</section>
+<section id="f2-2">
+<h3>The full map<a class="anchor" href="#f2-2" aria-label="Link to this question"></a></h3>
+<table data-filterable>
+<thead>
+<tr>
+<th>Activity</th>
+<th>Where</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Turning a business need into a design</td>
+<td>Local</td>
+<td><strong>AI</strong></td>
+</tr>
+<tr>
+<td>Editing model files on request</td>
+<td>Local</td>
+<td><strong>AI</strong> (or you, by hand)</td>
+</tr>
+<tr>
+<td><code>model-review</code> skill (predicts the CI review)</td>
+<td>Local</td>
+<td><strong>AI</strong></td>
+</tr>
+<tr>
+<td>Explaining impact, findings, status, activity</td>
+<td>Local</td>
+<td><strong>AI</strong> over deterministic output</td>
+</tr>
+<tr>
+<td>Drafting a <code>/decision</code> comment</td>
+<td>Local</td>
+<td><strong>AI</strong> drafts, the DA confirms</td>
+</tr>
+<tr>
+<td>Similar-table search (<code>tools.similar</code>)</td>
+<td>Local and CI</td>
+<td>Embedding model (machine learning, not an LLM)</td>
+</tr>
+<tr>
+<td><code>tools.preview</code> (validate, rules, impact)</td>
+<td>Local</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td>ERD viewer and editor</td>
+<td>Local</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td><code>model-schema</code> check</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td><code>standards</code> check</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td>Impact report</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td>Building the review prompt</td>
+<td>CI</td>
+<td>Deterministic, plus the embedding search</td>
+</tr>
+<tr>
+<td><strong>The review itself</strong> (<code>ai</code> job)</td>
+<td>CI</td>
+<td><strong>AI</strong></td>
+</tr>
+<tr>
+<td>Severity and verdict</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td>Duplicate verdict</td>
+<td>CI</td>
+<td>AI compares, code decides</td>
+</tr>
+<tr>
+<td>Labels, reviewers, ready-for-review</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td><code>/decision</code> parsing, decision log, bypass detection</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+<tr>
+<td>Pin review, ERD preview, notifications</td>
+<td>CI</td>
+<td>Deterministic</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f2-3">
+<h3>Which LLM does the CI review use, and where is it set?<a class="anchor" href="#f2-3" aria-label="Link to this question"></a></h3>
+<p>As command-line flags in the models repository's <code>.github/workflows/review.yml</code>:</p>
+<pre><code>--model claude-opus-5-5 --effort medium --max-budget-usd 1
+</code></pre>
+<p>The CLI version is pinned in the same file, and the key is the <code>ANTHROPIC_API_KEY</code> secret.
+Changing the model is a PR in the models repository; moving <code>app.pin</code> does not do it.</p>
+</section>
+<section id="f2-4">
+<h3>Which LLM does my local assistant use?<a class="anchor" href="#f2-4" aria-label="Link to this question"></a></h3>
+<p>Whatever your own Claude Code is set to. The project does not pin it, so two people may get
+different drafts.</p>
+</section>
+<section id="f2-5">
+<h3>What does a CI review cost?<a class="anchor" href="#f2-5" aria-label="Link to this question"></a></h3>
+<p>In the recorded test runs, $0.04 to $0.10 per review, with a cap of $1 per run.</p>
+</section>
+<section id="f2-6">
+<h3>Can the AI approve or merge?<a class="anchor" href="#f2-6" aria-label="Link to this question"></a></h3>
+<p>No. It produces findings. The <code>ai-review</code> check passes or fails, and a DA still has to
+approve.</p>
+</section>
+<section id="f2-7">
+<h3>Is the AI the one that decides "Recommended"?<a class="anchor" href="#f2-7" aria-label="Link to this question"></a></h3>
+<p>No. The model returns findings, observations and table comparisons. Code then:</p>
+<ul>
+<li>drops findings that cite a rule not in the catalog (they become observations),</li>
+<li>takes each severity from <code>rules.yaml</code>,</li>
+<li>adds the deterministic findings,</li>
+<li>says <strong>Not recommended</strong> if any blocking finding remains, else <strong>Recommended</strong>.</li>
+</ul>
+</section>
+<section id="f2-8">
+<h3>What can the CI model see and do?<a class="anchor" href="#f2-8" aria-label="Link to this question"></a></h3>
+<p>It sees a prompt: the rule catalog, standing exceptions, platform guidance, PR description,
+change classification, impact report, validator findings, the before and after of each
+changed model file, and similar tables. It has <strong>no tools</strong>: no shell, no network, no files.
+A run that reports any tool or MCP server is rejected.</p>
+</section>
+<section id="f2-9">
+<h3>Is the AI review repeatable?<a class="anchor" href="#f2-9" aria-label="Link to this question"></a></h3>
+<p>No. It can differ between runs and it can miss things. The deterministic checks are
+repeatable.</p>
+</section>
+<section id="f2-10">
+<h3>What still works if the AI is down?<a class="anchor" href="#f2-10" aria-label="Link to this question"></a></h3>
+<p>Validation, standards, impact, labels, ERD preview and decisions. But <code>ai-review</code> is a
+required check, so it fails, and a DA must merge through the bypass with a decision.</p>
+</section>
+<section id="f3">
+<h2>3. Drafting a change<a class="anchor" href="#f3" aria-label="Link to section 3"></a></h2>
+
+</section>
+<section id="f3-1">
+<h3>What do I need?<a class="anchor" href="#f3-1" aria-label="Link to this question"></a></h3>
+<p>git, Python 3.12, a clone of the models repository, and for the assistant path the GitHub
+CLI and Claude Code. Run <code>scripts/bootstrap</code> once, and again whenever <code>app.pin</code> changes.</p>
+</section>
+<section id="f3-2">
+<h3>How do I set up my machine?<a class="anchor" href="#f3-2" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>What you need</th>
+<th>Team member</th>
+<th>DA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>git, with your own <code>user.name</code> and <code>user.email</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Python 3.12 (<code>python</code> on your path)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>GitHub CLI, signed in as yourself (<code>gh auth login</code>)</td>
+<td>With the assistant; otherwise optional</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Claude Code, signed in</td>
+<td>Assistant path only</td>
+<td>Assistant path only</td>
+</tr>
+<tr>
+<td>Write access to the models repository (PRs from forks get no checks)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Listed under <code>people:</code> in <code>config/project.yaml</code></td>
+<td>As <code>project</code></td>
+<td>As <code>da</code></td>
+</tr>
+<tr>
+<td>Member of the <code>data-architects</code> team</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>Then, once per clone:</p>
+<pre><code>git clone https://github.com/&lt;org&gt;/&lt;models-repo&gt;.git
+cd &lt;models-repo&gt;
+scripts\bootstrap.ps1        # Windows
+scripts/bootstrap.sh         # macOS and Linux
+claude                       # assistant path
+</code></pre>
+<p><code>bootstrap</code> checks out the app under <code>.app/</code> at the pinned commit, creates <code>.venv</code>, installs
+the requirements (including the similar-table search, with a CPU build of PyTorch) and copies
+the skills into <code>.claude/skills</code>. Run it again whenever <code>app.pin</code> changes, then restart
+<code>claude</code>. Never edit anything under <code>.app/</code>.</p>
+<p>To check it worked, say "Start a session".</p>
+<p>You do not need the app repository clone, or your own API key for the CI review (the
+repository holds that). On macOS and Linux the interpreter is <code>.venv/bin/python</code> wherever
+this page shows <code>.venv/Scripts/python</code>.</p>
+<p>A DA who refreshes the demo models from SQL Server also needs Windows, ODBC Driver 17 and
+<code>requirements-extract.txt</code> (see <code>releasing.md</code>).</p>
+</section>
+<section id="f3-3">
+<h3>How do I propose a change with the assistant?<a class="anchor" href="#f3-3" aria-label="Link to this question"></a></h3>
+<p>Run <code>claude</code> in your clone and say what you need in business words, for example "we need to
+record which promotion code a customer used on an order". The assistant:</p>
+<ol>
+<li>finds the platform,</li>
+<li>reads the rules and nearby tables, and searches for similar ones,</li>
+<li>asks one question at a time (what does one row mean, what identifies it, what it
+   connects to, which columns are personal data),</li>
+<li>shows the design and <strong>waits for your agreement</strong>,</li>
+<li>edits the files on a <code>model/&lt;topic&gt;</code> branch,</li>
+<li>previews the findings and impact,</li>
+<li>asks for <strong>explicit confirmation</strong> before publishing, then opens a draft PR.</li>
+</ol>
+</section>
+<section id="f3-4">
+<h3>Will the assistant make sure my requirements are met?<a class="anchor" href="#f3-4" aria-label="Link to this question"></a></h3>
+<p>The local AI modeling assistant helps draft a data model change aimed at the needs you
+describe, within the modeling standards; you and the data architect confirm that it actually
+meets them.</p>
+<p>It is instructed to ask about gaps, not invent business meaning and get your agreement on
+the design before editing, but nothing checks the result against your requirements, and no
+record of requirements is kept (traceability is not implemented).</p>
+</section>
+<section id="f3-5">
+<h3>What will the assistant refuse to do?<a class="anchor" href="#f3-5" aria-label="Link to this question"></a></h3>
+<p>Approve or merge, push to <code>main</code>, edit outside <code>models/</code> unless a DA asked in that session,
+switch GitHub accounts, post a <code>/decision</code> without a DA's confirmation, or invent business
+meaning.</p>
+</section>
+<section id="f3-6">
+<h3>What skills are available, and how do I invoke them?<a class="anchor" href="#f3-6" aria-label="Link to this question"></a></h3>
+<p>Run <code>claude</code> in your clone of the models repository, then say what you need in plain words
+or type the skill's name as a slash command, such as <code>/start-session</code>.</p>
+<table data-filterable>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Who</th>
+<th>What it does</th>
+<th>Example phrase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/start-session</code></td>
+<td>Both</td>
+<td>Syncs <code>main</code>, shows open requests and offers cleanup; DAs also see what awaits them</td>
+<td>"Start a session"</td>
+</tr>
+<tr>
+<td><code>/model-change</code></td>
+<td>Both</td>
+<td>Turns a need into a design, and edits the model once you agree</td>
+<td>"We need to record the promo code on an order"</td>
+</tr>
+<tr>
+<td><code>/erd-editor</code></td>
+<td>Both</td>
+<td>Opens the diagram editor</td>
+<td>"Show me the Sales model on a diagram"</td>
+</tr>
+<tr>
+<td><code>/impact-preview</code></td>
+<td>Both</td>
+<td>Shows who a change affects</td>
+<td>"Who is affected?"</td>
+</tr>
+<tr>
+<td><code>/model-review</code></td>
+<td>Both</td>
+<td>Predicts the CI AI review; needs a commit</td>
+<td>"Review it like the AI will"</td>
+</tr>
+<tr>
+<td><code>/open-model-pr</code></td>
+<td>Both</td>
+<td>Submits a draft PR, or reports a request's status</td>
+<td>"Send this for review"</td>
+</tr>
+<tr>
+<td><code>/co-design</code></td>
+<td>Both</td>
+<td>Works on an existing PR in the editor</td>
+<td>"Open request 12 in the editor"</td>
+</tr>
+<tr>
+<td><code>/recent-activity</code></td>
+<td>DA</td>
+<td>Catches you up on pull requests</td>
+<td>"Catch me up"</td>
+</tr>
+<tr>
+<td><code>/da-decision</code></td>
+<td>DA</td>
+<td>Drafts a <code>/decision</code> comment and posts it after you confirm</td>
+<td>"Record my decision on #12"</td>
+</tr>
+</tbody>
+</table>
+<p><code>scripts/bootstrap</code> (<code>.ps1</code> or <code>.sh</code>) copies the skills into the clone's <code>.claude/skills</code>.
+Run it again whenever <code>app.pin</code> changes, then restart <code>claude</code>. <code>/decision</code> is not a skill:
+it is a comment on the PR, which <code>/da-decision</code> helps you write.</p>
+<p>A team member typically goes <code>model-change</code>, <code>impact-preview</code>, <code>model-review</code>, then
+<code>open-model-pr</code>.</p>
+</section>
+<section id="f3-7">
+<h3>Can I do it without AI?<a class="anchor" href="#f3-7" aria-label="Link to this question"></a></h3>
+<p>Yes. Branch, edit the YAML, run <code>.venv/Scripts/python -m tools.preview</code>, commit, push, open
+a draft PR. See <code>user-guide-team.md</code>. The CI checks, AI review included, still run.</p>
+</section>
+<section id="f3-8">
+<h3>What does <code>tools.preview</code> cover?<a class="anchor" href="#f3-8" aria-label="Link to this question"></a></h3>
+<p>Validation, deterministic rules, change classes and impact, on your working files compared
+with <code>origin/main</code>. It does <strong>not</strong> run the AI review or the duplicate search.</p>
+</section>
+<section id="f3-9">
+<h3>What goes in the PR description?<a class="anchor" href="#f3-9" aria-label="Link to this question"></a></h3>
+<ul>
+<li><strong>Summary:</strong> what changes and why, in business terms.</li>
+<li><strong>Change classes:</strong> <code>breaking</code>, <code>additive</code> or <code>other</code>.</li>
+<li><code>Justification: &lt;reason&gt;</code> for anything dropped, renamed, narrowed or tightened that
+  something downstream uses.</li>
+<li><code>Justification: &lt;NewTableName&gt; &lt;reason&gt;</code> for a new table that repeats a concept.</li>
+<li><code>Closes #&lt;n&gt;</code> if it answers a request.</li>
+</ul>
+</section>
+<section id="f4">
+<h2>4. What happens on a pull request, step by step<a class="anchor" href="#f4" aria-label="Link to section 4"></a></h2>
+<p>draft PR opened
+       |
+       +-- model-schema ......... are the files valid?            (required)
+       +-- standards ............ scripted rules                  (required)
+       +-- review
+       |     +-- impact ......... who is downstream (comment)
+       |     +-- prepare ........ builds prompt, finds similar tables
+       |     +-- ai ............. the model reviews
+       |     +-- publish ........ ai-review check, comment, labels (required)
+       +-- pr-routing ........... origin and change labels
+       +-- erd-preview .......... diagram of the change (link)
+       +-- pin-review ........... only when app.pin changes
+       |
+    AI passes -&gt; draft marked ready, DA asked to review
+    AI fails  -&gt; stays draft; after 3 failures, needs-da-help
+       |
+    DA decides -&gt; merge or close -&gt; one line in the decision log</p>
+</section>
+<section id="f4-1">
+<h3>Step 1. You open a draft PR into <code>main</code><a class="anchor" href="#f4-1" aria-label="Link to this question"></a></h3>
+<p>Only PRs into <code>main</code> run the checks.</p>
+</section>
+<section id="f4-2">
+<h3>Step 2. CI loads trusted code<a class="anchor" href="#f4-2" aria-label="Link to this question"></a></h3>
+<p>Each job reads <code>app.pin</code> <strong>from <code>main</code></strong> and checks out that app commit. It runs <code>main</code>'s
+workflow and rules. Your PR's files are read as data and never executed.</p>
+</section>
+<section id="f4-3">
+<h3>Step 3. <code>model-schema</code><a class="anchor" href="#f4-3" aria-label="Link to this question"></a></h3>
+<p>Validates <strong>all</strong> model files (not only changed ones) against the platform schema, checks
+ids, prefixes, subject areas and references. A delete cannot leave a dangling reference.
+<strong>Nobody can bypass this check.</strong></p>
+</section>
+<section id="f4-4">
+<h3>Step 4. <code>standards</code><a class="anchor" href="#f4-4" aria-label="Link to this question"></a></h3>
+<p>Runs the scripted rules. Only violations your change <em>introduces</em> count; problems already on
+<code>main</code> are not reported. Fails on any blocking finding.</p>
+</section>
+<section id="f4-5">
+<h3>Step 5. Impact report<a class="anchor" href="#f4-5" aria-label="Link to this question"></a></h3>
+<p>A comment listing each change, its rating and what is downstream (section 8).</p>
+</section>
+<section id="f4-6">
+<h3>Step 6. AI review<a class="anchor" href="#f4-6" aria-label="Link to this question"></a></h3>
+<ul>
+<li><code>prepare</code> builds the prompt and runs the duplicate search, with no secrets.</li>
+<li><code>ai</code> calls the model, holding the key but unable to write anything.</li>
+<li><code>publish</code> turns the output into the <code>ai-review</code> check and the comment, never calling the
+  model.</li>
+</ul>
+</section>
+<section id="f4-7">
+<h3>Step 7. Routing<a class="anchor" href="#f4-7" aria-label="Link to this question"></a></h3>
+<p>Labels <code>origin:project</code> or <code>origin:da</code>, and <code>change:breaking</code>, <code>change:additive</code> (a PR can
+have both) or <code>change:other</code>.</p>
+</section>
+<section id="f4-8">
+<h3>Step 8. ERD preview<a class="anchor" href="#f4-8" aria-label="Link to this question"></a></h3>
+<p>A link to an interactive diagram with the changes marked.</p>
+</section>
+<section id="f4-9">
+<h3>Step 9. Ready or not<a class="anchor" href="#f4-9" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>AI result</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recommended</td>
+<td>Label <code>ai-recommends-approval</code>; draft marked ready; DAs asked to review</td>
+</tr>
+<tr>
+<td>Not recommended or no verdict</td>
+<td>Stays draft; fix and push</td>
+</tr>
+<tr>
+<td>Third failure</td>
+<td>Label <code>needs-da-help</code>; DAs asked to review</td>
+</tr>
+</tbody>
+</table>
+<p>Do not click "Ready for review" yourself.</p>
+</section>
+<section id="f4-10">
+<h3>Step 10. You fix and push<a class="anchor" href="#f4-10" aria-label="Link to this question"></a></h3>
+<p>Checks rerun on the new commit. The AI comment is edited in place. A push dismisses earlier
+approvals. Editing the description reruns <code>standards</code> and the AI review; editing only the
+title does not rerun the review.</p>
+</section>
+<section id="f4-11">
+<h3>Step 11. DA decides<a class="anchor" href="#f4-11" aria-label="Link to this question"></a></h3>
+<p>See section 9.</p>
+</section>
+<section id="f4-12">
+<h3>Step 12. Merge or close, then log<a class="anchor" href="#f4-12" aria-label="Link to this question"></a></h3>
+<p>One line is written to <code>decisions.jsonl</code> on the <code>decision-log</code> branch.</p>
+</section>
+<section id="f4-13">
+<h3>What if the PR touches no model file?<a class="anchor" href="#f4-13" aria-label="Link to this question"></a></h3>
+<p><code>ai-review</code> passes with "No model changes". That is <strong>not</strong> a recommendation: the PR is not
+marked ready or labelled.</p>
+</section>
+<section id="f4-14">
+<h3>What about PRs from a fork?<a class="anchor" href="#f4-14" aria-label="Link to this question"></a></h3>
+<p>The check jobs are skipped, so the required checks are never reported and no preview is
+built. Branch in the repository itself.</p>
+</section>
+<section id="f5">
+<h2>5. The modeling rules<a class="anchor" href="#f5" aria-label="Link to section 5"></a></h2>
+
+</section>
+<section id="f5-1">
+<h3>What are they?<a class="anchor" href="#f5-1" aria-label="Link to this question"></a></h3>
+<table data-filterable>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Topic</th>
+<th>Checked by</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N-01</td>
+<td>Table names: PascalCase singular nouns</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>N-02</td>
+<td>Column names: PascalCase, letters and digits</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>N-03</td>
+<td>Single-column key named <code>&lt;TableName&gt;ID</code> (<code>Header</code> dropped)</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>N-04</td>
+<td>Foreign key names match the referenced key, optional role prefix</td>
+<td>Script + AI</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>N-05</td>
+<td>No unapproved abbreviations or reserved words</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>N-06</td>
+<td>Logical names are business terms</td>
+<td>AI</td>
+<td>Advisory</td>
+</tr>
+<tr>
+<td>D-01</td>
+<td>Descriptions present</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>D-02</td>
+<td>Descriptions meaningful</td>
+<td>AI</td>
+<td>Advisory</td>
+</tr>
+<tr>
+<td>K-01</td>
+<td>Every table has a primary key</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>K-02</td>
+<td>Relationship columns exist with matching types</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>T-01</td>
+<td>No <code>text</code>, <code>ntext</code>, <code>image</code> (SQL Server)</td>
+<td>Script</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>T-02</td>
+<td>Yes/no columns are <code>bit</code> and end in <code>Flag</code> (SQL Server)</td>
+<td>Script + AI</td>
+<td>Advisory</td>
+</tr>
+<tr>
+<td>I-01</td>
+<td>Breaking changes with consumers are justified</td>
+<td>Script + AI</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>I-02</td>
+<td>Dependent views updated or listed as accepted breakage</td>
+<td>AI</td>
+<td>Blocking</td>
+</tr>
+<tr>
+<td>M-01</td>
+<td>No duplicate concepts</td>
+<td>AI compares, code decides</td>
+<td>Blocking</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f5-2">
+<h3>Blocking or advisory: what is the difference?<a class="anchor" href="#f5-2" aria-label="Link to this question"></a></h3>
+<p>A <strong>blocking</strong> finding fails its check. An <strong>advisory</strong> one is shown and does not.</p>
+</section>
+<section id="f5-3">
+<h3>Why did a rule not fire on something obviously wrong already in the model?<a class="anchor" href="#f5-3" aria-label="Link to this question"></a></h3>
+<p>Only new violations are reported. Renaming one bad name to another bad name counts as new.</p>
+</section>
+<section id="f5-4">
+<h3>Are the scripted checks complete?<a class="anchor" href="#f5-4" aria-label="Link to this question"></a></h3>
+<p>No. N-05 recognises only the listed abbreviations. N-01 detects plurals by the word ending.
+Personal data is not a rule: the data catalog and the name patterns raise a Privacy warning
+in the AI review comment, and it never blocks.</p>
+</section>
+<section id="f5-5">
+<h3>Can there be exceptions?<a class="anchor" href="#f5-5" aria-label="Link to this question"></a></h3>
+<p>Yes. <code>standards/exceptions.yaml</code> holds standing exceptions (<code>rule</code>, <code>element</code>, <code>reason</code>,
+with <code>*</code> wildcards). Today: <code>*.rowguid</code> for N-02, and <code>Person</code>'s shared key for N-03. Adding
+one is an app PR plus a pin move.</p>
+</section>
+<section id="f6">
+<h2>6. Reading the CI messages (for DAs)<a class="anchor" href="#f6" aria-label="Link to section 6"></a></h2>
+
+</section>
+<section id="f6-1">
+<h3>In what order should I read them?<a class="anchor" href="#f6-1" aria-label="Link to this question"></a></h3>
+<ol>
+<li><strong>Labels</strong> and author: who sent it, is it breaking?</li>
+<li><strong><code>model-schema</code></strong>: if red, stop. Nothing else is meaningful.</li>
+<li><strong><code>standards</code></strong>: which scripted rules are broken.</li>
+<li><strong>Impact report</strong>: who gets hurt.</li>
+<li><strong>AI review comment</strong>: findings, observations, similar tables.</li>
+<li><strong>ERD preview</strong>: the shape of the change.</li>
+<li><strong>PR description</strong>: are the justifications real?</li>
+</ol>
+</section>
+<section id="f6-2">
+<h3>What are all the messages I may see?<a class="anchor" href="#f6-2" aria-label="Link to this question"></a></h3>
+<table data-filterable>
+<thead>
+<tr>
+<th>Message</th>
+<th>From</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model-schema</code> check, "Model files: success/failure"</td>
+<td>GitHub App</td>
+<td>Files valid or not</td>
+</tr>
+<tr>
+<td><code>standards</code> check, "N blocking, M advisory"</td>
+<td>GitHub App</td>
+<td>Scripted rules, with line annotations</td>
+</tr>
+<tr>
+<td><code>ai-review</code> check, "N blocking, M advisory" or "No verdict"</td>
+<td>GitHub App</td>
+<td>AI plus scripted findings</td>
+</tr>
+<tr>
+<td>Comment "Impact report"</td>
+<td>Workflow bot</td>
+<td>Downstream effects</td>
+</tr>
+<tr>
+<td>Comment "AI review"</td>
+<td>GitHub App</td>
+<td>Verdict and findings</td>
+</tr>
+<tr>
+<td>ERD preview comment</td>
+<td>Workflow</td>
+<td>Diagram link, or why there is none</td>
+</tr>
+<tr>
+<td>Pin review comment</td>
+<td>Workflow bot</td>
+<td>What an <code>app.pin</code> move changes</td>
+</tr>
+<tr>
+<td>"Recorded" / "Not recorded"</td>
+<td>GitHub App</td>
+<td>Answer to your <code>/decision</code></td>
+</tr>
+<tr>
+<td>Issue "Missing DA decision for #N"</td>
+<td>GitHub App</td>
+<td>A bypass merge nobody explained</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f6-3">
+<h3>What does an AI review comment look like?<a class="anchor" href="#f6-3" aria-label="Link to this question"></a></h3>
+<p>Illustrative:</p>
+<blockquote>
+<p><strong>Not recommended.</strong> This is advice: a data architect decides.</p>
+<p><strong>F1 · N-03 · blocking</strong> <code>models/sqlserver/AdventureWorks2019/Sales.PromoCode.yaml</code> line 12
+primary key PromoKey should be named PromoCodeID
+Suggestion: rename the column.</p>
+<p><strong>Observations</strong> (never block)
+- No owner contact is given for the new table.</p>
+<h2>Similar tables</h2>
+<p><strong>sqlserver.aw2019.sales.promo_code</strong>
+- sqlserver.aw2019.sales.special_offer: related, suggests create new.</p>
+<p>Reviewed commit 1a2b3c4d. Rules 9f8e7d6c5b4a.</p>
+</blockquote>
+</section>
+<section id="f6-4">
+<h3>How do I read each part?<a class="anchor" href="#f6-4" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verdict</td>
+<td>Recommended = no blocking finding left. Not "approved"</td>
+</tr>
+<tr>
+<td><code>F1</code>, <code>F2</code></td>
+<td>Finding ids. You cite them in <code>/decision</code>. They can change between runs</td>
+</tr>
+<tr>
+<td>Rule id</td>
+<td>Look it up in <code>.app/standards/RULES.md</code></td>
+</tr>
+<tr>
+<td>Observations</td>
+<td>Notes no rule covers. Never block</td>
+</tr>
+<tr>
+<td>Similar tables</td>
+<td>Candidates the AI judged not unrelated</td>
+</tr>
+<tr>
+<td>Reviewed commit</td>
+<td>Must equal the PR's latest commit</td>
+</tr>
+<tr>
+<td>Rules hash</td>
+<td>Which version of rules and exceptions applied</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f6-5">
+<h3>What do the failure texts mean?<a class="anchor" href="#f6-5" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Text</th>
+<th>Meaning</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Not reviewed: fix the model-schema check first."</td>
+<td>Invalid files</td>
+<td>Author fixes</td>
+</tr>
+<tr>
+<td>"The change is too large for the AI review."</td>
+<td>Over 200,000 characters of model text</td>
+<td>Review by hand. New tables were <strong>not</strong> checked for duplicates</td>
+</tr>
+<tr>
+<td>"The review did not run: the duplicate search or the model call failed..."</td>
+<td>Infrastructure or size</td>
+<td>Read the Actions log; rerun</td>
+</tr>
+<tr>
+<td>"The review did not complete: ..."</td>
+<td>Bad or incomplete model output</td>
+<td>Rerun; review by hand if it repeats</td>
+</tr>
+<tr>
+<td>"This pull request changes no model file..."</td>
+<td>Nothing to judge</td>
+<td>Review the other files yourself</td>
+</tr>
+</tbody>
+</table>
+<p><strong>No verdict is always a failed check, never a silent pass.</strong></p>
+</section>
+<section id="f6-6">
+<h3>Do I trust what the AI wrote?<a class="anchor" href="#f6-6" aria-label="Link to this question"></a></h3>
+<p>Treat it as a colleague's notes. Verify blocking findings, and look for what is missing. PR
+text can try to steer a model; the output is sanitised and cannot create links or mentions,
+but its <em>judgment</em> can still be wrong.</p>
+</section>
+<section id="f6-7">
+<h3>How do I see what I missed while away?<a class="anchor" href="#f6-7" aria-label="Link to this question"></a></h3>
+<p>Ask the assistant "catch me up" (from your last look) or name a window ("last 2 weeks",
+"since Monday"). It reads GitHub only and lists what waits on you first.</p>
+</section>
+<section id="f6-8">
+<h3>What are the Telegram messages?<a class="anchor" href="#f6-8" aria-label="Link to this question"></a></h3>
+<p>A demo-only extra that tells the DA and team inboxes when to act. They change nothing
+about review or merge.</p>
+</section>
+<section id="f7">
+<h2>7. Duplicate entities<a class="anchor" href="#f7" aria-label="Link to section 7"></a></h2>
+
+</section>
+<section id="f7-1">
+<h3>How are duplicate tables prevented?<a class="anchor" href="#f7-1" aria-label="Link to this question"></a></h3>
+<p>In layers:</p>
+<ol>
+<li><strong>While drafting:</strong> the assistant runs <code>tools.similar</code> before designing a new table and
+   tells you what already exists.</li>
+<li><strong>In CI:</strong> <code>prepare</code> searches for the closest tables to each new one.</li>
+<li><strong>The AI compares</strong> each new table with each candidate.</li>
+<li><strong>Code decides:</strong> a "same concept" answer becomes a blocking M-01 finding, unless
+   justified.</li>
+<li><strong>The DA decides</strong> in the end.</li>
+</ol>
+</section>
+<section id="f7-2">
+<h3>How does the search work?<a class="anchor" href="#f7-2" aria-label="Link to this question"></a></h3>
+<p>A small local embedding model (<code>all-MiniLM-L6-v2</code>, pinned revision) compares three signals:
+table <strong>name</strong>, <strong>definition</strong> (name plus description) and <strong>columns</strong> (ignoring <code>rowguid</code>
+and <code>ModifiedDate</code>). The three rankings are fused and the top 10 are kept. Nothing is
+stored.</p>
+</section>
+<section id="f7-3">
+<h3>What relationships can the AI return?<a class="anchor" href="#f7-3" aria-label="Link to this question"></a></h3>
+<p><code>same concept</code>, <code>subtype or role</code>, <code>same concept in another layer</code>, <code>related</code>,
+<code>unrelated</code>, each with <code>reuse</code>, <code>extend</code> or <code>create new</code>. Only <strong>same concept</strong> blocks.</p>
+</section>
+<section id="f7-4">
+<h3>How do I justify a table that looks like a duplicate?<a class="anchor" href="#f7-4" aria-label="Link to this question"></a></h3>
+<p>Add a line <strong>starting</strong> with <code>Justification:</code> followed by the new table's name:</p>
+<pre><code>Justification: Client holds legal entities that are not yet customers.
+</code></pre>
+<p>A table name mentioned later in the line does not count.</p>
+</section>
+<section id="f7-5">
+<h3>What if the search fails?<a class="anchor" href="#f7-5" aria-label="Link to this question"></a></h3>
+<p>No verdict, so <code>ai-review</code> fails. It never reports "no duplicates" when it could not look.
+The same happens if the model skips a comparison it was asked for.</p>
+</section>
+<section id="f7-6">
+<h3>What is NOT covered?<a class="anchor" href="#f7-6" aria-label="Link to this question"></a></h3>
+<ul>
+<li>New <strong>columns</strong> that duplicate other columns</li>
+<li>Duplicates <strong>across models</strong></li>
+<li>Two <strong>open PRs</strong> adding the same thing</li>
+<li>Views</li>
+<li>Missing relationships</li>
+</ul>
+<p>Ids are also unique, and <code>model-schema</code> rejects invalid references, but that is integrity,
+not concept duplication.</p>
+</section>
+<section id="f7-7">
+<h3>Does a renamed table count as new?<a class="anchor" href="#f7-7" aria-label="Link to this question"></a></h3>
+<p>No, if it keeps its id.</p>
+</section>
+<section id="f8">
+<h2>8. Impact and breaking changes<a class="anchor" href="#f8" aria-label="Link to section 8"></a></h2>
+
+</section>
+<section id="f8-1">
+<h3>What counts as breaking?<a class="anchor" href="#f8-1" aria-label="Link to this question"></a></h3>
+<p>Dropping or renaming a table or column, narrowing a type, making a column non-nullable, and
+changing keys. Unclear type changes count as narrowing.</p>
+</section>
+<section id="f8-2">
+<h3>What do the ratings mean?<a class="anchor" href="#f8-2" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Rating</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>breaking</strong></td>
+<td>A consumer that reads every column depends on it</td>
+</tr>
+<tr>
+<td><strong>needs review</strong></td>
+<td>Something downstream uses it, or a required column was added</td>
+</tr>
+<tr>
+<td><strong>unknown</strong></td>
+<td>No lineage shows a user. <strong>This does not prove there is none</strong></td>
+</tr>
+<tr>
+<td><strong>safe</strong></td>
+<td>Not a breaking kind of change</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f8-3">
+<h3>Where does lineage come from?<a class="anchor" href="#f8-3" aria-label="Link to this question"></a></h3>
+<p><code>lineage/lineage.json</code> in the app. Part of it (consumers and ETL beyond the views) is
+<strong>synthetic</strong> and marked so. Column use inside views is judged by name (or <code>SELECT *</code>).</p>
+</section>
+<section id="f8-4">
+<h3>How does I-01 work?<a class="anchor" href="#f8-4" aria-label="Link to this question"></a></h3>
+<p>A breaking change with known downstream use needs a <code>Justification:</code> line. The scripted
+check accepts <strong>any</strong> non-empty <code>Justification:</code> line for all breaking changes in the PR, so
+<strong>the DA should check the reason covers each one</strong>.</p>
+</section>
+<section id="f9">
+<h2>9. What a DA can do with a submission<a class="anchor" href="#f9" aria-label="Link to section 9"></a></h2>
+
+</section>
+<section id="f9-1">
+<h3>What are my options?<a class="anchor" href="#f9-1" aria-label="Link to this question"></a></h3>
+<table data-filterable>
+<thead>
+<tr>
+<th>Option</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approve and merge</td>
+<td><strong>Files changed</strong> &gt; <strong>Submit review</strong> &gt; <strong>Approve</strong>, then <strong>Merge</strong></td>
+</tr>
+<tr>
+<td>Request changes</td>
+<td>A "Request changes" review citing the rule</td>
+</tr>
+<tr>
+<td>Comment or ask</td>
+<td>Ordinary PR comments</td>
+</tr>
+<tr>
+<td>Reject</td>
+<td><code>/decision reject</code> plus "Request changes"; close if it is not coming back</td>
+</tr>
+<tr>
+<td>Merge against a finding</td>
+<td><code>/decision approve-with-exceptions</code>, then bypass merge</td>
+</tr>
+<tr>
+<td>Merge your own change</td>
+<td><code>/decision self-merge</code>, then bypass merge</td>
+</tr>
+<tr>
+<td>Work on it together</td>
+<td>Co-design session in the ERD editor</td>
+</tr>
+<tr>
+<td>Get a second reading</td>
+<td>Ask the assistant for <code>model-review</code> or <code>impact-preview</code></td>
+</tr>
+<tr>
+<td>Inspect locally</td>
+<td><code>gh pr checkout &lt;n&gt;</code>, <code>tools.preview</code>, <code>tools.erd_editor</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f9-2">
+<h3>Can I approve some of the proposed changes and reject others?<a class="anchor" href="#f9-2" aria-label="Link to this question"></a></h3>
+<p>Not directly: approval and merge apply to the whole pull request. The PR has to be changed
+until it holds only what you accept.</p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>How it works</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ask the author to revise</td>
+<td>"Request changes" with comments on the rejected parts; the author removes or reworks them and pushes</td>
+<td>The cleanest. Another round, and the checks and AI review rerun</td>
+</tr>
+<tr>
+<td>Co-design session</td>
+<td>Open the proposal in the ERD editor, remove or change what you reject; the assistant saves it with a Kept / Rejected / Added comment and reasons</td>
+<td>Fastest, best record. If you push the save, you cannot approve (see below)</td>
+</tr>
+<tr>
+<td>Split the proposal</td>
+<td>The author opens separate PRs, so each is decided on its own</td>
+<td>Best for independent changes. Nothing splits automatically</td>
+</tr>
+</tbody>
+</table>
+<p>If you push the co-design save, you are the last pusher, and <code>review-gate</code> stops you from
+approving. You then need another DA to approve, a later push from the author, or a bypass
+merge with a <code>/decision</code>.</p>
+<p><code>/decision</code> does not do partial approval: <code>accept</code>, <code>reject</code> and <code>defer</code> apply to AI
+findings, not to tables, and <code>F1: reject</code> means the finding is wrong.</p>
+<p>Rejected parts survive only in the PR comments and history; the decision log has no
+per-table record. When removing a table, remove its relationships and subject area entries
+too, or <code>model-schema</code> fails.</p>
+</section>
+<section id="f9-3">
+<h3>Why is my merge button grey?<a class="anchor" href="#f9-3" aria-label="Link to this question"></a></h3>
+<p>A check is missing or red, the branch is behind <code>main</code>, there is no code-owner approval, or
+you are not signed in as a DA.</p>
+</section>
+<section id="f9-4">
+<h3>Can I approve my own PR, or one I pushed to?<a class="anchor" href="#f9-4" aria-label="Link to this question"></a></h3>
+<p>No. The author cannot approve their own PR, and the last push must be approved by someone
+else. If there is no other DA, use <code>self-merge</code>.</p>
+</section>
+<section id="f9-5">
+<h3>I typed "Approve" and it is still blocked.<a class="anchor" href="#f9-5" aria-label="Link to this question"></a></h3>
+<p>That was a comment. Select the <strong>Approve</strong> option in <strong>Submit review</strong>.</p>
+</section>
+<section id="f9-6">
+<h3>How do I write a <code>/decision</code>?<a class="anchor" href="#f9-6" aria-label="Link to this question"></a></h3>
+<p>The verb must be <strong>alone on the first line</strong>:</p>
+<pre><code>/decision approve-with-exceptions
+F1: reject - N-03 exempts legacy names
+F2: defer - #41
+reason: Fix is scheduled for next release.
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Use it for</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>approve</code></td>
+<td>Nothing to explain</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>reject</code></td>
+<td>Must not merge as it is</td>
+<td><code>reason:</code></td>
+</tr>
+<tr>
+<td><code>approve-with-exceptions</code></td>
+<td>Merging against a finding or failed check</td>
+<td><code>reason:</code> and a line per finding</td>
+</tr>
+<tr>
+<td><code>self-merge</code></td>
+<td>Merging your own change</td>
+<td><code>reason:</code> and a line per finding</td>
+</tr>
+</tbody>
+</table>
+<p>Dispositions: <code>accept</code> (fixed or will be fixed here), <code>reject</code> (finding is wrong; say why),
+<code>defer</code> (valid; give the issue number).</p>
+<p>Optional feedback on the AI:</p>
+<pre><code>missed: K-02 models/sqlserver/AdventureWorks2019/Sales.SalesOrderHeader.yaml:12 - what it missed
+misread: F2 - what it got wrong
+</code></pre>
+</section>
+<section id="f9-7">
+<h3>Why did I get "Not recorded"?<a class="anchor" href="#f9-7" aria-label="Link to this question"></a></h3>
+<p>You are not listed as a DA; someone else edited your comment; the PR is closed; the AI
+review is for an older commit; the verb is wrong or not alone on its line; a finding id does
+not exist; a finding has no disposition; a required <code>reason:</code> is missing; or a line could
+not be read. The reply says which.</p>
+</section>
+<section id="f9-8">
+<h3>Does a decision merge or block anything?<a class="anchor" href="#f9-8" aria-label="Link to this question"></a></h3>
+<p>No. It is a <strong>record</strong>. Merging is the button; blocking is the checks and your review.</p>
+</section>
+<section id="f9-9">
+<h3>What if the PR changes after my decision?<a class="anchor" href="#f9-9" aria-label="Link to this question"></a></h3>
+<p>The decision applies to the commit and findings you saw. If they change, post it again.</p>
+</section>
+<section id="f10">
+<h2>10. Approved, rejected, closed<a class="anchor" href="#f10" aria-label="Link to section 10"></a></h2>
+
+</section>
+<section id="f10-1">
+<h3>What happens when a submission is approved?<a class="anchor" href="#f10-1" aria-label="Link to this question"></a></h3>
+<p>The DA approves and merges. The models on <code>main</code> now include the change, the ERD preview is
+removed, the team member is notified (demo), and the log gets a line with merge kind
+<code>normal</code> and decision <code>approve</code>. No database changes. Lineage updates only at the next
+extraction and pin move.</p>
+</section>
+<section id="f10-2">
+<h3>What makes a merge "normal"?<a class="anchor" href="#f10-2" aria-label="Link to this question"></a></h3>
+<p>A DA other than the author approved the <strong>exact head commit</strong>, and <code>model-schema</code>,
+<code>standards</code> and <code>ai-review</code> all succeeded. Anything else is a <strong>bypass</strong>.</p>
+</section>
+<section id="f10-3">
+<h3>What happens when a submission is rejected?<a class="anchor" href="#f10-3" aria-label="Link to this question"></a></h3>
+<p>The official model is unchanged. The PR stays open for fixes, or is closed. A closed PR is
+logged with <code>reject</code>. The rejection, and any <code>missed:</code> or <code>misread:</code>, stays in the log even
+if the PR is later fixed and merged.</p>
+</section>
+<section id="f10-4">
+<h3>Can a rejected change come back?<a class="anchor" href="#f10-4" aria-label="Link to this question"></a></h3>
+<p>Yes: push fixes to the same PR, or open a new one.</p>
+</section>
+<section id="f10-5">
+<h3>Can I add a decision after closing?<a class="anchor" href="#f10-5" aria-label="Link to this question"></a></h3>
+<p>No. Post it before merging or closing. For a missing-decision issue, answer on the issue.</p>
+</section>
+<section id="f10-6">
+<h3>How is a merged change undone?<a class="anchor" href="#f10-6" aria-label="Link to this question"></a></h3>
+<p>With a new PR that reverses it, which goes through the same gate. History is never
+rewritten.</p>
+</section>
+<section id="f11">
+<h2>11. Bypassing the rules<a class="anchor" href="#f11" aria-label="Link to section 11"></a></h2>
+
+</section>
+<section id="f11-1">
+<h3>What does it mean for a DA to bypass?<a class="anchor" href="#f11-1" aria-label="Link to this question"></a></h3>
+<p>Merging a PR without everything the <code>review-gate</code> ruleset normally requires. GitHub offers
+this to the <code>data-architects</code> team, <strong>only through a pull request</strong>.</p>
+</section>
+<section id="f11-2">
+<h3>What can and cannot be bypassed?<a class="anchor" href="#f11-2" aria-label="Link to this question"></a></h3>
+<table data-filterable>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Bypassable by a DA?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code-owner approval</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>standards</code> check</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>ai-review</code> check</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Branch up to date</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>model-schema</code> check</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Going through a PR (no direct push)</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Force push or deleting <code>main</code></td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Writing or rewriting the decision log</td>
+<td><strong>No</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f11-3">
+<h3>When is it legitimate?<a class="anchor" href="#f11-3" aria-label="Link to this question"></a></h3>
+<p>A wrong finding, a justified exception, a valid issue deferred, the only DA merging their
+own change, an AI outage or a change too large to review, or a planned migration.</p>
+</section>
+<section id="f11-4">
+<h3>What happens when I bypass?<a class="anchor" href="#f11-4" aria-label="Link to this question"></a></h3>
+<p>The merge is logged as <code>bypass</code>. With a matching <code>/decision approve-with-exceptions</code> or
+<code>self-merge</code> on the merged commit, the log keeps your dispositions and reason. <strong>Without
+one, an issue "Missing DA decision for #N" is opened and assigned to whoever merged.</strong></p>
+</section>
+<section id="f11-5">
+<h3>Does bypassing change the rule?<a class="anchor" href="#f11-5" aria-label="Link to this question"></a></h3>
+<p>No. It applies to that PR only. For a recurring case, add a standing exception or change the
+rule (section 15).</p>
+</section>
+<section id="f11-6">
+<h3>Does the bypassed violation show up in later PRs?<a class="anchor" href="#f11-6" aria-label="Link to this question"></a></h3>
+<p>No. Once on <code>main</code> it counts as existing, so it is not reported again. The log and the
+deferred issue are your record.</p>
+</section>
+<section id="f11-7">
+<h3>What is the risk?<a class="anchor" href="#f11-7" aria-label="Link to this question"></a></h3>
+<p>What is merged becomes the official model that everyone builds on. A bypass is the one path
+where a bad model can get in, which is why each needs a reason.</p>
+</section>
+<section id="f12">
+<h2>12. The decision log and metrics<a class="anchor" href="#f12" aria-label="Link to section 12"></a></h2>
+
+</section>
+<section id="f12-1">
+<h3>What is logged?<a class="anchor" href="#f12-1" aria-label="Link to this question"></a></h3>
+<p>One JSON line per merged or closed PR: author, origin, who merged, merge kind, AI verdict on
+the merged commit, number of AI runs, change classes, impact, decision, per-finding
+dispositions, missed and misread notes, reason and dates.</p>
+</section>
+<section id="f12-2">
+<h3>Can it be edited?<a class="anchor" href="#f12-2" aria-label="Link to this question"></a></h3>
+<p>Only the GitHub App can write <code>decision-log</code>, and nobody can force push or delete it. Test
+entries therefore stay.</p>
+</section>
+<section id="f12-3">
+<h3>How good is the AI review?<a class="anchor" href="#f12-3" aria-label="Link to this question"></a></h3>
+<p>git fetch origin
+    .venv/Scripts/python -m tools.metrics</p>
+<p>Counts by origin, using your <code>missed:</code> and <code>misread:</code> lines. It is only as good as what DAs
+record.</p>
+</section>
+<section id="f13">
+<h2>13. Security and trust<a class="anchor" href="#f13" aria-label="Link to section 13"></a></h2>
+
+</section>
+<section id="f13-1">
+<h3>Can a PR weaken the checks that judge it?<a class="anchor" href="#f13-1" aria-label="Link to this question"></a></h3>
+<p>No. Workflows, app commit, rules and people are all taken from <code>main</code>. A branch that
+rewrites a workflow has its version ignored.</p>
+</section>
+<section id="f13-2">
+<h3>Can a PR leak the secrets?<a class="anchor" href="#f13-2" aria-label="Link to this question"></a></h3>
+<p>PR code is not executed, fork PRs run no secret-bearing jobs, keys sit in the <code>trusted</code>
+environment, and the model key and the App key are never in the same job.</p>
+</section>
+<section id="f13-3">
+<h3>Can someone inject instructions into the AI through a description or column name?<a class="anchor" href="#f13-3" aria-label="Link to this question"></a></h3>
+<p>They can try. Every PR line is numbered and treated as data, the model has no tools, its
+output is validated against a schema and the rule catalog, and code sets the verdict. The
+model's judgment could still be influenced, so a DA decides.</p>
+</section>
+<section id="f13-4">
+<h3>Is anything public?<a class="anchor" href="#f13-4" aria-label="Link to this question"></a></h3>
+<p>The demo models repository is public: submitting publishes your change. The assistant warns
+you and asks first.</p>
+</section>
+<section id="f13-5">
+<h3>What is sent to the model provider?<a class="anchor" href="#f13-5" aria-label="Link to this question"></a></h3>
+<p>The prompt described in section 2: model metadata and the PR description, not table data.</p>
+</section>
+<section id="f13-6">
+<h3>Is the local ERD editor safe?<a class="anchor" href="#f13-6" aria-label="Link to this question"></a></h3>
+<p>It listens on <code>127.0.0.1</code> only, checks the request's host and origin, and never runs a git
+write.</p>
+</section>
+<section id="f14">
+<h2>14. ERD diagrams and co-design<a class="anchor" href="#f14" aria-label="Link to section 14"></a></h2>
+
+</section>
+<section id="f14-1">
+<h3>How can I see the model as a diagram?<a class="anchor" href="#f14-1" aria-label="Link to this question"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Command</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Viewer</td>
+<td><code>python -m tools.erd_html</code></td>
+<td>Read-only page</td>
+</tr>
+<tr>
+<td>Editor</td>
+<td><code>python -m tools.erd_editor --model &lt;name&gt;</code></td>
+<td>Edit tables and relationships</td>
+</tr>
+<tr>
+<td>PR preview</td>
+<td>automatic</td>
+<td>Link on the PR, changes marked</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f14-2">
+<h3>Does the editor publish anything?<a class="anchor" href="#f14-2" aria-label="Link to this question"></a></h3>
+<p>No. It edits your working files. Submitting is a separate step.</p>
+</section>
+<section id="f14-3">
+<h3>What are its gotchas?<a class="anchor" href="#f14-3" aria-label="Link to this question"></a></h3>
+<p>It edits the branch you are on (get onto a <code>model/</code> branch first), and rewriting a file
+<strong>drops YAML comments</strong>.</p>
+</section>
+<section id="f14-4">
+<h3>What are the size limits?<a class="anchor" href="#f14-4" aria-label="Link to this question"></a></h3>
+<p>Up to 150 tables load directly, up to 1,500 with your consent, more is refused.</p>
+</section>
+<section id="f14-5">
+<h3>What is co-design?<a class="anchor" href="#f14-5" aria-label="Link to this question"></a></h3>
+<p>A DA and a team member work one proposal in the editor, usually with a shared screen. The DA
+keeps, rejects or adds elements; the assistant saves to the PR branch with a
+Kept / Rejected / Added comment. <code>◆</code> marks what changed since your last save. It is not
+real-time sync, and it does not change who approves. Each save reruns the checks. A DA who
+pushes a save cannot then approve that PR (section 9).</p>
+</section>
+<section id="f15">
+<h2>15. Changing the rules and the app<a class="anchor" href="#f15" aria-label="Link to section 15"></a></h2>
+
+</section>
+<section id="f15-1">
+<h3>How do I change a rule?<a class="anchor" href="#f15-1" aria-label="Link to this question"></a></h3>
+<p>Edit <code>standards/rules.yaml</code> in the app, regenerate <code>RULES.md</code>
+(<code>python -m tools.rules_md</code>), open a PR, release, then a DA approves the pin move. A new
+scripted rule also needs a check in <code>tools/checks.py</code>.</p>
+</section>
+<section id="f15-2">
+<h3>When does the change take effect?<a class="anchor" href="#f15-2" aria-label="Link to this question"></a></h3>
+<p>When the <code>app.pin</code> PR merges in the models repository. Then everyone runs
+<code>scripts/bootstrap</code> again.</p>
+</section>
+<section id="f15-3">
+<h3>What is the pin review?<a class="anchor" href="#f15-3" aria-label="Link to this question"></a></h3>
+<p>A comment on an <code>app.pin</code> PR listing what the move changes, with rules, checks and
+who-decides files first. Read it before approving.</p>
+</section>
+<section id="f15-4">
+<h3>How do I add a DA?<a class="anchor" href="#f15-4" aria-label="Link to this question"></a></h3>
+<p>Change <code>config/project.yaml</code> in the models repository (a DA approves) and add them to the
+GitHub team. <code>scripts/configure --check</code> reports what is missing.</p>
+</section>
+<section id="f15-5">
+<h3>Can another organisation use this?<a class="anchor" href="#f15-5" aria-label="Link to this question"></a></h3>
+<p>Yes: see <code>adopting.md</code>.</p>
+</section>
+<section id="f15-6">
+<h3>Where do the demo models come from?<a class="anchor" href="#f15-6" aria-label="Link to this question"></a></h3>
+<p>Extracted from SQL Server: <code>AdventureWorks2019</code> and <code>AdventureWorksDW2019</code>.
+<code>scripts/reload-demo</code> restores the baseline (<code>--local</code> for a private branch, <code>--pr</code> for the
+shared demo).</p>
+</section>
+<section id="f16">
+<h2>16. Troubleshooting<a class="anchor" href="#f16" aria-label="Link to section 16"></a></h2>
+<table data-filterable>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model-schema</code> red</td>
+<td>Invalid file, id, prefix or reference. Fix it; no bypass</td>
+</tr>
+<tr>
+<td><code>standards</code> red</td>
+<td>A blocking scripted rule. Fix, or ask the DA</td>
+</tr>
+<tr>
+<td><code>ai-review</code> red</td>
+<td>Findings or no verdict. Read the comment</td>
+</tr>
+<tr>
+<td>PR stays draft</td>
+<td>AI has not passed the latest commit</td>
+</tr>
+<tr>
+<td>Rename shown as drop plus add</td>
+<td>The id changed. Restore it</td>
+</tr>
+<tr>
+<td>Added a justification, still failing</td>
+<td>Line must start <code>Justification:</code>; for M-01 the table name must follow</td>
+</tr>
+<tr>
+<td>"Tools out of date"</td>
+<td><code>app.pin</code> moved. <code>scripts/bootstrap</code>, restart <code>claude</code></td>
+</tr>
+<tr>
+<td>Branch behind <code>main</code></td>
+<td>Rebase or merge <code>origin/main</code>, push</td>
+</tr>
+<tr>
+<td>No checks at all</td>
+<td>PR is from a fork or not into <code>main</code></td>
+</tr>
+<tr>
+<td>No ERD preview</td>
+<td>Fork, scope too large, or Pages not enabled</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="f17">
+<h2>17. Limits<a class="anchor" href="#f17" aria-label="Link to section 17"></a></h2>
+<ul>
+<li>SQL Server only.</li>
+<li>The AI can be wrong and varies between runs.</li>
+<li>Lineage is partial and partly synthetic.</li>
+<li>Duplicate detection: new tables, one model at a time.</li>
+<li>Extracted columns are all <code>unclassified</code>; personal-data tags are expected later.</li>
+<li>Very large changes get no AI review.</li>
+<li>Some decision paths are covered by tests but were not verified live
+  (<code>decisions-results.md</code>).</li>
+</ul>
+</section>
+<section id="f18">
+<h2>18. Glossary<a class="anchor" href="#f18" aria-label="Link to section 18"></a></h2>
+<table data-filterable>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DA</td>
+<td>Data architect: may approve model changes</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>Pull request</td>
+</tr>
+<tr>
+<td>App / models repository</td>
+<td>Tools and rules / the models</td>
+</tr>
+<tr>
+<td>Pin (<code>app.pin</code>)</td>
+<td>The app commit CI runs</td>
+</tr>
+<tr>
+<td>Blocking / advisory</td>
+<td>Fails the check / informs only</td>
+</tr>
+<tr>
+<td>Verdict</td>
+<td>Recommended or not recommended</td>
+</tr>
+<tr>
+<td>Finding / observation</td>
+<td>Rule violation / note without a rule</td>
+</tr>
+<tr>
+<td>Bypass</td>
+<td>A DA merge without the normal approval or checks</td>
+</tr>
+<tr>
+<td>Disposition</td>
+<td>Your answer to a finding: accept, reject, defer</td>
+</tr>
+<tr>
+<td>Lineage</td>
+<td>What depends on what</td>
+</tr>
+<tr>
+<td>Stable id</td>
+<td>An id that survives renames</td>
+</tr>
+<tr>
+<td>Stub</td>
+<td>A referenced table not loaded in a diagram</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>More detail:</strong> <code>user-guide-team.md</code>, <code>user-guide-da.md</code>, <code>system-design.html</code>,
+<code>co-design.md</code>, <code>erd-editor.md</code>, <code>erd-viewer.md</code>, <code>releasing.md</code>, <code>adopting.md</code>.</p>
+</section>
+<footer class="doc-footer">roque-daudt · AI · Data Governance · Data Architecture <a href="#design">← System design</a></footer></article></main></div><script type="application/json" id="data-life-of-change">{"participants": [{"id": "U", "label": "Project team member"}, {"id": "A", "label": "Local AI assistant"}, {"id": "W", "label": "Local working tree"}, {"id": "G", "label": "GitHub (models repo)"}, {"id": "C", "label": "GitHub Actions (AI-powered)"}, {"id": "D", "label": "Data architect"}], "steps": [{"n": 1, "title": "Draft", "anchor": "s6-step-1"}, {"n": 2, "title": "Preview", "anchor": "s6-step-2"}, {"n": 3, "title": "Describe", "anchor": "s6-step-3"}, {"n": 4, "title": "Submit", "anchor": "s6-step-4"}, {"n": 5, "title": "Automated review", "anchor": "s6-step-5"}, {"n": 6, "title": "Decision", "anchor": "s6-step-6"}, {"n": 7, "title": "Merge and log", "anchor": "s6-step-7"}], "messages": [{"step": 1, "from": "U", "to": "A", "text": "describes a need", "kind": "call"}, {"step": 1, "from": "A", "to": "W", "text": "edits models/ (skill model-change)", "kind": "call"}, {"step": 2, "from": "A", "to": "U", "text": "shows design and impact (impact-preview, tools.preview)", "kind": "call"}, {"step": 3, "from": "A", "to": "W", "text": "writes the PR body (pull_request_template.md)", "kind": "call"}, {"step": 4, "from": "U", "to": "A", "text": "confirms", "kind": "call"}, {"step": 4, "from": "A", "to": "G", "text": "branch model/\u003ctopic\u003e, push, draft PR (open-model-pr)", "kind": "call"}, {"step": 5, "from": "G", "to": "C", "text": "pull_request_target", "kind": "call"}, {"step": 5, "from": "C", "to": "D", "text": "PR opened or pushed", "kind": "notification"}, {"step": 5, "from": "C", "to": "G", "text": "model-schema, standards, ai-review, labels, impact comment, ERD preview", "kind": "result"}, {"step": 5, "from": "C", "to": "D", "text": "AI review verdict", "kind": "notification"}, {"step": 5, "from": "C", "to": "U", "text": "AI review verdict", "kind": "notification"}, {"step": 6, "from": "D", "to": "G", "text": "approve / reject / /decision comment", "kind": "call"}, {"step": 6, "from": "C", "to": "U", "text": "DA review or comment", "kind": "notification"}, {"step": 7, "from": "G", "to": "G", "text": "merge (gated)", "kind": "call"}, {"step": 7, "from": "C", "to": "U", "text": "merged", "kind": "notification"}, {"step": 7, "from": "C", "to": "G", "text": "decision log line on decision-log branch", "kind": "result"}]}</script>
 <script type="application/json" id="data-context">{"width": 780, "height": 420, "groups": [{"id": "local", "label": "User's machine", "x": 10, "y": 24, "w": 340, "h": 386}, {"id": "gh", "label": "GitHub", "x": 400, "y": 24, "w": 370, "h": 386}], "nodes": [{"id": "E", "label": "ERD editor", "sub": "127.0.0.1", "x": 95, "y": 110, "detail": "A single-user local web app (python -m tools.erd_editor), bound to 127.0.0.1. It edits the model files in the working tree and does nothing else: no git writes, no network except 127.0.0.1.", "section": "s10-3", "group": "local"}, {"id": "A", "label": "Claude Code + skills", "sub": ".app/authoring", "x": 255, "y": 110, "detail": "The AI modeling assistant, running in a clone of the models repository with the app's skills from .app/authoring. It edits models/ only and, after the person confirms, pushes a branch and opens a draft pull request with gh.", "section": "s9", "group": "local"}, {"id": "W", "label": "Clone of models repo", "sub": "models/ working tree", "x": 175, "y": 310, "detail": "The working tree on the user's machine: models/\u003cplatform\u003e/\u003cmodel\u003e/ files and the manifest per model. Both the AI assistant and the ERD editor write here.", "section": "s4-1", "group": "local", "w": 170}, {"id": "M", "label": "models repo", "sub": "data-models-catalog", "x": 520, "y": 110, "detail": "\u003corg\u003e/data-models-catalog: the models, workflows, rulesets, CODEOWNERS, app.pin, scripts/bootstrap, scripts/reload-demo, the demo seed branches and a thin CLAUDE.md.", "section": "s3", "group": "gh"}, {"id": "P", "label": "app repo", "sub": "data-models-catalog-app", "x": 700, "y": 110, "detail": "\u003corg\u003e/data-models-catalog-app: ordinary software (checks, review, impact, decisions, skills). A change needs a pull request and the tool-tests check. The models repository runs it at the commit app.pin names.", "section": "s3", "group": "gh", "w": 130}, {"id": "CI", "label": "GitHub Actions", "sub": "checks, AI review, routing, decisions, ERD preview", "x": 610, "y": 232, "detail": "Workflows in the models repository (all run on pull_request_target or issue_comment, so the trusted copy on main runs): model-schema, standards, review, routing, decisions, erd-preview. Each checks out the app at the app.pin sha.", "section": "s7", "group": "gh", "w": 200}, {"id": "PG", "label": "gh-pages", "sub": "pr/N/ previews", "x": 520, "y": 350, "detail": "Branch that holds ERD previews under pr/N/. The erd-preview publish job copies only comment.md and index.html to it.", "section": "s10-2", "group": "gh"}, {"id": "DL", "label": "decision-log branch", "x": 700, "y": 350, "detail": "Branch with decisions.jsonl: one line for every merged or closed pull request.", "section": "s8-2", "group": "gh", "w": 130}], "edges": [{"from": "E", "to": "W", "label": "edits files"}, {"from": "A", "to": "W", "label": "edits files"}, {"from": "A", "to": "M", "label": "gh: push, draft PR"}, {"from": "M", "to": "A", "label": "scripts/bootstrap: app.pin"}, {"from": "M", "to": "CI", "label": "pull_request_target", "anchor": "end"}, {"from": "CI", "to": "P", "label": "checks out app.pin sha", "anchor": "start"}, {"from": "CI", "to": "PG"}, {"from": "CI", "to": "DL"}]}</script>
 <script type="application/json" id="data-erd-editor">{"width": 780, "height": 400, "groups": [], "nodes": [{"id": "B", "label": "Browser page", "sub": "erd_assets JS", "x": 390, "y": 40, "detail": "The page served at / (JS from tools/erd_assets). It talks to the server over HTTP JSON and server-sent events.", "section": "s10-3"}, {"id": "S", "label": "erd_server", "sub": "ThreadingHTTPServer", "x": 390, "y": 125, "detail": "ThreadingHTTPServer bound to 127.0.0.1. Routes: /, /api/models, /api/scope, /api/diagram, /api/table, /api/edit, /api/layout, /api/events.", "section": "s10-3"}, {"id": "N", "label": "erd_session.Session", "x": 390, "y": 215, "detail": "Holds the file set, the scope, the base and a digest. An edit is applied, validated, snapshotted, written, and restored on any failure.", "section": "s10-3"}, {"id": "X", "label": "erd_edit.apply_edit", "sub": "pure", "x": 70, "y": 330, "detail": "Pure function: returns only the paths that change (text, or None for a delete).", "section": "s10-3", "w": 112}, {"id": "V", "label": "validate.model_errors", "x": 195, "y": 330, "detail": "Runs on the would-be file set. An edit that would make the model fail its structure checks is refused, not written.", "section": "s5", "w": 112}, {"id": "D", "label": "erd_data / erd_scope", "x": 320, "y": 330, "detail": "build_diagram turns base and head file sets into one diagram per model; erd_scope chooses which objects load (globs, subject areas, neighbour depth 0 to 3).", "section": "s10-1", "w": 112}, {"id": "F", "label": "models/ files", "x": 445, "y": 330, "detail": "The model files in the working tree: the only thing the editor changes.", "section": "s4-1", "w": 112, "kind": "store"}, {"id": "L", "label": ".git/erd-layout.json", "x": 570, "y": 330, "detail": "Table positions, per user and per clone, never tracked. Outside a git clone they live in memory only.", "section": "s10-3", "w": 112, "kind": "store"}, {"id": "G", "label": "git objects: base", "x": 695, "y": 330, "detail": "Read only, to find the base (fork point from origin/main, else main) that marks are drawn against.", "section": "s10-3", "w": 112, "kind": "store"}], "edges": [{"from": "B", "to": "S", "label": "HTTP JSON + SSE"}, {"from": "S", "to": "N"}, {"from": "N", "to": "X"}, {"from": "N", "to": "V"}, {"from": "N", "to": "D"}, {"from": "N", "to": "F", "both": true}, {"from": "N", "to": "L", "both": true}, {"from": "N", "to": "G", "label": "read-only git"}]}</script>
 <!-- scripts -->
@@ -1720,17 +3314,17 @@ File names are checked for cross-platform safety (reserved characters, Windows d
 
   // Unified page navigation: both parts remain in the same HTML document.
   var currentPart = "primer", currentAnchor = "primer", activeTocLinks = {}, returnTo = null;
-  var lastLocation = { primer:"primer", design:"design" };
-  var primer = document.getElementById("primer-view"), design = document.getElementById("design-view");
+  var lastLocation = { primer:"primer", design:"design", faq:"faq" };
+  var primer = document.getElementById("primer-view"), design = document.getElementById("design-view"), faq = document.getElementById("faq-view");
   function decodeHash() { try { return decodeURIComponent(location.hash.slice(1)); } catch(e) { return ""; } }
-  function partOf(target) { return target && target.closest("#design-view") ? "design" : "primer"; }
+  function partOf(target) { return target && target.closest("#design-view") ? "design" : target && target.closest("#faq-view") ? "faq" : "primer"; }
   function nearestSection(target) { return target && target.closest("section[id]"); }
   function labelOf(id) {
     var n=document.getElementById(id);
     if(!n) return id;
     var h=n.querySelector(":scope > h2, :scope > h3, :scope > h1");
     if(!h) { var sec=nearestSection(n); h=sec && sec.querySelector(":scope > h2, :scope > h3"); }
-    return h?SD.headingText(h):id==="primer"?"Primer":id==="design"?"System design":id;
+    return h?SD.headingText(h):id==="primer"?"Primer":id==="design"?"System design":id==="faq"?"FAQ":id;
   }
   function updateHeaderHeight() { document.documentElement.style.setProperty("--topbar-height", document.getElementById("topbar").getBoundingClientRect().height+"px"); }
   function closeContents() {
@@ -1745,11 +3339,11 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     var toc=document.getElementById("toc"), top=el("ul");
     toc.textContent="";
     activeTocLinks={};
-    toc.appendChild(el("p",{"class":"toc-heading"},currentPart==="primer"?"Primer contents":"System design contents"));
+    toc.appendChild(el("p",{"class":"toc-heading"},currentPart==="primer"?"Primer contents":currentPart==="faq"?"FAQ contents":"System design contents"));
     function makeLink(id,txt,parent) {
       var li=el("li"),a=el("a", {href:"#"+id}, txt);li.appendChild(a);parent.appendChild(li);activeTocLinks[id]=a;return li;
     }
-    makeLink(currentPart==="primer"?"primer":"design","Overview",top);
+    makeLink(currentPart,"Overview",top);
     if(currentPart==="primer"){
       var group="";
       primer.querySelectorAll("section.primer-topic").forEach(function(sec){
@@ -1760,7 +3354,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
       });
     }else{
       var sub=null;
-      design.querySelectorAll("section").forEach(function(sec){
+      (currentPart==="faq"?faq:design).querySelectorAll("section").forEach(function(sec){
         var h=sec.querySelector(":scope > h2, :scope > h3");
         if(!h)return;
         if(h.tagName==="H2"){var li=makeLink(sec.id,SD.headingText(h),top);sub=el("ul");li.appendChild(sub);}
@@ -1770,6 +3364,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     toc.appendChild(top);
     var jump=el("div",{"class":"toc-bottom"});
     jump.appendChild(el("a",{href:currentPart==="primer"?"#design":"#primer"},currentPart==="primer"?"Open system design →":"← Open primer"));
+    if(currentPart==="primer")jump.appendChild(el("a",{href:"#faq"},"Open FAQ →"));
     toc.appendChild(jump);
   }
   function showReturn() {
@@ -1785,7 +3380,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
     var part=partOf(target),changed=part!==currentPart;
     if(changed && opts.from && partOf(document.getElementById(opts.from))!==part) returnTo=opts.from;
     currentPart=part;
-    primer.hidden=part!=="primer"; design.hidden=part!=="design";
+    primer.hidden=part!=="primer"; design.hidden=part!=="design"; faq.hidden=part!=="faq";
     document.querySelectorAll(".part-tabs a").forEach(function(a){
       if(a.getAttribute("data-part")===part)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
@@ -1809,7 +3404,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
   }
   function sourceAnchor(node){
     var parent=node.closest("[id]");
-    if(parent && parent.closest(".reader-view") && parent.id && !["primer-view","design-view"].includes(parent.id)){
+    if(parent && parent.closest(".reader-view") && parent.id && !["primer-view","design-view","faq-view"].includes(parent.id)){
       if(parent.id==="gate-simulator"||parent.id==="primer-quiz")return nearestSection(parent).id;
       return parent.id;
     }
@@ -1840,7 +3435,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
       if(queued)return;queued=true;
       requestAnimationFrame(function(){
         queued=false;
-        var view=currentPart==="primer"?primer:design,limit=document.getElementById("topbar").getBoundingClientRect().height+65;
+        var view=currentPart==="primer"?primer:currentPart==="faq"?faq:design,limit=document.getElementById("topbar").getBoundingClientRect().height+65;
         var loc=currentPart;
         view.querySelectorAll("section[id] > h2, section[id] > h3").forEach(function(h){if(h.getBoundingClientRect().top<=limit)loc=h.parentElement.id;});
         setActiveToc(loc);
@@ -1910,7 +3505,7 @@ File names are checked for cross-platform safety (reserved characters, Windows d
       c.querySelectorAll("section, .anchor, .copy, noscript, .concept-refs, .inline-refs, .related-design, .topic-nav, .quiz-feedback").forEach(function (n) { n.remove(); });
       var head = sec.querySelector(":scope > h2, :scope > h3");
       if (!head) return;
-      index.push({ id: sec.id, title: SD.headingText(head), part: sec.closest("#primer-view") ? "Primer" : "System design", text: c.textContent.replace(/\s+/g, " ").trim() });
+      index.push({ id: sec.id, title: SD.headingText(head), part: sec.closest("#primer-view") ? "Primer" : sec.closest("#faq-view") ? "FAQ" : "System design", text: c.textContent.replace(/\s+/g, " ").trim() });
     });
   }
   SD.search = function (query) {
