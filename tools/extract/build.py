@@ -132,7 +132,6 @@ def build_models(catalog: dict, logical_names: dict[str, str]) -> dict[str, dict
             "logical": {"name": logical_names.get(f"{database}.{schema}.{name}", logical_name(name))},
             "description": (obj["description"] or "").strip(),
             "physical": {"service": SERVICE, "database": database, "schema": schema, "name": name},
-            "owner": "dw-team" if warehouse else f"{schema.lower()}-team",
             "attributes": [{
                 "id": f"{identifier}.{snake(c['name'])}",
                 "logical": {"name": logical_name(c["name"])},

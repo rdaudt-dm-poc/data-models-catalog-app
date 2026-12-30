@@ -3,7 +3,7 @@
   "title": "SQL Server model object (table or view)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "kind", "description", "physical", "owner", "attributes"],
+  "required": ["id", "kind", "description", "physical", "attributes"],
   "properties": {
     "id": {"$ref": "#/$defs/id"},
     "kind": {"enum": ["table", "view"]},
@@ -20,7 +20,6 @@
         "name": {"$ref": "#/$defs/text"}
       }
     },
-    "owner": {"$ref": "#/$defs/text"},
     "attributes": {"type": "array", "items": {"$ref": "#/$defs/attribute"}},
     "keys": {
       "type": "object",

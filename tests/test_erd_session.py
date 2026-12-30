@@ -507,7 +507,7 @@ def test_table_with_self_referencing_or_very_deep_yaml_is_json_safe(repo):
 
 
 WIDGET_ADD = {"op": "add_table", "model": MODEL, "schema": "HumanResources", "name": "Widget", "kind": "table",
-              "description": "A widget.", "owner": "hr", "columns": [column("WidgetID")], "primary": []}
+              "description": "A widget.", "columns": [column("WidgetID")], "primary": []}
 
 
 def test_deleting_a_table_that_exists_only_in_the_working_tree_empties_the_diagram_plainly(repo):

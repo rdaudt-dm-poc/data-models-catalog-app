@@ -75,7 +75,7 @@ def test_delete_column_in_relationship_is_rejected_and_names_the_table():
 def test_add_table_creates_file_named_by_file_stem():
     base = files()
     result = apply_edit(base, {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget",
-                               "kind": "table", "description": "A widget.", "owner": "sales-team",
+                               "kind": "table", "description": "A widget.",
                                "columns": [column("WidgetID", type="int", nullable=False, pk=True)],
                                "primary": ["WidgetID"]})
     path = f"{MODEL}/Sales.Widget.yaml"
@@ -89,7 +89,7 @@ def test_add_table_creates_file_named_by_file_stem():
 
 def test_add_table_adds_to_area():
     result = apply_edit(files(), {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget",
-                                  "kind": "table", "description": "A widget.", "owner": "sales-team",
+                                  "kind": "table", "description": "A widget.",
                                   "columns": [column("WidgetID", type="int", nullable=False)],
                                   "primary": ["WidgetID"], "area": "Sales"})
     manifest = yaml.safe_load(result[f"{MODEL}/model.yaml"])
@@ -99,7 +99,7 @@ def test_add_table_adds_to_area():
 
 def test_add_table_over_an_existing_file_is_rejected():
     edit = {"op": "add_table", "model": MODEL, "schema": "dbo", "name": "ErrorLog", "kind": "table",
-            "description": "", "owner": "x", "columns": [column()], "primary": []}
+            "description": "", "columns": [column()], "primary": []}
     with pytest.raises(EditError):
         apply_edit(files(), edit)
 
@@ -232,7 +232,7 @@ def test_hostile_names_are_data():
 def test_hostile_table_name_cannot_escape_the_folder():
     with pytest.raises(EditError):
         apply_edit(files(), {"op": "add_table", "model": MODEL, "schema": "dbo", "name": "../../x",
-                             "kind": "table", "description": "", "owner": "x", "columns": [column()],
+                             "kind": "table", "description": "", "columns": [column()],
                              "primary": []})
 
 
@@ -305,7 +305,7 @@ def test_malformed_relationship_columns_or_physical_raise_edit_error():
         base[p] = base[p].replace("  service: local-sqlserver\n", "", 1)
     with pytest.raises(EditError):
         apply_edit(base, {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget",
-                          "kind": "table", "description": "", "owner": "x", "columns": [column()],
+                          "kind": "table", "description": "", "columns": [column()],
                           "primary": []})
 
 
@@ -366,19 +366,15 @@ def test_rename_round_trip_keeps_keys_and_indexes():
     assert after["keys"] == before["keys"] and after.get("indexes") == before.get("indexes")
 
 
-def test_add_table_with_empty_owner_reports_only_the_owner_problem():
-    area = next(iter(yaml.safe_load(files()[f"{MODEL}/model.yaml"])["subject_areas"]))
-    edit = {"op": "add_table", "model": MODEL, "schema": "Sales", "name": "Widget", "kind": "table",
-            "description": "A widget.", "owner": "", "columns": [column("WidgetID", type="int", pk=True)],
-            "primary": ["WidgetID"], "area": area}
+def test_owner_is_not_a_model_field():
     with pytest.raises(EditError) as raised:
-        apply_edit(files(), edit)
-    assert "owner" in str(raised.value) and "subject area" not in str(raised.value)
+        apply_edit(files(), {"op": "set_table", "id": BUILD_ID, "fields": {"owner": "x"}})
+    assert "cannot change owner" in str(raised.value)
 
 
 def _add_named(name, schema="HumanResources", **extra):
     return {"op": "add_table", "model": MODEL, "schema": schema, "name": name, "kind": "table",
-            "description": "A widget.", "owner": "hr", "columns": [column("WidgetID", type="int", pk=True)],
+            "description": "A widget.", "columns": [column("WidgetID", type="int", pk=True)],
             "primary": ["WidgetID"], **extra}
 
 

@@ -198,13 +198,13 @@ is one of:
 | `No model files changed.` | The model files are the same at base and head |
 | `the model files do not parse: ...` | Unparseable YAML on either side |
 | `the model-schema check fails: ...` | The head does not validate. No page is built from partial data |
-| `No table, column or relationship changed, so there is nothing to draw.` | The change loads no table or view: only descriptions, owners or other text changed, or only the manifest (for example a subject-area move). See the note below |
+| `No table, column or relationship changed, so there is nothing to draw.` | The change loads no table or view: only descriptions or other text changed, or only the manifest (for example a subject-area move). See the note below |
 | `the page would be N MB (limit 20 MB); ...` | The built page is above 20 MB. The text points to browse mode with a narrower scope |
 | `... tables would load, above the limit of 1500; ...` | The change is above the hard cap. The text points to browse mode with `--table` |
 | `BASE and HEAD must each be a commit id or a branch name` | A ref with other characters |
 | `the preview could not be built: ...` | Any other failure, with the error type |
 
-A pull request that changes only descriptions, owners or other text, or only the
+A pull request that changes only descriptions or other text, or only the
 manifest (for example moving a table to another subject area), with no change to a
 table, column or relationship, produces no page, and the comment says "No table, column
 or relationship changed, so there is nothing to draw." This is deliberate: the page

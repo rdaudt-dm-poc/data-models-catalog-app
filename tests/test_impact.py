@@ -25,7 +25,7 @@ def table(name="Order", columns=("OrderID", "Note"), **more):
     return {"id": f"aw.s.{name.lower()}", "kind": "table",
             "logical": {"name": name}, "description": "x",
             "physical": {"service": "s", "database": "AW", "schema": "S", "name": name},
-            "owner": "t", "attributes": [column(c) if isinstance(c, str) else c for c in columns],
+            "attributes": [column(c) if isinstance(c, str) else c for c in columns],
             "keys": {"primary": [], "unique": []}, "relationships": [], **more}
 
 

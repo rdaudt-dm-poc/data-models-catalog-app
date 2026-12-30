@@ -417,7 +417,7 @@ def test_add_table_with_a_nul_in_the_name_is_a_plain_422_and_writes_nothing(live
     client, repo = live
     before = git(repo, "status", "--porcelain")
     edit = {"op": "add_table", "model": MODEL, "schema": "HumanResources", "name": "a\x00b", "kind": "table",
-            "description": "d", "owner": "o", "columns": [column("ID")], "primary": [], "area": "HumanResources"}
+            "description": "d", "columns": [column("ID")], "primary": [], "area": "HumanResources"}
     status, payload = client.json("POST", "/api/edit", edit)
     assert status == 422 and "cannot be used in a file name" in payload["error"]
     assert git(repo, "status", "--porcelain") == before == ""

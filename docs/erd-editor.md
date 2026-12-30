@@ -86,7 +86,7 @@ filter always starts at "All loaded".
   the base, so they show what you changed since the branch left `main`. The same marks
   are on the diagram. Tables outside the loaded scope are in a collapsed read-only
   group, and edges to them are drawn dashed.
-- Click a table to open its form: table fields (description, owner, logical name, schema,
+- Click a table to open its form: table fields (description, logical name, schema,
   name), its columns (name, type, nullable, description, logical name,
   primary key), and its relationships (target, column pairs, cardinality, identifying).
   Add and delete columns and relationships (a new column and the first column of a new
@@ -100,8 +100,8 @@ filter always starts at "All loaded".
   `[not catalogued]` until the catalog is exported again.
 - Column names must be unique in a table. The check is exact-case: `Name` and `name`
   are two different names to it, as `platform.yaml` has no case setting.
-- "Add table" creates a table file in the loaded model: schema, name, kind, description,
-  an owner (required) and a first column, which is the primary key unless you untick
+- "Add table" creates a table file in the loaded model: schema, name, kind, description
+  and a first column, which is the primary key unless you untick
   it. A subject area is optional; when you choose one, the table is listed in it in
   `model.yaml`. Add more columns in its form afterwards.
 - "Show YAML" shows the whole file of the open table for anything the form does not

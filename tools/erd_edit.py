@@ -19,7 +19,7 @@ from tools.layout import MANIFEST, file_stem, is_manifest, model_dir, platform_o
 from tools.platforms import load_platforms
 from tools.validate import model_errors
 
-TABLE_FIELDS = {"description", "owner", "logical_name", "schema", "name"}
+TABLE_FIELDS = {"description", "logical_name", "schema", "name"}
 COLUMN_FIELDS = {"name", "type", "nullable", "description", "logical_name", "pk"}
 RELATIONSHIP_FIELDS = {"to", "columns", "cardinality", "identifying"}
 
@@ -370,8 +370,8 @@ def _delete_column(m: _Folder, edit: dict) -> None:
 
 
 def _add_table(m: _Folder, edit: dict) -> None:
-    schema, name, kind, description, owner, columns, primary = _need(
-        edit, "schema", "name", "kind", "description", "owner", "columns", "primary")
+    schema, name, kind, description, columns, primary = _need(
+        edit, "schema", "name", "kind", "description", "columns", "primary")
     if not isinstance(columns, list) or not columns:
         raise EditError("add_table: at least one column is needed")
     siblings = [d for d in m.tables().values() if isinstance(d.get("physical"), dict)]
@@ -383,7 +383,7 @@ def _add_table(m: _Folder, edit: dict) -> None:
                 "database": siblings[0]["physical"]["database"], "schema": schema, "name": name}
     ident = m.unique_id(f"{m.platform}.{m.prefix()}.{_snake(schema)}.{_snake(name)}")
     table = {"id": ident, "kind": kind, "description": description, "physical": physical,
-             "owner": owner, "attributes": []}
+             "attributes": []}
     seen = set()
     for column in columns:
         if not isinstance(column, dict) or "name" not in column:
@@ -433,8 +433,6 @@ def _set_table(m: _Folder, edit: dict) -> None:
     path, table = m.table(ident)
     if "description" in fields:
         table["description"] = fields["description"]
-    if "owner" in fields:
-        table["owner"] = fields["owner"]
     if "logical_name" in fields:
         _set_logical(table, "kind", fields["logical_name"])
     for key in ("schema", "name"):

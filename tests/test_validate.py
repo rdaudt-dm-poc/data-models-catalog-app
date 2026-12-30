@@ -25,7 +25,6 @@ TABLE = {
     "logical": {"name": "Customer"},
     "description": "A buyer.",
     "physical": {"service": "local-sqlserver", "database": "AW", "schema": "Sales", "name": "Customer"},
-    "owner": "sales-team",
     "attributes": [attribute()],
     "keys": {"primary": ["CustomerID"], "unique": []},
     "indexes": [],
@@ -200,12 +199,16 @@ def test_unparseable_file_is_reported():
     assert f"{FOLDER}/bad.yaml" in only_error(found)
 
 
-@pytest.mark.parametrize("missing", ["owner", "description", "attributes", "id"])
+@pytest.mark.parametrize("missing", ["description", "attributes", "id"])
 def test_missing_required_field_is_reported(missing):
     model = table()
     del model[missing]
 
     assert missing in only_error(files(model))
+
+
+def test_owner_in_a_model_file_is_rejected():
+    assert "owner" in only_error(files(table(owner="sales-team")))
 
 
 def test_misspelled_field_is_reported():
