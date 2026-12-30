@@ -53,6 +53,7 @@ Run `claude` in your clone and say what you need.
 |---|---|---|
 | "Start a session" | `start-session` | Syncs `main`, shows open requests with checks and review state, and the ones waiting on you |
 | "Catch me up" / "what happened this week" | `recent-activity` | Reads GitHub only. Waiting on you first, then a log by request for the window you name (since your last look, last 24 hours, since Monday ...). Remembers your last look |
+| "Retrieve the requirements for `<label or epic>`" | `retrieve-requirements` | Copies the PRD, its Jira epics and stories into `requirements/<project>/` (never committed). Setup, which installs the Atlassian MCP server once: `docs/requirements-from-jira.md` |
 | "Who is affected by #12?" | `impact-preview` | Downstream tables, views and reports |
 | "Review #12 the way the AI does" | `model-review` | A second reading against the rules |
 | "Record my decision on #12" | `da-decision` | Summarizes the change, asks which decision and for each finding a disposition, drafts the comment, posts it after you confirm |

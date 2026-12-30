@@ -19,6 +19,7 @@ while writing it.
 | Python 3.12 | yes | yes |
 | GitHub CLI (`gh auth login`) | yes | optional: the GitHub web page can do the same |
 | Claude Code | yes | no |
+| Atlassian MCP server, only to retrieve requirements from Jira and Confluence | once, see `docs/requirements-from-jira.md` | no |
 | A clone of the models repository, `data-models-catalog` | yes | yes |
 
 Once per clone, and again whenever `app.pin` changes (the assistant tells you when):
@@ -83,6 +84,7 @@ It follows these skills; you do not have to name them.
 | "Start a session" | `start-session` | Syncs `main`, lists your open requests and their checks, offers to delete branches that were merged |
 | A business need, or "add / rename / drop ..." | `model-change` | Finds the platform, asks what a row means, what identifies it, what it connects to, which columns hold personal data. Proposes the design as a table, **waits for your agreement**, then edits the YAML on a `model/` branch |
 | "Show it on a diagram" | `erd-editor` | Opens the local diagram editor (see below) |
+| "Retrieve the requirements for `<label or epic>`" | `retrieve-requirements` | Copies the PRD, its Jira epics and stories into `requirements/<project>/` (never committed), then reports what it found. Afterwards say "use the requirements in `requirements/<project>`" to model from them. Setup and limits: `docs/requirements-from-jira.md` |
 | "Who is affected?" | `impact-preview` | Downstream tables, views and reports. For a drop, rename or narrowing it asks your reason and who has been told |
 | "Review it like the AI will" | `model-review` | Predicts the AI review before you send |
 | "Prepare this for review" | `open-model-pr` | Checks, commits only your model files, writes the description, asks for **explicit confirmation**, pushes, opens the draft pull request. Also reports status and comments on a request already sent |

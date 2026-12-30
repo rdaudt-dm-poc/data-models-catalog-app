@@ -173,6 +173,9 @@ new subject area, a changed extractor). The extraction runs on Windows only for 
 it reads SQL Server with a Windows login through ODBC Driver 17, and needs
 `pip install -r requirements-extract.txt`.
 
+0. No SQL Server with the two databases yet? `scripts\install-adventureworks.ps1 -Server <server>` restores
+   `AdventureWorks2019` and `AdventureWorksDW2019` from Microsoft's sample backups. What it
+   needs and its options: `docs/install-adventureworks.md`.
 1. Look first, without writing: `python -m tools.extract <server> --check` reads the
    databases and prints what would change, including how many foreign keys leave
    their subject area (the target is 0; areas are in `tools/extract/subject_areas.yaml`).
