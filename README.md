@@ -27,6 +27,12 @@ with `scripts/configure`, set up the GitHub App, secrets and rulesets, and check
 - **Data architects:** [`docs/user-guide-da.md`](docs/user-guide-da.md) - review, decide,
   record a decision and co-design, with the assistant or without it.
 
+## Requirements from Jira and Confluence
+
+[`docs/requirements-from-jira.md`](docs/requirements-from-jira.md) - install the Atlassian MCP server
+(`claude mcp add --transport http --scope user atlassian https://mcp.atlassian.com/v2/mcp`),
+retrieve a PRD with its epics and stories, and model from them.
+
 ## System design
 
 [`docs/system-design.html`](docs/system-design.html) describes how the solution works: actors,
@@ -69,6 +75,7 @@ The assistant's skills are in `authoring/skills/`:
 | `start-session` | Start a modeling session and get brought up to date |
 | `model-change` | Add, change, drop or rename tables, columns, keys and relationships |
 | `erd-editor` | Open the models in the local ERD editor |
+| `retrieve-requirements` | Copy a PRD, its Jira epics and stories into the git-ignored `requirements/` folder (needs the Atlassian MCP server, see `docs/requirements-from-jira.md`) |
 | `impact-preview` | Who and what a change affects |
 | `model-review` | Review a change against the standards |
 | `open-model-pr` | Send a drafted change as a pull request; follow its status |
@@ -114,8 +121,9 @@ explained opens an issue. To see what the log says about the AI review:
 | `platforms/<id>/` | `platform.yaml`, `schema.json` (what a model file may contain) and `guidance.md`. Adding one: `docs/adding-a-platform.md` |
 | `schema/`, `lineage/`, `config/people.yaml` | The `model.yaml` manifest schema, view dependencies and links, and a fallback list of data architects (the deployment's own list is `config/project.yaml` in the models repository) |
 | `authoring/` | What the assistant gets in the models repository: `CLAUDE.md`, `skills/`, the pull request template |
+| `scripts/` | `install-adventureworks.ps1`: restores the two AdventureWorks sample databases on a SQL Server for `tools.extract`. See `docs/install-adventureworks.md` |
 | `tests/` | Tests. `tests/fixtures/models/` is a sample copy of the models, for tests only |
-| `docs/` | The two user guides, design, release steps, ERD viewer and editor, demo setup and test results |
+| `docs/` | The two user guides, requirements from Jira, design, release steps, ERD viewer and editor, demo setup and test results |
 
 Models live in the models repository as `models/<platform>/<model>/<file>.yaml` with a
 `model.yaml` per model. `python -m tools.extract` regenerates them from SQL Server.

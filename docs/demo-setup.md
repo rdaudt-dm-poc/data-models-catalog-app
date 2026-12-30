@@ -18,6 +18,7 @@ access to PyPI and `download.pytorch.org`.
 | Python 3.12 (CI uses it; the tests also passed on 3.14) | `python --version` |
 | GitHub CLI | `gh --version` |
 | Claude Code, signed in | `claude --version` |
+| Atlassian MCP server, only to demo requirements retrieval | `claude mcp list` shows `atlassian` (install: `docs/requirements-from-jira.md`) |
 
 You also need to be able to sign in to both GitHub accounts, including any
 second factor:
