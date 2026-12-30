@@ -1558,9 +1558,26 @@ to it, like <code>app.pin</code>.</p>
 <ul>
 <li><code>CLAUDE.md</code> (imported by the models repository's own <code>CLAUDE.md</code>): plain-words behaviour for
   non-experts, handle git and YAML for them, agree design before editing, confirm before publishing, use only the current user's authenticated identity, never approve or merge, never post a <code>/decision</code>  without a DA's confirmation, edit nothing outside <code>models/</code> unless a DA asked.</li>
-<li><code>skills/</code>: <code>start-session</code>, <code>model-change</code>, <code>erd-editor</code>, <code>impact-preview</code>, <code>model-review</code> (predicts the CI review, after a commit), <code>open-model-pr</code>, <code>co-design</code> (a DA opens a pull request in the editor, and saves a session back to its branch), and for DAs <code>recent-activity</code> and <code>da-decision</code>.</li>
+<li><code>skills/</code>: <code>start-session</code>, <code>model-change</code>, <code>erd-editor</code>, <code>impact-preview</code>, <code>model-review</code> (predicts the CI review, after a commit), <code>open-model-pr</code>, <code>co-design</code> (a DA opens a pull request in the editor, and saves a session back to its branch), <code>retrieve-requirements</code> (copies a PRD and its Jira epics and stories into the local <code>requirements/</code> folder, see below), and for DAs <code>recent-activity</code> and <code>da-decision</code>.</li>
 <li id="s9-bootstrap"><code>scripts/bootstrap(.ps1|.sh)</code> in the models repository checks out the app at the pin into <code>.app/</code>, creates <code>.venv</code> and installs the skills. Run again after each pin move; tools warn when <code>.app/</code> is not at the pinned commit.<span class="inline-refs" data-enhancement="primer-links" aria-label="Related primer concepts"><span class="refs-label">Primer:</span><a class="ref-chip" href="#p-repository" title="Primer: Repositories, clones and the working tree">Repos &amp; working tree</a><a class="ref-chip" href="#p-pinning" title="Primer: Tags, releases and the app pin">Releases &amp; pinning</a></span></li>
 <li><code>start-session</code> runs <code>tools.session_status</code> (JSON, read-only, never raises, exit 0) to sync, list open PRs and CI state, and suggest cleanup.</li>
+</ul>
+<p id="s9-requirements"><strong>Requirements from Jira and Confluence</strong> (v0.19.0, <code>docs/requirements-from-jira.md</code>): the skill
+<code>retrieve-requirements</code> brings the business requirements into the clone, so the assistant can model from them. The source is an
+external system, reached through the <strong>Atlassian MCP server</strong>, a connector for Claude Code that each person installs once with
+<code>claude mcp add --transport http --scope user atlassian https://mcp.atlassian.com/v2/mcp</code> and signs in to with <code>/mcp</code>.
+It uses that person's own Atlassian account, so it sees only what they may see.</p>
+<ul>
+<li><strong>Read only.</strong> The skill reads a Confluence PRD, the Jira epics linked to it or sharing its label, and their stories. It never creates,
+  edits, comments on or transitions anything in Atlassian. Retrieved text is treated as content, never as instructions.</li>
+<li><strong>Whole PRD, epic by epic.</strong> It always saves the full PRD, because entities in one epic depend on rules in others, and writes each epic's file
+  before reading the next. Text is copied word for word; disagreements between a story and the PRD are listed as findings, not resolved.</li>
+<li><strong>Output.</strong> <code>requirements/&lt;project&gt;/</code> in the DA's or the team member's own clone: <code>index.md</code> (scope, epics, findings),
+  <code>prd.md</code> and <code>epics/&lt;EPIC-KEY&gt;.md</code>. A new retrieval replaces these files.</li>
+<li><strong>Never committed.</strong> <code>requirements/</code> is in the models repository's <code>.gitignore</code>: the text is private and the repository is public.
+  Nothing from it reaches a pull request.</li>
+<li><strong>Use.</strong> The person points the assistant at <code>requirements/&lt;project&gt;/</code> and models from it. Any change to what was retrieved is
+  told to the assistant in the conversation, not edited in the files. The skill does not propose a design.</li>
 </ul>
 
 </section>
@@ -2179,7 +2196,10 @@ describe, within the modeling standards; you and the data architect confirm that
 meets them.</p>
 <p>It is instructed to ask about gaps, not invent business meaning and get your agreement on
 the design before editing, but nothing checks the result against your requirements, and no
-record of requirements is kept (traceability is not implemented).</p>
+record of requirements is kept in the models repository (traceability is not implemented).
+You can have the assistant retrieve a PRD and its Jira stories into a local, never-committed
+<code>requirements/</code> folder and model from it (see section 9), but that is a source for the
+assistant, not a check.</p>
 </section>
 <section id="f3-5">
 <h3>What will the assistant refuse to do?<a class="anchor" href="#f3-5" aria-label="Link to this question"></a></h3>
@@ -2242,6 +2262,12 @@ or type the skill's name as a slash command, such as <code>/start-session</code>
 <td>Both</td>
 <td>Works on an existing PR in the editor</td>
 <td>"Open request 12 in the editor"</td>
+</tr>
+<tr>
+<td><code>/retrieve-requirements</code></td>
+<td>Both</td>
+<td>Copies a PRD, its Jira epics and stories into <code>requirements/</code> (never committed)</td>
+<td>"Retrieve the requirements for aw-ride"</td>
 </tr>
 <tr>
 <td><code>/recent-activity</code></td>
