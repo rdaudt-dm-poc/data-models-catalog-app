@@ -60,11 +60,11 @@ A JSON Schema (draft 2020-12) for one model file on this platform. Model files a
 validated against the schema of the platform folder they sit in. Copy
 `platforms/sqlserver/schema.json` and change `physical` and the types. Two things
 are shared across platforms and kept in the schema: every object has an `id`, a
-`kind`, a top-level `description` and an `owner`, and every attribute an `id` and a
+`kind`, and a top-level `description`, and every attribute an `id` and a
 `description`. Object ids are global; models do not reference each other.
 
 The tools read these fields on every platform, so the schema must require them:
-`id`, `kind` (`table` or `view`), `description`, `owner`, `physical.name`,
+`id`, `kind` (`table` or `view`), `description`, `physical.name`,
 `attributes` (a list, possibly empty), and on each attribute `id`, `description`,
 `physical.name`, `physical.type` and `physical.nullable`.
 `keys`, `indexes`, `relationships` and `depends_on` are optional for the tools. Other

@@ -52,7 +52,7 @@ def render(files: dict[str, str], patterns: list[str], model: str | None = None,
         key = set((table.get("keys") or {}).get("primary") or [])
         out.append(f"{phys.get('schema', '')}.{phys.get('name', '')} ({table.get('kind', 'table')})  "
                    f"{table.get('id')}  [{path}]")
-        out.append(f"  owner: {table.get('owner', '')}; areas: {', '.join(areas) or 'none'}")
+        out.append(f"  areas: {', '.join(areas) or 'none'}")
         out.append(f"  description: {table.get('description') or '(none)'}")
         for a in table.get("attributes") or []:
             p = a.get("physical") or {}

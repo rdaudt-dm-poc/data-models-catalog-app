@@ -900,7 +900,7 @@ lineage/lineage.json          dependency edges (in the app; extractor writes it)
 <section id="s4-2">
 <h3>4.2 Object file (SQL Server)<a class="anchor" href="#s4-2" aria-label="Link to section 4.2"></a></h3>
 <div class="concept-refs" data-enhancement="primer-links" aria-label="Related primer concepts"><span class="refs-label">Primer</span><a class="ref-chip" href="#p-repository" title="Primer: Repositories, clones and the working tree">Repos &amp; working tree</a></div><p>Validated by <code>platforms/sqlserver/schema.json</code>. Required: <code>id</code>, <code>kind</code>, <code>description</code>,
-<code>physical</code>, <code>owner</code>, <code>attributes</code>. Optional: <code>logical</code> (business name), <code>keys</code>, <code>indexes</code>,
+<code>physical</code>, <code>attributes</code>. Optional: <code>logical</code> (business name), <code>keys</code>, <code>indexes</code>,
 <code>relationships</code>, <code>depends_on</code>, <code>sql</code> (for views).</p>
 <ul>
 <li><code>kind</code>: table or view.</li>
@@ -2606,7 +2606,7 @@ one is an app PR plus a pin move.</p>
 primary key PromoKey should be named PromoCodeID
 Suggestion: rename the column.</p>
 <p><strong>Observations</strong> (never block)
-- No owner contact is given for the new table.</p>
+- The new table has no logical name.</p>
 <h2>Similar tables</h2>
 <p><strong>sqlserver.aw2019.sales.promo_code</strong>
 - sqlserver.aw2019.sales.special_offer: related, suggests create new.</p>

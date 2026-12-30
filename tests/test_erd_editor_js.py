@@ -41,7 +41,6 @@ def pure(script: str):
 
 EDIT_CASES = [
     ("table.description", {"table": "T"}, "d", {"op": "set_table", "id": "T", "fields": {"description": "d"}}),
-    ("table.owner", {"table": "T"}, "o", {"op": "set_table", "id": "T", "fields": {"owner": "o"}}),
     ("table.logical_name", {"table": "T"}, "L", {"op": "set_table", "id": "T", "fields": {"logical_name": "L"}}),
     ("table.schema", {"table": "T"}, "S", {"op": "set_table", "id": "T", "fields": {"schema": "S"}}),
     ("table.name", {"table": "T"}, "N", {"op": "set_table", "id": "T", "fields": {"name": "N"}}),
@@ -72,16 +71,16 @@ EDIT_CASES = [
       "identifying": False}),
     ("rel.delete", {"table": "T", "rel": "R"}, None, {"op": "delete_relationship", "id": "R"}),
     ("table.add", {"model": "models/sqlserver/M"},
-     {"schema": "HR", "name": "New", "kind": "table", "description": "d", "owner": "o",
+     {"schema": "HR", "name": "New", "kind": "table", "description": "d",
       "column": {"name": "id", "type": "int", "nullable": False}, "pk": True, "area": "People"},
      {"op": "add_table", "model": "models/sqlserver/M", "schema": "HR", "name": "New", "kind": "table",
-      "description": "d", "owner": "o", "columns": [{"name": "id", "type": "int", "nullable": False}],
+      "description": "d", "columns": [{"name": "id", "type": "int", "nullable": False}],
       "primary": ["id"], "area": "People"}),
     ("table.add", {"model": "models/sqlserver/M"},
-     {"schema": "HR", "name": "V", "kind": "view", "description": "", "owner": "o",
+     {"schema": "HR", "name": "V", "kind": "view", "description": "",
       "column": {"name": "id", "type": "int", "nullable": True}, "pk": False, "area": ""},
      {"op": "add_table", "model": "models/sqlserver/M", "schema": "HR", "name": "V", "kind": "view",
-      "description": "", "owner": "o", "columns": [{"name": "id", "type": "int", "nullable": True}],
+      "description": "", "columns": [{"name": "id", "type": "int", "nullable": True}],
       "primary": []}),
     ("table.delete", {"table": "T"}, None, {"op": "delete_table", "id": "T"}),
     ("table.yaml", {"table": "T"}, "id: T\n", {"op": "set_table_yaml", "id": "T", "text": "id: T\n"}),
@@ -123,7 +122,7 @@ def test_edits_built_by_the_page_are_accepted_by_the_edit_module():
         ["rel.add", {"table": shift}, {"to": dept, "columns": [["ShiftID", "DepartmentID"]],
                                        "cardinality": "many-to-one", "identifying": False}],
         ["table.add", {"model": model}, {"schema": "Sales", "name": "Widget", "kind": "table", "description": "W.",
-                                         "owner": "sales-team", "column": {"name": "WidgetID", "type": "int",
+                                         "column": {"name": "WidgetID", "type": "int",
                                                                            "nullable": False}, "pk": True, "area": ""}],
     ]
     edits = pure(f"console.log(JSON.stringify({json.dumps(cases)}.map(c => E.editFromField(c[0], c[1], c[2]))));")
@@ -218,7 +217,7 @@ const payload = (o) => {{
     index: nodes.filter(n => n.kind !== 'stub').map(n => ({{ id: n.id, name: n.name, area: '' }})),
     scope: {{ description: 'tables HR.*', loaded: 2, total: 3 }} }}] }}, changed_files: o.files || [], since_files: o.since }};
 }};
-const tableData = (o) => Object.assign({{ id: 't1', kind: 'table', description: 'd', owner: 'o',
+const tableData = (o) => Object.assign({{ id: 't1', kind: 'table', description: 'd',
   logical: {{ name: 'T one' }}, physical: {{ service: 's', database: 'db', schema: 'HR', name: 'T1' }},
   attributes: [{{ id: 't1.c1', description: '', physical: {{ name: 'c1', type: 'int', nullable: false }}, classification: 'internal' }}],
   keys: {{ primary: ['c1'] }}, relationships: [] }}, o || {{}});
@@ -446,12 +445,12 @@ def test_a_change_event_refetches_and_merges_keeping_a_pending_field_as_a_confli
     scoped();
     const { panel, clock } = await boot();
     listItem(panel, 'HR.T1').fire('click'); await flush();
-    const desc = byLabel(panel, 'Table description')[0], owner = byLabel(panel, 'Owner')[0];
+    const desc = byLabel(panel, 'Table description')[0], logical = byLabel(panel, 'Logical name')[0];
     desc.focus(); desc.value = 'mine'; desc.fire('input');
-    respond('GET /api/table', () => tableReply(tableData({ description: 'theirs', owner: 'new owner' })));
+    respond('GET /api/table', () => tableReply(tableData({ description: 'theirs', logical: { name: 'new name' } })));
     const diagramsBefore = count('GET', '/api/diagram'), setBefore = setCalls.length;
     sources[0].emit('changed'); await flush();
-    const merged = { desc: desc.value, owner: owner.value, same: byLabel(panel, 'Table description')[0] === desc,
+    const merged = { desc: desc.value, logical: logical.value, same: byLabel(panel, 'Table description')[0] === desc,
                      text: panel.textContent, diagrams: count('GET', '/api/diagram') - diagramsBefore,
                      set: setCalls.length - setBefore, keep: setCalls[setCalls.length - 1].opts };
     sources[0].emit('error');
@@ -466,7 +465,7 @@ def test_a_change_event_refetches_and_merges_keeping_a_pending_field_as_a_confli
     """)
     m = out["merged"]
     assert out["url"] == "/api/events"
-    assert m["desc"] == "mine" and m["owner"] == "new owner" and m["same"]
+    assert m["desc"] == "mine" and m["logical"] == "new name" and m["same"]
     assert "conflict" in m["text"]
     assert m["diagrams"] == 1 and m["set"] == 1 and m["keep"] == {"keepView": True}
     assert "connection lost, retrying" in out["lost"]
@@ -505,7 +504,7 @@ def test_hostile_names_reach_the_page_as_text_only():
         {"id": "constructor", "name": "constructor", "kind": "stub", "status": "unchanged", "columns": [],
          "marks": [], "impact": []}]})
     table = json.dumps({"table": {"id": "__proto__", "path": "p", "kind": "table", "text": HOSTILE, "data": {
-        "id": "__proto__", "description": HOSTILE, "owner": "\"'><b>", "physical": {"schema": "x", "name": HOSTILE},
+        "id": "__proto__", "description": HOSTILE, "physical": {"schema": "x", "name": HOSTILE},
         "attributes": [{"id": "__proto__.c", "physical": {"name": "__proto__", "type": HOSTILE}},
                        {"id": "constructor", "physical": {"name": "constructor", "type": "int"}}],
         "keys": {"primary": ["__proto__"]},
@@ -665,11 +664,11 @@ def test_switching_tables_with_a_refused_value_asks_inline_first():
 def test_a_refusal_for_a_closed_form_or_removed_row_shows_in_the_banner():
     out = run("""
     scoped();
-    respond('POST /api/edit', () => [422, { error: 'owner is bad' }]);
+    respond('POST /api/edit', () => [422, { error: 'description is bad' }]);
     const { panel, clock } = await boot();
     listItem(panel, 'HR.T1').fire('click'); await flush();
-    const owner = byLabel(panel, 'Owner')[0];
-    owner.value = 'x'; owner.fire('input');       // still debouncing
+    const field = byLabel(panel, 'Table description')[0];
+    field.value = 'x'; field.fire('input');       // still debouncing
     listItem(panel, 'HR.T2').fire('click');       // flushes it, then switches
     const sent = edits().map(c => c.body);
     await flush();
@@ -682,8 +681,8 @@ def test_a_refusal_for_a_closed_form_or_removed_row_shows_in_the_banner():
     clock.advance(1000); await flush();
     console.log(JSON.stringify({ sent, switched, text: panel.textContent, posts: edits().length }));
     """)
-    assert out["sent"] == [{"op": "set_table", "id": "t1", "fields": {"owner": "x"}}]
-    assert "Not saved (table t1, owner): owner is bad" in out["switched"]["text"]
+    assert out["sent"] == [{"op": "set_table", "id": "t1", "fields": {"description": "x"}}]
+    assert "Not saved (table t1, description): description is bad" in out["switched"]["text"]
     assert out["switched"]["cols"] == ["id"]
     assert "Not saved (table t2, column t2.id, name): it was removed on disk; your value was renamed" in out["text"]
     assert out["posts"] == 1
@@ -695,13 +694,13 @@ def test_typing_right_after_an_accepted_edit_is_no_conflict_but_an_outside_chang
     respond('POST /api/edit', () => [200, payload()]);
     const { panel, clock } = await boot();
     listItem(panel, 'HR.T1').fire('click'); await flush();
-    const owner = byLabel(panel, 'Owner')[0], desc = byLabel(panel, 'Table description')[0];
-    respond('GET /api/table', () => tableReply(tableData({ owner: 'o2' })));
-    owner.value = 'o2'; owner.fire('input'); clock.advance(400);
+    const logical = byLabel(panel, 'Logical name')[0], desc = byLabel(panel, 'Table description')[0];
+    respond('GET /api/table', () => tableReply(tableData({ logical: { name: 'L2' } })));
+    logical.value = 'L2'; logical.fire('input'); clock.advance(400);
     desc.value = 'mine'; desc.fire('input');        // B typed within 400 ms of A's edit
     await flush();                                   // A accepted, table refetched and merged
     const quiet = { text: panel.textContent, invalid: desc.attrs['aria-invalid'] || null, desc: desc.value };
-    respond('GET /api/table', () => tableReply(tableData({ owner: 'o2', description: 'theirs' })));
+    respond('GET /api/table', () => tableReply(tableData({ logical: { name: 'L2' }, description: 'theirs' })));
     sources[0].emit('changed'); await flush();
     console.log(JSON.stringify({ quiet, text: panel.textContent, desc: desc.value, invalid: desc.attrs['aria-invalid'] }));
     """)
@@ -896,12 +895,12 @@ def test_change_scope_opens_with_the_current_scope_filled_in():
     assert out["body"]["areas"] == ["Sales"] and out["body"]["depth"] == 2
 
 
-def test_add_table_requires_an_owner_resets_and_says_where_the_new_table_is():
+def test_add_table_resets_and_says_where_the_new_table_is():
     out = run("""
     scoped();
     const withNew = payload();
     withNew.diagram.models[0].index.push({ id: 't9', name: 'HR.New', area: '' });   // outside the loaded scope
-    const replies = [[422, { error: "$.owner: '' should be non-empty; model.yaml: subject area HR lists x" }],
+    const replies = [[422, { error: "$.description: too long; model.yaml: subject area HR lists x" }],
                      [200, withNew]];
     respond('POST /api/edit', () => replies.shift());
     const { panel } = await boot();
@@ -909,26 +908,18 @@ def test_add_table_requires_an_owner_resets_and_says_where_the_new_table_is():
     const set = (l, v) => { byLabel(panel, l)[0].value = v; };
     set('New table schema', 'HR'); set('New table name', 'New'); set('First column name', 'id'); set('First column type', 'int');
     button(panel, 'Create table').fire('click'); await flush();
-    const noOwner = { posts: edits().length, text: panel.textContent };
-    set('New table owner', ' ');
-    button(panel, 'Create table').fire('click'); await flush();
-    const blank = edits().length;
-    set('New table owner', 'hr-team');
-    button(panel, 'Create table').fire('click'); await flush();
     const refused = panel.textContent;
     const det = find(panel, e => e.tag === 'details' && /Show details/.test(e.textContent))[0];
     button(panel, 'Create table').fire('click'); await flush();
-    console.log(JSON.stringify({ noOwner, blank, refused, details: det ? det.textContent : null,
+    console.log(JSON.stringify({ refused, details: det ? det.textContent : null,
       text: panel.textContent, name: byLabel(panel, 'New table name')[0].value,
-      owner: byLabel(panel, 'New table owner')[0].value, body: edits()[0].body }));
+      owners: byLabel(panel, 'New table owner').length, body: edits()[0].body }));
     """)
-    assert out["noOwner"]["posts"] == 0 and "Owner is required" in out["noOwner"]["text"]
-    assert "Owner (required)" in out["noOwner"]["text"] and out["blank"] == 0
-    assert "not saved: $.owner: '' should be non-empty" in out["refused"]
+    assert "not saved: $.description: too long" in out["refused"]
     assert "subject area HR lists x" in out["details"]  # the whole server text, one click away
-    assert out["body"]["owner"] == "hr-team"
+    assert "owner" not in out["body"] and out["owners"] == 0
     assert "Table HR.New added. It is outside the tables loaded; change the scope to see it." in out["text"]
-    assert out["name"] == "" and out["owner"] == ""
+    assert out["name"] == ""
 
 
 def test_opening_another_table_clears_the_banner_and_a_restart_returns_to_the_start_screen():

@@ -29,7 +29,7 @@
   }
   function one(name, value) { var f = dict(); f[name] = value; return f; }
 
-  var TABLE_FIELDS = { description: 1, owner: 1, logical_name: 1, schema: 1, name: 1 };
+  var TABLE_FIELDS = { description: 1, logical_name: 1, schema: 1, name: 1 };
   var COLUMN_FIELDS = { name: 1, type: 1, nullable: 1, description: 1, logical_name: 1, pk: 1 };
   var REL_FIELDS = { to: 1, cardinality: 1, identifying: 1, columns: 1 };
   var BOOLEAN = { nullable: 1, pk: 1, identifying: 1 };
@@ -48,7 +48,7 @@
     if (kind === "table.add") {
       var c = get(v, "column") || {};
       var out = { op: "add_table", model: ids.model, schema: get(v, "schema"), name: get(v, "name"),
-                  kind: get(v, "kind"), description: get(v, "description"), owner: get(v, "owner"),
+                  kind: get(v, "kind"), description: get(v, "description"),
                   columns: [withDescription({ name: get(c, "name"), type: get(c, "type"), nullable: !!get(c, "nullable") }, c)],
                   primary: get(v, "pk") ? [get(c, "name")] : [] };
       if (get(v, "area")) out.area = get(v, "area");
@@ -824,7 +824,6 @@
     var logical = isObj(get(d, "logical")) ? get(d, "logical") : {};
     v["table.logical_name"] = str(get(logical, "name"));
     v["table.description"] = str(get(d, "description"));
-    v["table.owner"] = str(get(d, "owner"));
     v["table.schema"] = str(get(phys, "schema"));
     v["table.name"] = str(get(phys, "name"));
     v["table.yaml"] = str(t.text);
@@ -947,7 +946,7 @@
     var fields = el("div", "grid");
     var msgs = el("div", "msgs");
     [["logical_name", "Logical name", "Logical name"], ["description", "Description", "Table description"],
-     ["owner", "Owner", "Owner"], ["schema", "Physical schema", "Physical schema"],
+     ["schema", "Physical schema", "Physical schema"],
      ["name", "Physical name", "Physical name"]].forEach(function (x) {
       var f = fieldOf("table." + x[0], "table." + x[0], ids, "text", input("text", x[2]), x[1], msgs);
       fields.appendChild(f.wrap);
@@ -1341,19 +1340,15 @@
     var grid = el("div", "grid");
     var schema = input("text", "New table schema"), name = input("text", "New table name");
     var kind = select("New table kind"), description = input("text", "New table description");
-    var owner = input("text", "New table owner"), col = input("text", "First column name");
+    var col = input("text", "First column name");
     var type = input("text", "First column type"), colDescription = input("text", "First column description"),
         nullable = input("checkbox", "First column nullable");
     var pk = input("checkbox", "First column is the primary key"), area = select("New table subject area");
     pk.checked = true;
     setOptions(kind, [["table", "table"], ["view", "view"]], "table");
-    owner.setAttribute("aria-required", "true");
-    var ownerMsg = el("span", "msg");
-    ownerMsg.setAttribute("aria-live", "polite");
-    [["Schema", schema], ["Name", name], ["Kind", kind], ["Description", description], ["Owner (required)", owner],
+    [["Schema", schema], ["Name", name], ["Kind", kind], ["Description", description],
      ["First column name", col], ["First column type", type], ["First column description", colDescription]].forEach(function (x) {
       var l = labelled(x[0], x[1]);
-      if (x[1] === owner) l.appendChild(ownerMsg);
       grid.appendChild(l);
     });
     grid.appendChild(labelled("First column nullable", nullable, "field check"));
@@ -1367,24 +1362,20 @@
     var msg = el("span", "msg");
     msg.setAttribute("aria-live", "polite");
     function reset() {
-      [schema, name, description, owner, col, type, colDescription].forEach(function (i) { i.value = ""; });
+      [schema, name, description, col, type, colDescription].forEach(function (i) { i.value = ""; });
       nullable.checked = false;
       pk.checked = true;
       kind.value = "table";
       area.value = "";
-      ownerMsg.textContent = "";
       msg.textContent = "";
     }
     var actions = el("div", "actions");
     actions.appendChild(button("Create table", function () {
-      // The owner is required by the model schema; say so here instead of a 422 about it.
-      if (!owner.value.trim()) { ownerMsg.textContent = "Owner is required"; return; }
-      ownerMsg.textContent = "";
       var before = dict(), label = (schema.value ? schema.value + "." : "") + name.value;
       indexPairs().forEach(function (p) { before[p[0]] = true; });
       action("table.add", { model: S.model ? S.model.key : "" },
              { schema: schema.value, name: name.value, kind: kind.value, description: description.value,
-               owner: owner.value, column: { name: col.value, type: type.value, nullable: nullable.checked,
+               column: { name: col.value, type: type.value, nullable: nullable.checked,
                          description: colDescription.value },
                pk: pk.checked, area: area.value }, msg, function () {
         reset();
