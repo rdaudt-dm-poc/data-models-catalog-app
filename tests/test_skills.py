@@ -169,3 +169,13 @@ def test_the_erd_editor_skill_catches_up_with_what_the_person_edited():
 def test_the_assistant_reports_classification_from_the_catalog_and_never_guesses():
     text = read(AUTHORING_DIR / "CLAUDE.md")
     assert "data classification" in text and "[not catalogued]" in text and "Never guess a classification" in text
+
+
+def test_the_pull_request_template_asks_for_requirement_sources():
+    assert "## Requirement sources" in read(AUTHORING_DIR / "pull_request_template.md")
+
+
+def test_open_model_pr_puts_requirement_urls_in_the_description():
+    text = read(SKILLS / "open-model-pr" / "SKILL.md")
+    assert "Requirement sources" in text
+    assert "Never invent" in text

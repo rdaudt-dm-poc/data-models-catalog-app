@@ -32,6 +32,14 @@ uncertain or mismatched; never switch accounts yourself.
 - Write the description from `.github/pull_request_template.md`:
   - **Summary:** what changes and why, in business terms.
   - **Change classes:** as `tools.preview` reports them.
+  - **Requirement sources:** when the change comes from Jira or Confluence, the full
+    URL of every PRD page, epic and story it is based on, each with its key or title.
+    Take them from the `Page:` and `Address:` lines of the files in
+    `requirements/<project>/`, and build a story's URL from the epic's site and its
+    key. Include them even if the data architect may not have access. Never invent
+    a URL: if a source has none, write its key or title and say the URL is missing.
+    If the change did not come from Jira or Confluence, write `None`. Never copy
+    requirement text into the description, and never add `requirements/` to the commit.
   - A line starting `Justification:` for anything dropped, renamed, narrowed or
     tightened that is used downstream, with the person's own reason. Add the
     views they accept as broken.
