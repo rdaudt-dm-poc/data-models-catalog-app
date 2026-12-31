@@ -9,7 +9,6 @@ ALLOWED_PATHS = (
     "docs/demo-setup.md",  # worked examples: the demo's real accounts
     "docs/demo-script.md",
     "docs/e2e-walkthrough.md",
-    "docs/pr151-guided-tour.html",  # a walkthrough of one real demo pull request, with its links
     "docs/foundations-results.md",  # a record of what was verified for the demo
     "docs/superpowers/",  # design history
 )
