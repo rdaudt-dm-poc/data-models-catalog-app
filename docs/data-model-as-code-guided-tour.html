@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data-Model-As-Code: guided tour</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#F5F7FA;color:#10263D;font-family:Inter,"Segoe UI",Arial,sans-serif}
+  header.top{display:flex;align-items:center;gap:16px;padding:10px 20px;background:#fff;border-bottom:1px solid #DCE5ED}
+  header.top h1{font-size:20px;margin:0;flex:1}
+  header.top a{font-size:13px;color:#245B9B}
+  .bar{position:sticky;top:0;z-index:30}
+  .controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px;background:#fff;border-bottom:1px solid #DCE5ED}
+  button{font:inherit;font-size:14px;padding:7px 14px;border:1px solid #9DB0C3;background:#F3F6F9;color:#10263D;border-radius:4px;cursor:pointer}
+  button:hover{background:#E6EDF4}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:#0B5CD6;border-color:#0B5CD6;color:#fff;font-weight:700}
+  button.primary:hover{background:#094AAE}
+  select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #9DB0C3;border-radius:4px;max-width:340px}
+  .sp{flex:1}
+  .hint{font-size:13px;color:#64788C}
+  .status{background:#1B2530;color:#E8EEF4;padding:9px 20px;font-size:14px;display:flex;gap:14px;align-items:center}
+  .status .prog{flex:0 0 160px;height:6px;background:#3A4A5A;border-radius:3px;overflow:hidden}
+  .status .prog i{display:block;height:100%;width:0;background:#5AA2F0;transition:width .3s}
+  .status b{color:#fff}
+  #stage{position:relative;width:100%;min-width:1000px;overflow:hidden}
+  #stage svg{display:block;width:100%;height:auto}
+  /* tour dimming */
+  svg .node,svg .edge{transition:opacity .35s ease}
+  svg.tour .unseen{opacity:.05}
+  svg.tour .seen{opacity:.42}
+  svg.tour .active{opacity:1}
+  svg .node{cursor:pointer}
+  svg:not(.tour) .node:hover>rect:first-of-type,svg.tour .node:hover>rect:first-of-type{stroke:#245B9B;stroke-width:3}
+  svg .edge.active path{stroke-width:4.4}
+  .hl{fill:none;stroke:#0B5CD6;stroke-width:4;pointer-events:none;animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{stroke-opacity:1}50%{stroke-opacity:.35}}
+  /* popover */
+  #pop{position:absolute;z-index:20;width:380px;background:#fff;border:2px solid #0B5CD6;border-radius:12px;box-shadow:0 14px 40px rgba(16,38,61,.28);padding:14px 16px 12px;display:none;font-size:15px;line-height:1.45}
+  #pop.center{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100vw - 32px)}
+  #pop .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#64788C;margin-bottom:4px;gap:8px}
+  #pop .stage{font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  #pop h2{font-size:19px;margin:0 0 6px;color:#10263D;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #pop .badge{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#EDE8F8;color:#6551A3}
+  #pop p{margin:0 0 8px;color:#243B53}
+  #pop code{background:#EEF3F8;padding:1px 5px;border-radius:4px;font-size:13px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px}
+  .pill.built{background:#E3F3EF;color:#087C73}
+  .pill.proposed{background:#FFF1D9;color:#A2691E}
+  .where{font-size:13px;color:#64788C;margin:2px 0 8px}
+  .where code{font-size:12px}
+  #pop .btns{display:flex;gap:8px;justify-content:space-between;margin-top:10px}
+  #pop .btns div{display:flex;gap:8px}
+  .legend{display:flex;gap:18px;padding:8px 20px;font-size:13px;color:#64788C;flex-wrap:wrap}
+  @media print{.bar,#pop{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Data-Model-As-Code: guided tour</h1>
+  <a href="data-models-as-code-component-flow-ai-approval.png">Static diagram (PNG)</a>
+</header>
+<div class="bar">
+  <div class="controls">
+    <button class="primary" id="start">Guided tour</button>
+    <button id="back" disabled>Back (←)</button>
+    <button id="next">Next (Enter)</button>
+    <button id="all">Show all (A)</button>
+    <button id="restart">Restart (R)</button>
+    <select id="jump" aria-label="Jump to step"></select>
+    <span class="sp"></span>
+    <span class="hint">Click any box to jump to its step · Esc leaves the tour</span>
+  </div>
+  <div class="status"><span id="statustext">Press Guided tour to walk the diagram in the order things happen.</span><span class="sp"></span><div class="prog"><i id="progbar"></i></div></div>
+</div>
+<div id="stage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1490" role="img" aria-label="Data-Model-As-Code component flow" font-family="Inter, Segoe UI, Arial, sans-serif">
+<defs>
+<marker id="a-245B9B" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#245B9B"/></marker>
+<marker id="a-087C73" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087C73"/></marker>
+<marker id="a-6551A3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#6551A3"/></marker>
+<marker id="a-A2691E" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#A2691E"/></marker>
+</defs>
+<rect width="2048" height="1490" fill="#F5F7FA"/>
+<rect width="2048" height="120" fill="#10263D"/>
+<text x="43" y="40" font-size="43" fill="#FFFFFF" font-weight="700" text-anchor="start" dominant-baseline="middle">Data-Model-As-Code</text>
+<text x="45" y="86" font-size="24" fill="#D3E0EE" font-weight="400" text-anchor="start" dominant-baseline="middle">Federated, governed, AI-powered, GitHub-based data modeling framework</text>
+<text x="2005" y="49" font-size="17" fill="#D3E0EE" font-weight="400" text-anchor="end" dominant-baseline="middle">Solid arrows: information and control flows</text>
+<text x="2005" y="76" font-size="17" fill="#D3E0EE" font-weight="400" text-anchor="end" dominant-baseline="middle">Dashed arrows: notification delivery</text>
+<text x="43" y="146" font-size="17" fill="#64788C" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".4">ACTORS, INPUTS &amp; REFERENCE DATA</text>
+<g class="node" data-k="workspace">
+<rect x="43" y="468" width="805" height="776" rx="18" fill="#F0F5FC" stroke="#BFCFE4" stroke-width="1.8"/>
+<text x="610" y="490" font-size="16" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".3">MODELING WORKSPACE</text>
+</g>
+<g class="edge" data-k="uses">
+<path d="M85 316 L85 466" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)"/>
+</g>
+<g class="edge" data-k="uses">
+<text x="85" y="419.0" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Uses</text>
+</g>
+<g class="edge" data-k="main-base">
+<path d="M912 368 L1034 368 L1034 663" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="main-base">
+<text x="972" y="362.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Main / base ref</text>
+</g>
+<g class="edge" data-k="skills-tools">
+<path d="M1322 316 L1322 396 L729 396 L729 467" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="skills-tools">
+<text x="880" y="392.0" font-size="16" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Skills and tools</text>
+</g>
+<g class="edge" data-k="rules-tools">
+<path d="M1322 396 L1322 663" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="rules-tools">
+<text x="1322" y="506.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Rules and tools</text>
+</g>
+<g class="edge" data-k="catalog-context">
+<path d="M1493 437 L1493 663" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="catalog-context">
+<text x="1537" y="506.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Catalog context</text>
+</g>
+<g class="edge" data-k="pr-diff">
+<path d="M1143 723 L1207 723" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="pr-diff">
+<text x="1175" y="705.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR diff</text>
+</g>
+<g class="edge" data-k="findings">
+<path d="M1207 790 L1144 790" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="findings">
+<text x="1175" y="813.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Findings</text>
+</g>
+<g class="edge" data-k="evidence">
+<path d="M1100 833 L1100 875 L1813 875 L1813 833" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)" marker-start="url(#a-A2691E)"/>
+</g>
+<g class="edge" data-k="evidence">
+<text x="1560" y="869.0" font-size="16" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR + review evidence / architect decision</text>
+</g>
+<g class="edge" data-k="authorized-merge">
+<path d="M1088 663 L1088 245 L1073 245" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="authorized-merge">
+<text x="1146" y="506.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Authorized merge</text>
+</g>
+<g class="edge" data-k="notify-left">
+<path d="M1728 1442 L1728 1464 L20 1464 L20 245 L42 245" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)" stroke-dasharray="9 7"/>
+</g>
+<g class="edge" data-k="notify-right">
+<path d="M2005 1377 L2028 1377 L2028 752 L2006 752" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)" stroke-dasharray="9 7"/>
+</g>
+<g class="edge" data-k="requirements">
+<path d="M539 316 L539 341 L134 341 L134 524" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="requirements">
+<text x="322" y="336.0" font-size="16" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Requirements</text>
+</g>
+<g class="edge" data-k="baseline">
+<path d="M912 316 L912 368 L304 368 L304 712 L200 712 L200 759" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="baseline">
+<text x="528" y="364.0" font-size="16" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Baseline data models</text>
+</g>
+<g class="edge" data-k="sensitivity">
+<path d="M1792 316 L1792 437 L470 437 L470 759" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="sensitivity">
+<text x="880" y="432.0" font-size="15" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Sensitivity labels, tags and lineage</text>
+</g>
+<g class="edge" data-k="lineage">
+<path d="M560 437 L560 1025 L500 1025 L500 1059" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="lineage">
+<text x="560" y="513.0" font-size="13" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Lineage</text>
+</g>
+<g class="edge" data-k="retrieved">
+<path d="M280 592 L420 592 L420 759" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="retrieved">
+<text x="352" y="558.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Retrieved</text>
+<text x="352" y="574.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">requirements</text>
+</g>
+<g class="edge" data-k="reqs-models">
+<path d="M259 850 L344 850" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)" marker-start="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="reqs-models">
+<text x="301" y="804.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Reqs +</text>
+<text x="301" y="820.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">data models</text>
+</g>
+<g class="edge" data-k="draft-proposal">
+<path d="M544 850 L629 850" fill="none" stroke="#F0F5FC" stroke-width="9" stroke-linejoin="round"/>
+<path d="M544 850 L629 850" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="draft-proposal">
+<text x="600" y="826.0" font-size="14" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Draft</text>
+</g>
+<g class="edge" data-k="open-pr">
+<path d="M829 850 L868 850 L868 752 L906 752" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+</g>
+<g class="edge" data-k="open-pr">
+<text x="868" y="800.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Open PR</text>
+</g>
+<g class="edge" data-k="read-edit">
+<path d="M130 1059 L130 1000 L365 1000 L365 941" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)" marker-start="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="read-edit">
+<text x="248" y="1000.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Read / edit data models</text>
+</g>
+<g class="edge" data-k="draft-impact">
+<path d="M420 941 L420 1059" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="draft-impact">
+<text x="420" y="1030.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Draft</text>
+</g>
+<g class="edge" data-k="draft-reqs">
+<path d="M470 941 L470 985 L690 985 L690 1059" fill="none" stroke="#F0F5FC" stroke-width="9" stroke-linejoin="round"/>
+<path d="M470 941 L470 985 L690 985 L690 1059" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="draft-reqs">
+<text x="640" y="985.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Draft + reqs</text>
+</g>
+<g class="edge" data-k="local-findings">
+<path d="M760 1059 L760 941" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="local-findings">
+<text x="760" y="1000.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Local findings</text>
+</g>
+<g class="edge" data-k="impact-report">
+<path d="M544 1135 L629 1135" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="impact-report">
+<text x="586" y="1097.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Impact</text>
+<text x="586" y="1113.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">report</text>
+</g>
+<g class="edge" data-k="pr-events">
+<path d="M918 834 L918 1149" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)"/>
+</g>
+<g class="edge" data-k="pr-events">
+<text x="918" y="1001.5" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR</text>
+<text x="918" y="1018.5" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">events</text>
+</g>
+<g class="edge" data-k="pr-labels">
+<path d="M1020 834 L1020 934" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="pr-labels">
+<text x="1020" y="906.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR + labels</text>
+</g>
+<g class="edge" data-k="change-class">
+<path d="M1300 834 L1300 934" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="change-class">
+<text x="1300" y="906.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Change class + findings</text>
+</g>
+<g class="edge" data-k="all-other">
+<path d="M1400 934 L1400 905 L1900 905 L1900 834" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="all-other">
+<text x="1650" y="905.0" font-size="15" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">All other changes</text>
+</g>
+<g class="edge" data-k="bot-eligible">
+<path d="M1485 1008 L1646 1008" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="bot-eligible">
+<text x="1566" y="974.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Bot-eligible</text>
+<text x="1566" y="990.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">+ evidence</text>
+</g>
+<g class="edge" data-k="escalate">
+<path d="M1646 1062 L1486 1062" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="escalate">
+<text x="1566" y="1040.0" font-size="14" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Escalate</text>
+</g>
+<g class="edge" data-k="bot-approval">
+<path d="M1826 1086 L1826 1118 L958 1118 L958 834" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+</g>
+<g class="edge" data-k="bot-approval">
+<text x="1400" y="1118.0" font-size="15" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Bot approval</text>
+</g>
+<g class="edge" data-k="audit">
+<path d="M1194 1248 L1194 1310" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)"/>
+</g>
+<g class="edge" data-k="audit">
+<text x="1194" y="1279.0" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Audit record</text>
+</g>
+<g class="edge" data-k="notifications">
+<path d="M1728 1248 L1728 1310" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+</g>
+<g class="edge" data-k="notifications">
+<text x="1728" y="1279.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Notifications</text>
+</g>
+<g class="node" data-k="team">
+<rect x="43" y="172" width="283" height="144" rx="14" fill="#FFF1D9" stroke="#C8D6E3" stroke-width="1.7"/>
+<circle cx="87" cy="259" r="27" fill="white" stroke="#A2691E" stroke-width="2"/>
+<circle cx="87" cy="252" r="8.5" fill="#A2691E"/>
+<rect x="73" y="263" width="28" height="14" rx="6" fill="#A2691E"/>
+<text x="58" y="202" font-size="24" fill="#A2691E" font-weight="700" text-anchor="start" dominant-baseline="middle">Project team member</text>
+<text x="127" y="242" font-size="17" fill="#10263D" font-weight="700" text-anchor="start" dominant-baseline="middle">Data modeling role</text>
+<text x="127" y="270" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Workspace user</text>
+</g>
+<g class="node" data-k="requirements">
+<rect x="368" y="172" width="341" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="384" y="200" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Requirements management</text>
+<text x="384" y="236" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">PRDs, epics, user stories</text>
+</g>
+<g class="node" data-k="modelrepo">
+<rect x="752" y="172" width="320" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="768" y="190" font-size="12.5" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB</text>
+<text x="768" y="220" font-size="24" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle">Model repository</text>
+<text x="768" y="257" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Data models</text>
+</g>
+<g class="node" data-k="apprepo">
+<rect x="1115" y="172" width="421" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1131" y="190" font-size="12.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB</text>
+<text x="1131" y="221" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Data-Model-As-Code application</text>
+<text x="1131" y="286" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Skills, tools, standards, schema</text>
+<text x="1131" y="249" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">repository</text>
+</g>
+<g class="node" data-k="catalog">
+<rect x="1579" y="172" width="426" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1595" y="200" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Catalog &amp; Lineage</text>
+<text x="1595" y="236" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Existing data assets</text>
+<text x="1595" y="262" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Sensitivity labels, tags and data lineage</text>
+</g>
+<g class="node" data-k="retriever">
+<rect x="59" y="525" width="221" height="130" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="75" y="542" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 5</text>
+<text x="75" y="567" font-size="18" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Requirements retriever</text>
+<text x="75" y="591" font-size="14.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Fetches requirements from</text>
+<text x="75" y="608" font-size="14.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">requirements management</text>
+<text x="75" y="625" font-size="14.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">services</text>
+</g>
+<g class="node" data-k="modeler">
+<rect x="59" y="760" width="200" height="180" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="75" y="777" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 1</text>
+<text x="75" y="806" font-size="23" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Data modeler</text>
+<text x="75" y="844" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Interprets requirements</text>
+<text x="75" y="870" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Designs integrated</text>
+<text x="75" y="897" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">data models</text>
+</g>
+<g class="node" data-k="files">
+<rect x="344" y="760" width="200" height="180" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="360" y="785" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Working files</text>
+<text x="360" y="822" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Requirements</text>
+<text x="360" y="849" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Draft data models</text>
+<text x="360" y="876" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Pulled catalog data</text>
+</g>
+<g class="node" data-k="proposal">
+<rect x="629" y="760" width="200" height="180" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="645" y="777" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 3</text>
+<text x="645" y="805" font-size="20" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Proposal assistant</text>
+<text x="645" y="844" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Prepares rationale</text>
+<text x="645" y="870" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Can use local review</text>
+<text x="645" y="897" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Opens PR on user OK</text>
+</g>
+<g class="node" data-k="erd">
+<rect x="59" y="1060" width="200" height="150" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="75" y="1082" font-size="18.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">ERD editor / viewer</text>
+<text x="75" y="1115" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Visual model edits</text>
+<text x="75" y="1140" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Catalog PII flags</text>
+</g>
+<g class="node" data-k="impact">
+<rect x="344" y="1060" width="200" height="150" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="360" y="1077" font-size="12.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">DETERMINISTIC TOOL</text>
+<text x="360" y="1106" font-size="22" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">impact-preview</text>
+<text x="360" y="1135" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Lineage-based</text>
+<text x="360" y="1159" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">change impact</text>
+</g>
+<g class="node" data-k="reviewer">
+<rect x="629" y="1060" width="200" height="150" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="645" y="1078" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 2</text>
+<text x="645" y="1106" font-size="22" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Model reviewer</text>
+<text x="645" y="1135" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Same analyses as CI</text>
+<text x="645" y="1159" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">No PR submission</text>
+</g>
+<g class="node" data-k="pr">
+<rect x="907" y="665" width="236" height="168" rx="14" fill="#E3F3EF" stroke="#087C73" stroke-width="1.6"/>
+<text x="923" y="682" font-size="12.5" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB MODELS REPO</text>
+<text x="923" y="713" font-size="26" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle">Pull request</text>
+<text x="923" y="749" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Proposed model diff</text>
+<text x="923" y="775" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Requirements context</text>
+<text x="923" y="802" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Change rationale</text>
+</g>
+<g class="node" data-k="ci">
+<rect x="1208" y="665" width="375" height="168" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1224" y="685" font-size="12.5" fill="#10263D" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB ACTIONS</text>
+<text x="1224" y="714" font-size="25" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Automated model review</text>
+<text x="1224" y="749" font-size="19" fill="#10263D" font-weight="400" text-anchor="start" dominant-baseline="middle">Deterministic checks + impact</text>
+<rect x="1222" y="772" width="345" height="47" rx="8" fill="#EDE8F8" stroke="none" stroke-width="0"/>
+<text x="1236" y="786" font-size="17" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">AI ROLE 4  ·  Claude model review</text>
+<text x="1236" y="807" font-size="14" fill="#6551A3" font-weight="400" text-anchor="start" dominant-baseline="middle">Semantic search + sensitivity prediction</text>
+</g>
+<g class="node" data-k="architect">
+<rect x="1647" y="665" width="358" height="168" rx="14" fill="#FFF1D9" stroke="#C8D6E3" stroke-width="1.7"/>
+<circle cx="1962" cy="703" r="27" fill="white" stroke="#A2691E" stroke-width="2"/>
+<circle cx="1962" cy="696" r="8.5" fill="#A2691E"/>
+<rect x="1948" y="707" width="28" height="14" rx="6" fill="#A2691E"/>
+<text x="1663" y="695" font-size="28" fill="#A2691E" font-weight="700" text-anchor="start" dominant-baseline="middle">Data architect</text>
+<text x="1663" y="733" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Reviews escalated PRs + evidence</text>
+<text x="1663" y="758" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Spot-checks bot approvals</text>
+<text x="1663" y="783" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Owns the approval policy</text>
+<text x="1663" y="808" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Documents the decision</text>
+</g>
+<g class="node" data-k="router">
+<rect x="985" y="935" width="500" height="150" rx="14" fill="#FFFFFF" stroke="#245B9B" stroke-width="2.2"/>
+<text x="1001" y="955" font-size="12.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">DETERMINISTIC  ·  POLICY-DRIVEN</text>
+<text x="1001" y="984" font-size="26" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Approval router</text>
+<text x="1001" y="1017" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Rules on change class, sensitivity, paths and findings</text>
+<text x="1001" y="1040" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Bot-eligible: to the data architect bot</text>
+<text x="1001" y="1063" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Everything else: to the data architect</text>
+</g>
+<g class="node" data-k="bot">
+<rect x="1647" y="935" width="358" height="150" rx="14" fill="#F0EBFA" stroke="#6551A3" stroke-width="2.2"/>
+<circle cx="1962" cy="975" r="27" fill="white" stroke="#6551A3" stroke-width="2"/>
+<line x1="1962" y1="958" x2="1962" y2="965" stroke="#6551A3" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1962" cy="957" r="2.8" fill="#6551A3"/>
+<rect x="1948" y="965" width="28" height="21" rx="6" fill="#6551A3"/>
+<circle cx="1956" cy="975" r="3.4" fill="white"/><circle cx="1968" cy="975" r="3.4" fill="white"/>
+<rect x="1945.5" y="972" width="3" height="8" rx="1.5" fill="#6551A3"/><rect x="1975.5" y="972" width="3" height="8" rx="1.5" fill="#6551A3"/>
+<rect x="1957" y="981" width="10" height="2.4" rx="1.2" fill="white"/>
+<text x="1663" y="955" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 6  ·  GITHUB APP</text>
+<text x="1663" y="984" font-size="26" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Data architect bot</text>
+<text x="1663" y="1017" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Approves bot-eligible changes</text>
+<text x="1663" y="1040" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Counts as architect approval</text>
+<text x="1663" y="1063" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Never rejects: escalates instead</text>
+</g>
+<g class="node" data-k="lifecycle">
+<rect x="907" y="1150" width="1098" height="98" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="927" y="1170" font-size="12.5" fill="#10263D" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB ACTIONS</text>
+<text x="927" y="1198" font-size="25" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">PR lifecycle workflows</text>
+<text x="927" y="1229" font-size="18" fill="#10263D" font-weight="400" text-anchor="start" dominant-baseline="middle">Applies bot and architect decisions; handles audit, merge and notifications.</text>
+</g>
+<text x="907" y="1291" font-size="17" fill="#64788C" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".4">OUTPUTS &amp; FEEDBACK</text>
+<g class="node" data-k="log">
+<rect x="907" y="1312" width="485" height="130" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="923" y="1340" font-size="26" fill="#A2691E" font-weight="700" text-anchor="start" dominant-baseline="middle">Decision log</text>
+<text x="923" y="1376" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">JSONL audit trail on PR closure</text>
+<text x="923" y="1402" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Records the approver: architect or bot</text>
+</g>
+<g class="node" data-k="notif">
+<rect x="1451" y="1312" width="554" height="130" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1467" y="1340" font-size="26" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Notification service</text>
+<text x="1467" y="1376" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Review requests and merge / closure notifications</text>
+<text x="1467" y="1402" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Architect sees each bot approval</text>
+</g>
+</svg>
+  <div id="pop" role="dialog" aria-live="polite"></div>
+</div>
+<div class="legend"><span><span class="pill built">Built</span> exists in this repository today</span><span><span class="pill proposed">Proposed</span> design, not built yet</span></div>
+<script>
+const STEPS = [{"id": "intro", "title": "Data-Model-As-Code in one walk", "body": ["A change to a data model travels from a requirement to a merged, audited model. This tour follows that path in the order things happen.", "Six stages: <b>set up</b> the inputs, <b>draft</b> in the workspace, <b>propose</b> a pull request, <b>review</b> it automatically, <b>approve</b> it (bot or human), then <b>merge and record</b>."], "focus": [], "nodes": [], "edges": [], "anchor": "top"}, {"stage": "1 · Set up", "id": "team", "title": "Project team member", "body": ["Anyone with the data modeling role can start a change. They work in the modeling workspace, never directly in the models repository."], "focus": ["team"], "nodes": [], "edges": []}, {"stage": "1 · Set up", "id": "workspace", "title": "Modeling workspace", "body": ["A shared working area for the team member and the AI roles. Everything in it is a draft: nothing reaches the models repository until a pull request is opened."], "focus": ["workspace"], "nodes": [], "edges": ["uses"]}, {"stage": "1 · Set up", "id": "requirements", "title": "Requirements management", "body": ["PRDs, epics and user stories say what the model has to support. They stay in their own tool and are fetched on demand."], "focus": ["requirements"], "nodes": [], "edges": [], "status": "built", "where": "skill retrieve-requirements · tools/integrations.py"}, {"stage": "1 · Set up", "id": "modelrepo", "title": "Model repository (baseline)", "body": ["The approved data models on <code>main</code>, laid out as <code>models/&lt;platform&gt;/&lt;model&gt;/</code>. Every proposal is a diff against this baseline, and a merged change becomes the next baseline."], "focus": ["modelrepo"], "nodes": [], "edges": []}, {"stage": "1 · Set up", "id": "catalog", "title": "Catalog &amp; Lineage", "body": ["Existing data assets with their sensitivity labels, tags and lineage. It tells the modeler what already exists and what is sensitive, and lets the reviews predict sensitivity for new elements."], "focus": ["catalog"], "nodes": [], "edges": []}, {"stage": "1 · Set up", "id": "apprepo", "title": "Data-Model-As-Code application repository", "body": ["Holds the skills, tools, standards and schema. Skills and tools go to the workspace; rules and tools go to the automated review.", "The models repository runs this code at an exact pinned commit, so a change here changes nothing there until a data architect moves the pin."], "focus": ["apprepo"], "nodes": [], "edges": ["skills-tools", "rules-tools"]}, {"stage": "2 · Draft", "id": "retriever", "title": "Requirements retriever", "badge": "AI role 5", "body": ["Fetches the requirements from the requirements management services and puts them into the working files."], "focus": ["retriever"], "nodes": [], "edges": ["requirements", "retrieved"], "status": "built", "where": "skill retrieve-requirements"}, {"stage": "2 · Draft", "id": "files", "title": "Working files", "body": ["Requirements, draft data models and pulled catalog data. Every AI role in the workspace reads and writes here."], "focus": ["files"], "nodes": [], "edges": ["sensitivity"]}, {"stage": "2 · Draft", "id": "modeler", "title": "Data modeler", "badge": "AI role 1", "body": ["Interprets the requirements and designs integrated data models, starting from the baseline models on <code>main</code>. Works back and forth with the working files."], "focus": ["modeler"], "nodes": [], "edges": ["baseline", "reqs-models"], "where": "skills co-design, model-change"}, {"stage": "2 · Draft", "id": "erd", "title": "ERD editor / viewer", "body": ["A visual way to read and edit the draft models, and to flag PII in the catalog data."], "focus": ["erd"], "nodes": [], "edges": ["read-edit"], "status": "built", "where": "skill erd-editor · tools/erd_server.py"}, {"stage": "2 · Draft", "id": "impact", "title": "impact-preview", "badge": "Deterministic tool", "body": ["Lineage-based impact of the draft: which downstream assets the change touches. No AI involved, so the same draft always gives the same answer."], "focus": ["impact"], "nodes": [], "edges": ["draft-impact", "lineage", "impact-report"], "status": "built", "where": "skill impact-preview · tools/impact.py"}, {"stage": "2 · Draft", "id": "reviewer", "title": "Model reviewer", "badge": "AI role 2", "body": ["Runs the same analyses as CI on the local draft, so problems show up before a pull request exists. It cannot submit a PR."], "focus": ["reviewer"], "nodes": [], "edges": ["draft-reqs", "impact-report", "local-findings"], "status": "built", "where": "skill model-review · tools/review.py"}, {"stage": "3 · Propose", "id": "proposal", "title": "Proposal assistant", "badge": "AI role 3", "body": ["Prepares the rationale, can use the local review, and opens the pull request only when the user says OK."], "focus": ["proposal"], "nodes": [], "edges": ["draft-proposal", "local-findings", "open-pr"], "status": "built", "where": "skill open-model-pr"}, {"stage": "3 · Propose", "id": "pr", "title": "Pull request", "body": ["Carries the proposed model diff, the requirements context and the change rationale. From here the work leaves the workspace and enters governance."], "focus": ["pr"], "nodes": ["modelrepo"], "edges": ["open-pr", "main-base"]}, {"stage": "4 · Review", "id": "ci", "title": "Automated model review", "badge": "GitHub Actions · AI role 4", "body": ["Deterministic checks and impact analysis run on the PR diff. AI role 4 (Claude) adds semantic search and sensitivity prediction. Rules come from the application repository and sensitivity from the catalog. Findings go back onto the PR."], "focus": ["ci"], "nodes": ["apprepo", "catalog"], "edges": ["pr-diff", "findings", "rules-tools", "catalog-context"], "status": "built", "where": "tools/checks.py · tools/review.py"}, {"stage": "5 · Approve", "id": "router", "title": "Approval router", "badge": "Deterministic · policy-driven", "body": ["Decides who approves. It reads the PR's change class, sensitivity, changed paths and CI findings against an approval policy. Bot-eligible changes go to the bot; everything else goes to the human data architect.", "Today <code>tools/routing.py</code> only applies labels and asks every architect; choosing the approver is new."], "focus": ["router"], "nodes": [], "edges": ["pr-labels", "change-class"], "status": "proposed"}, {"stage": "5 · Approve", "id": "bot", "title": "Data architect bot", "badge": "AI role 6 · GitHub App", "body": ["Reviews bot-eligible changes with the evidence the router passes along. Its approval counts as the architect approval, so these changes can merge without a human.", "It has its own identity, and the decision log records it as the approver."], "focus": ["bot"], "nodes": [], "edges": ["bot-eligible"], "status": "proposed"}, {"stage": "5 · Approve", "id": "architect", "title": "Data architect (human)", "body": ["Gets everything the router does not send to the bot. The approval policy decides the split; likely candidates are breaking changes, sensitivity changes, edits to standards, schema, platforms, lineage or people, and PRs with failing checks.", "Also spot-checks bot approvals and owns the approval policy."], "focus": ["architect"], "nodes": ["pr"], "edges": ["all-other", "evidence"], "status": "proposed"}, {"stage": "5 · Approve", "id": "escalate", "title": "The bot never rejects", "body": ["If the bot cannot approve, it hands the PR back to the router, which sends it to the human data architect. Rejecting stays a human decision."], "focus": ["bot", "router"], "nodes": [], "edges": ["escalate"], "status": "proposed"}, {"stage": "6 · Merge and record", "id": "approval", "title": "Approval lands on the pull request", "body": ["The bot's approval and the architect's decision end in the same place: the PR. Once approved, the authorized merge updates <code>main</code> in the models repository and the approved models become the next baseline."], "focus": ["pr", "modelrepo"], "nodes": ["bot", "architect"], "edges": ["bot-approval", "evidence", "authorized-merge"]}, {"stage": "6 · Merge and record", "id": "lifecycle", "title": "PR lifecycle workflows", "badge": "GitHub Actions", "body": ["Consume PR events and the approval decision from either approver, then handle audit, merge and notifications."], "focus": ["lifecycle"], "nodes": ["pr"], "edges": ["pr-events"]}, {"stage": "6 · Merge and record", "id": "log", "title": "Decision log", "body": ["A JSONL audit trail written when the PR closes. It records the approver, architect or bot."], "focus": ["log"], "nodes": ["lifecycle"], "edges": ["audit"], "status": "built", "where": "tools/decisions.py"}, {"stage": "6 · Merge and record", "id": "notif", "title": "Notification service", "body": ["Review requests and merge or closure notifications go to the project team member and the data architect. The architect also sees every bot approval."], "focus": ["notif"], "nodes": ["lifecycle", "team", "architect"], "edges": ["notifications", "notify-left", "notify-right"]}, {"id": "recap", "title": "The whole loop", "body": ["<b>Set up:</b> requirements, baseline models, catalog and the application repository feed the workspace.", "<b>Draft:</b> AI roles and deterministic tools turn requirements into a reviewed draft.", "<b>Propose and review:</b> a PR, then automated review.", "<b>Approve:</b> the router sends it to the bot or the human architect.", "<b>Merge and record:</b> main is updated, the decision is logged, people are notified."], "focus": [], "nodes": ["__all__"], "edges": ["__all__"], "anchor": "top"}];
+const svg = document.querySelector('#stage svg');
+const stage = document.getElementById('stage');
+const pop = document.getElementById('pop');
+const $ = id => document.getElementById(id);
+const nodeEls = [...svg.querySelectorAll('.node')];
+const edgeEls = [...svg.querySelectorAll('.edge')];
+const NODE_KEYS = nodeEls.map(e => e.dataset.k);
+const EDGE_KEYS = [...new Set(edgeEls.map(e => e.dataset.k))];
+let step = -1;
+
+// jump menu
+const jump = $('jump');
+jump.innerHTML = '<option value="">Jump to step…</option>' + STEPS.map((s,i) =>
+  `<option value="${i}">${i+1}. ${s.title.replace(/&amp;/g,'&')}</option>`).join('');
+jump.onchange = () => { if (jump.value !== '') go(+jump.value); };
+
+function sets(upto) {            // everything introduced up to and including step `upto`
+  const n = new Set(), e = new Set();
+  for (let i = 0; i <= upto; i++) {
+    const s = STEPS[i];
+    [...s.focus, ...s.nodes].forEach(k => k === '__all__' ? NODE_KEYS.forEach(x => n.add(x)) : n.add(k));
+    s.edges.forEach(k => k === '__all__' ? EDGE_KEYS.forEach(x => e.add(x)) : e.add(k));
+  }
+  return {n, e};
+}
+
+function render() {
+  svg.querySelectorAll('.hl').forEach(x => x.remove());
+  if (step < 0) {
+    svg.classList.remove('tour');
+    [...nodeEls, ...edgeEls].forEach(el => el.setAttribute('class', el.classList.contains('node') ? 'node' : 'edge'));
+    pop.style.display = 'none';
+    $('statustext').innerHTML = 'Press <b>Guided tour</b> to walk the diagram in the order things happen.';
+    $('progbar').style.width = '0';
+    $('back').disabled = true; $('next').disabled = false; jump.value = '';
+    return;
+  }
+  const s = STEPS[step];
+  svg.classList.add('tour');
+  const seen = sets(step - 1), now = {n: new Set([...s.focus, ...s.nodes]), e: new Set(s.edges)};
+  const isIntro = s.id === 'intro', isAll = s.nodes.includes('__all__');
+  const state = (k, kind) => {
+    if (isAll) return 'active';
+    if (now[kind].has(k)) return 'active';
+    if (isIntro) return 'seen';
+    return seen[kind].has(k) ? 'seen' : 'unseen';
+  };
+  nodeEls.forEach(el => el.setAttribute('class', 'node ' + state(el.dataset.k, 'n')));
+  edgeEls.forEach(el => el.setAttribute('class', 'edge ' + state(el.dataset.k, 'e')));
+  s.focus.forEach(k => {
+    const el = svg.querySelector(`.node[data-k="${k}"]`); if (!el) return;
+    const b = el.getBBox(), p = 7;
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    r.setAttribute('class', 'hl'); r.setAttribute('rx', 18);
+    r.setAttribute('x', b.x - p); r.setAttribute('y', b.y - p);
+    r.setAttribute('width', b.width + 2*p); r.setAttribute('height', b.height + 2*p);
+    svg.appendChild(r);
+  });
+  $('statustext').innerHTML = `Step <b>${step+1}</b> of ${STEPS.length}` + (s.stage ? ` · ${s.stage}` : '') + ` · ${s.title}`;
+  $('progbar').style.width = ((step + 1) / STEPS.length * 100) + '%';
+  $('back').disabled = step === 0;
+  $('next').disabled = step === STEPS.length - 1;
+  jump.value = String(step);
+  showPop(s);
+}
+
+function showPop(s) {
+  const last = step === STEPS.length - 1;
+  const status = s.status ? `<span class="pill ${s.status}">${s.status === 'built' ? 'Built' : 'Proposed'}</span>` : '';
+  pop.innerHTML =
+    `<div class="meta"><span class="stage">${s.stage || (s.id === 'intro' ? 'Overview' : 'Recap')}</span><span>${step+1} of ${STEPS.length}</span></div>` +
+    `<h2>${s.title}${s.badge ? `<span class="badge">${s.badge}</span>` : ''}${status}</h2>` +
+    s.body.map(p => `<p>${p}</p>`).join('') +
+    (s.where ? `<div class="where">In the repo: <code>${s.where}</code></div>` : '') +
+    `<div class="btns"><button id="pback" ${step===0?'disabled':''}>Back</button><div>` +
+    (last ? `<button id="pnext" class="primary">Finish</button>` : `<button id="pnext" class="primary">${step===0?'Start':'Next'}</button>`) +
+    `<button id="pexit">Exit (Esc)</button></div></div>`;
+  $('pback').onclick = () => go(step - 1);
+  $('pnext').onclick = next;
+  $('pexit').onclick = exitTour;
+  pop.style.display = 'block';
+  if (!s.focus.length) {                       // overview and recap: centred card
+    pop.classList.add('center'); pop.style.left = pop.style.top = ''; return;
+  }
+  pop.classList.remove('center');
+  place(s);
+}
+
+function place(s) {
+  const sr = svg.getBoundingClientRect(), st = stage.getBoundingClientRect(), k = sr.width / 2048;
+  let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+  s.focus.forEach(key => {
+    const bb = svg.querySelector(`.node[data-k="${key}"]`).getBBox();
+    l = Math.min(l, bb.x); t = Math.min(t, bb.y); r = Math.max(r, bb.x + bb.width); b = Math.max(b, bb.y + bb.height);
+  });
+  const T = {l: l*k, t: t*k, r: r*k, b: b*k}, W = stage.clientWidth, H = stage.clientHeight;
+  const pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 18;
+  // things the card must not hide: active boxes, and active arrows with their labels
+  const boxes = [], segs = [];
+  svg.querySelectorAll('.node.active').forEach(el => { const q = el.getBBox(); boxes.push({l:q.x*k,t:q.y*k,r:(q.x+q.width)*k,b:(q.y+q.height)*k}); });
+  svg.querySelectorAll('.edge.active').forEach(el => {
+    const p = el.querySelector('path');
+    if (!p) { const q = el.getBBox(); boxes.push({l:q.x*k,t:q.y*k,r:(q.x+q.width)*k,b:(q.y+q.height)*k}); return; }
+    const nums = (p.getAttribute('d').match(/-?\d+(\.\d+)?/g) || []).map(Number);
+    for (let i = 2; i + 1 < nums.length; i += 2) segs.push([nums[i-2]*k, nums[i-1]*k, nums[i]*k, nums[i+1]*k]);
+  });
+  const hit = (R, q) => !(R.r < q.l || R.l > q.r || R.b < q.t || R.t > q.b);
+  const segHit = (R, g) => { const q = {l:Math.min(g[0],g[2]),r:Math.max(g[0],g[2]),t:Math.min(g[1],g[3]),b:Math.max(g[1],g[3])}; return hit(R, q); };
+  const cx = v => Math.min(Math.max(v, 8), W - pw - 8), cy = v => Math.min(Math.max(v, 8), H - ph - 8);
+  const mid = (a, z) => (a + z) / 2;
+  const cand = [
+    [T.r + gap, cy(T.t)], [T.r + gap, cy(T.b - ph)], [T.r + gap, cy(mid(T.t, T.b) - ph/2)],
+    [T.l - gap - pw, cy(T.t)], [T.l - gap - pw, cy(T.b - ph)], [T.l - gap - pw, cy(mid(T.t, T.b) - ph/2)],
+    [cx(T.l), T.b + gap], [cx(T.r - pw), T.b + gap], [cx(mid(T.l, T.r) - pw/2), T.b + gap],
+    [cx(T.l), T.t - gap - ph], [cx(T.r - pw), T.t - gap - ph], [cx(mid(T.l, T.r) - pw/2), T.t - gap - ph]
+  ];
+  let best = null;
+  cand.forEach(([x, y], i) => {
+    const R = {l: x, t: y, r: x + pw, b: y + ph};
+    let score = i * 0.01;
+    if (R.l < 0 || R.r > W || R.t < 0 || R.b > H) score += 1000;
+    boxes.forEach(q => { if (hit(R, q)) score += 10; });
+    segs.forEach(g => { if (segHit(R, g)) score += 3; });
+    if (!best || score < best.score) best = {score, x, y};
+  });
+  const x = best.x, y = best.y;
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  // scroll so target and card are in view
+  const top = st.top + window.scrollY + Math.min(T.t, y);
+  const bottom = st.top + window.scrollY + Math.max(T.b, y + ph);
+  const barH = document.querySelector('.bar').offsetHeight, vh = window.innerHeight;
+  let want = window.scrollY;
+  if (bottom - top > vh - barH - 40) want = top - barH - 20;
+  else if (top < window.scrollY + barH + 20 || bottom > window.scrollY + vh - 20) want = (top + bottom) / 2 - (vh + barH) / 2;
+  window.scrollTo({top: Math.max(0, want), behavior: 'smooth'});
+}
+
+function go(i) { step = Math.max(0, Math.min(STEPS.length - 1, i)); render(); }
+function next() { if (step === STEPS.length - 1) { exitTour(); } else go(step + 1); }
+function exitTour() { step = -1; render(); }
+function showAll() { step = STEPS.length - 1; render(); }
+
+$('start').onclick = () => go(0);
+$('next').onclick = () => go(step < 0 ? 0 : step + 1);
+$('back').onclick = () => go(step - 1);
+$('all').onclick = exitTour;
+$('restart').onclick = () => go(0);
+nodeEls.forEach(el => el.addEventListener('click', () => {
+  const k = el.dataset.k, i = STEPS.findIndex(s => s.focus.includes(k));
+  if (i >= 0) go(i);
+}));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.key === 'Enter' || e.key === 'ArrowRight') { if (e.target.tagName === 'BUTTON' && e.key === 'Enter') return; e.preventDefault(); step < 0 ? go(0) : next(); }
+  else if (e.key === 'ArrowLeft') { if (step > 0) go(step - 1); }
+  else if (e.key === 'Escape') exitTour();
+  else if (e.key === 'r' || e.key === 'R') go(0);
+  else if (e.key === 'a' || e.key === 'A') exitTour();
+});
+window.addEventListener('resize', () => { if (step >= 0 && STEPS[step].focus.length) place(STEPS[step]); });
+render();
+</script>
+</body>
+</html>

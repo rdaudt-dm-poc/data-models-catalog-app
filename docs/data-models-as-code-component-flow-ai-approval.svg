@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1490" viewBox="0 0 2048 1490" font-family="Inter, Segoe UI, Arial, sans-serif">
+<defs>
+<marker id="a-245B9B" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#245B9B"/></marker>
+<marker id="a-087C73" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087C73"/></marker>
+<marker id="a-6551A3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#6551A3"/></marker>
+<marker id="a-A2691E" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#A2691E"/></marker>
+</defs>
+<rect width="2048" height="1490" fill="#F5F7FA"/>
+<rect width="2048" height="120" fill="#10263D"/>
+<text x="43" y="40" font-size="43" fill="#FFFFFF" font-weight="700" text-anchor="start" dominant-baseline="middle">Data-Model-As-Code</text>
+<text x="45" y="86" font-size="24" fill="#D3E0EE" font-weight="400" text-anchor="start" dominant-baseline="middle">Federated, governed, AI-powered, GitHub-based data modeling framework</text>
+<text x="2005" y="49" font-size="17" fill="#D3E0EE" font-weight="400" text-anchor="end" dominant-baseline="middle">Solid arrows: information and control flows</text>
+<text x="2005" y="76" font-size="17" fill="#D3E0EE" font-weight="400" text-anchor="end" dominant-baseline="middle">Dashed arrows: notification delivery</text>
+<text x="43" y="146" font-size="17" fill="#64788C" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".4">ACTORS, INPUTS &amp; REFERENCE DATA</text>
+<rect x="43" y="468" width="805" height="776" rx="18" fill="#F0F5FC" stroke="#BFCFE4" stroke-width="1.8"/>
+<text x="610" y="490" font-size="16" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".3">MODELING WORKSPACE</text>
+<path d="M85 316 L85 466" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)"/>
+<text x="85" y="419.0" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Uses</text>
+<path d="M912 368 L1034 368 L1034 663" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="972" y="362.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Main / base ref</text>
+<path d="M1322 316 L1322 396 L729 396 L729 467" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="880" y="392.0" font-size="16" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Skills and tools</text>
+<path d="M1322 396 L1322 663" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="1322" y="506.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Rules and tools</text>
+<path d="M1493 437 L1493 663" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="1537" y="506.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Catalog context</text>
+<path d="M1143 723 L1207 723" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="1175" y="705.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR diff</text>
+<path d="M1207 790 L1144 790" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="1175" y="813.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Findings</text>
+<path d="M1100 833 L1100 875 L1813 875 L1813 833" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)" marker-start="url(#a-A2691E)"/>
+<text x="1560" y="869.0" font-size="16" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR + review evidence / architect decision</text>
+<path d="M1088 663 L1088 245 L1073 245" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="1146" y="506.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Authorized merge</text>
+<path d="M1728 1442 L1728 1464 L20 1464 L20 245 L42 245" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)" stroke-dasharray="9 7"/>
+<path d="M2005 1377 L2028 1377 L2028 752 L2006 752" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)" stroke-dasharray="9 7"/>
+<path d="M539 316 L539 341 L134 341 L134 524" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="322" y="336.0" font-size="16" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Requirements</text>
+<path d="M912 316 L912 368 L304 368 L304 712 L200 712 L200 759" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="528" y="364.0" font-size="16" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Baseline data models</text>
+<path d="M1792 316 L1792 437 L470 437 L470 759" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="880" y="432.0" font-size="15" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Sensitivity labels, tags and lineage</text>
+<path d="M560 437 L560 1025 L500 1025 L500 1059" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="560" y="513.0" font-size="13" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Lineage</text>
+<path d="M280 592 L420 592 L420 759" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="352" y="558.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Retrieved</text>
+<text x="352" y="574.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">requirements</text>
+<path d="M259 850 L344 850" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)" marker-start="url(#a-6551A3)"/>
+<text x="301" y="804.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Reqs +</text>
+<text x="301" y="820.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">data models</text>
+<path d="M544 850 L629 850" fill="none" stroke="#F0F5FC" stroke-width="9" stroke-linejoin="round"/>
+<path d="M544 850 L629 850" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="600" y="826.0" font-size="14" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Draft</text>
+<path d="M829 850 L868 850 L868 752 L906 752" fill="none" stroke="#087C73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-087C73)"/>
+<text x="868" y="800.0" font-size="14" fill="#087C73" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Open PR</text>
+<path d="M130 1059 L130 1000 L365 1000 L365 941" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)" marker-start="url(#a-245B9B)"/>
+<text x="248" y="1000.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Read / edit data models</text>
+<path d="M420 941 L420 1059" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="420" y="1030.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Draft</text>
+<path d="M470 941 L470 985 L690 985 L690 1059" fill="none" stroke="#F0F5FC" stroke-width="9" stroke-linejoin="round"/>
+<path d="M470 941 L470 985 L690 985 L690 1059" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="640" y="985.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Draft + reqs</text>
+<path d="M760 1059 L760 941" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="760" y="1000.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Local findings</text>
+<path d="M544 1135 L629 1135" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="586" y="1097.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Impact</text>
+<text x="586" y="1113.0" font-size="13" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F0F5FC" stroke-width="8" paint-order="stroke" stroke-linejoin="round">report</text>
+<path d="M918 834 L918 1149" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)"/>
+<text x="918" y="1001.5" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR</text>
+<text x="918" y="1018.5" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">events</text>
+<path d="M1020 834 L1020 934" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="1020" y="906.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">PR + labels</text>
+<path d="M1300 834 L1300 934" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="1300" y="906.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Change class + findings</text>
+<path d="M1400 934 L1400 905 L1900 905 L1900 834" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="1650" y="905.0" font-size="15" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">All other changes</text>
+<path d="M1485 1008 L1646 1008" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="1566" y="974.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Bot-eligible</text>
+<text x="1566" y="990.0" font-size="13" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">+ evidence</text>
+<path d="M1646 1062 L1486 1062" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="1566" y="1040.0" font-size="14" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Escalate</text>
+<path d="M1826 1086 L1826 1118 L958 1118 L958 834" fill="none" stroke="#6551A3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-6551A3)"/>
+<text x="1400" y="1118.0" font-size="15" fill="#6551A3" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Bot approval</text>
+<path d="M1194 1248 L1194 1310" fill="none" stroke="#A2691E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-A2691E)"/>
+<text x="1194" y="1279.0" font-size="14" fill="#A2691E" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Audit record</text>
+<path d="M1728 1248 L1728 1310" fill="none" stroke="#245B9B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-245B9B)"/>
+<text x="1728" y="1279.0" font-size="14" fill="#245B9B" font-weight="700" text-anchor="middle" dominant-baseline="middle" stroke="#F5F7FA" stroke-width="8" paint-order="stroke" stroke-linejoin="round">Notifications</text>
+<rect x="43" y="172" width="283" height="144" rx="14" fill="#FFF1D9" stroke="#C8D6E3" stroke-width="1.7"/>
+<circle cx="87" cy="259" r="27" fill="white" stroke="#A2691E" stroke-width="2"/>
+<circle cx="87" cy="252" r="8.5" fill="#A2691E"/>
+<rect x="73" y="263" width="28" height="14" rx="6" fill="#A2691E"/>
+<text x="58" y="202" font-size="24" fill="#A2691E" font-weight="700" text-anchor="start" dominant-baseline="middle">Project team member</text>
+<text x="127" y="242" font-size="17" fill="#10263D" font-weight="700" text-anchor="start" dominant-baseline="middle">Data modeling role</text>
+<text x="127" y="270" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Workspace user</text>
+<rect x="368" y="172" width="341" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="384" y="200" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Requirements management</text>
+<text x="384" y="236" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">PRDs, epics, user stories</text>
+<rect x="752" y="172" width="320" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="768" y="190" font-size="12.5" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB</text>
+<text x="768" y="220" font-size="24" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle">Model repository</text>
+<text x="768" y="257" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Data models</text>
+<rect x="1115" y="172" width="421" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1131" y="190" font-size="12.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB</text>
+<text x="1131" y="221" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Data-Model-As-Code application</text>
+<text x="1131" y="286" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Skills, tools, standards, schema</text>
+<text x="1131" y="249" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">repository</text>
+<rect x="1579" y="172" width="426" height="144" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1595" y="200" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Catalog &amp; Lineage</text>
+<text x="1595" y="236" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Existing data assets</text>
+<text x="1595" y="262" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Sensitivity labels, tags and data lineage</text>
+<rect x="59" y="525" width="221" height="130" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="75" y="542" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 5</text>
+<text x="75" y="567" font-size="18" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Requirements retriever</text>
+<text x="75" y="591" font-size="14.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Fetches requirements from</text>
+<text x="75" y="608" font-size="14.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">requirements management</text>
+<text x="75" y="625" font-size="14.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">services</text>
+<rect x="59" y="760" width="200" height="180" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="75" y="777" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 1</text>
+<text x="75" y="806" font-size="23" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Data modeler</text>
+<text x="75" y="844" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Interprets requirements</text>
+<text x="75" y="870" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Designs integrated</text>
+<text x="75" y="897" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">data models</text>
+<rect x="344" y="760" width="200" height="180" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="360" y="785" font-size="24" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Working files</text>
+<text x="360" y="822" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Requirements</text>
+<text x="360" y="849" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Draft data models</text>
+<text x="360" y="876" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Pulled catalog data</text>
+<rect x="629" y="760" width="200" height="180" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="645" y="777" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 3</text>
+<text x="645" y="805" font-size="20" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Proposal assistant</text>
+<text x="645" y="844" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Prepares rationale</text>
+<text x="645" y="870" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Can use local review</text>
+<text x="645" y="897" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Opens PR on user OK</text>
+<rect x="59" y="1060" width="200" height="150" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="75" y="1082" font-size="18.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">ERD editor / viewer</text>
+<text x="75" y="1115" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Visual model edits</text>
+<text x="75" y="1140" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Catalog PII flags</text>
+<rect x="344" y="1060" width="200" height="150" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="360" y="1077" font-size="12.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">DETERMINISTIC TOOL</text>
+<text x="360" y="1106" font-size="22" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">impact-preview</text>
+<text x="360" y="1135" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Lineage-based</text>
+<text x="360" y="1159" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">change impact</text>
+<rect x="629" y="1060" width="200" height="150" rx="14" fill="#F0EBFA" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="645" y="1078" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 2</text>
+<text x="645" y="1106" font-size="22" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Model reviewer</text>
+<text x="645" y="1135" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Same analyses as CI</text>
+<text x="645" y="1159" font-size="17" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">No PR submission</text>
+<rect x="907" y="665" width="236" height="168" rx="14" fill="#E3F3EF" stroke="#087C73" stroke-width="1.6"/>
+<text x="923" y="682" font-size="12.5" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB MODELS REPO</text>
+<text x="923" y="713" font-size="26" fill="#087C73" font-weight="700" text-anchor="start" dominant-baseline="middle">Pull request</text>
+<text x="923" y="749" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Proposed model diff</text>
+<text x="923" y="775" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Requirements context</text>
+<text x="923" y="802" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Change rationale</text>
+<rect x="1208" y="665" width="375" height="168" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1224" y="685" font-size="12.5" fill="#10263D" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB ACTIONS</text>
+<text x="1224" y="714" font-size="25" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Automated model review</text>
+<text x="1224" y="749" font-size="19" fill="#10263D" font-weight="400" text-anchor="start" dominant-baseline="middle">Deterministic checks + impact</text>
+<rect x="1222" y="772" width="345" height="47" rx="8" fill="#EDE8F8" stroke="none" stroke-width="0"/>
+<text x="1236" y="786" font-size="17" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">AI ROLE 4  ·  Claude model review</text>
+<text x="1236" y="807" font-size="14" fill="#6551A3" font-weight="400" text-anchor="start" dominant-baseline="middle">Semantic search + sensitivity prediction</text>
+<rect x="1647" y="665" width="358" height="168" rx="14" fill="#FFF1D9" stroke="#C8D6E3" stroke-width="1.7"/>
+<circle cx="1962" cy="703" r="27" fill="white" stroke="#A2691E" stroke-width="2"/>
+<circle cx="1962" cy="696" r="8.5" fill="#A2691E"/>
+<rect x="1948" y="707" width="28" height="14" rx="6" fill="#A2691E"/>
+<text x="1663" y="695" font-size="28" fill="#A2691E" font-weight="700" text-anchor="start" dominant-baseline="middle">Data architect</text>
+<text x="1663" y="733" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Reviews escalated PRs + evidence</text>
+<text x="1663" y="758" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Spot-checks bot approvals</text>
+<text x="1663" y="783" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Owns the approval policy</text>
+<text x="1663" y="808" font-size="17.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Documents the decision</text>
+<rect x="985" y="935" width="500" height="150" rx="14" fill="#FFFFFF" stroke="#245B9B" stroke-width="2.2"/>
+<text x="1001" y="955" font-size="12.5" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">DETERMINISTIC  ·  POLICY-DRIVEN</text>
+<text x="1001" y="984" font-size="26" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Approval router</text>
+<text x="1001" y="1017" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Rules on change class, sensitivity, paths and findings</text>
+<text x="1001" y="1040" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Bot-eligible: to the data architect bot</text>
+<text x="1001" y="1063" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Everything else: to the data architect</text>
+<rect x="1647" y="935" width="358" height="150" rx="14" fill="#F0EBFA" stroke="#6551A3" stroke-width="2.2"/>
+<circle cx="1962" cy="975" r="27" fill="white" stroke="#6551A3" stroke-width="2"/>
+<line x1="1962" y1="958" x2="1962" y2="965" stroke="#6551A3" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1962" cy="957" r="2.8" fill="#6551A3"/>
+<rect x="1948" y="965" width="28" height="21" rx="6" fill="#6551A3"/>
+<circle cx="1956" cy="975" r="3.4" fill="white"/><circle cx="1968" cy="975" r="3.4" fill="white"/>
+<rect x="1945.5" y="972" width="3" height="8" rx="1.5" fill="#6551A3"/><rect x="1975.5" y="972" width="3" height="8" rx="1.5" fill="#6551A3"/>
+<rect x="1957" y="981" width="10" height="2.4" rx="1.2" fill="white"/>
+<text x="1663" y="955" font-size="12.5" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">AI ROLE 6  ·  GITHUB APP</text>
+<text x="1663" y="984" font-size="26" fill="#6551A3" font-weight="700" text-anchor="start" dominant-baseline="middle">Data architect bot</text>
+<text x="1663" y="1017" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Approves bot-eligible changes</text>
+<text x="1663" y="1040" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Counts as architect approval</text>
+<text x="1663" y="1063" font-size="16.5" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Never rejects: escalates instead</text>
+<rect x="907" y="1150" width="1098" height="98" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="927" y="1170" font-size="12.5" fill="#10263D" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".5">GITHUB ACTIONS</text>
+<text x="927" y="1198" font-size="25" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">PR lifecycle workflows</text>
+<text x="927" y="1229" font-size="18" fill="#10263D" font-weight="400" text-anchor="start" dominant-baseline="middle">Applies bot and architect decisions; handles audit, merge and notifications.</text>
+<text x="907" y="1291" font-size="17" fill="#64788C" font-weight="700" text-anchor="start" dominant-baseline="middle" letter-spacing=".4">OUTPUTS &amp; FEEDBACK</text>
+<rect x="907" y="1312" width="485" height="130" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="923" y="1340" font-size="26" fill="#A2691E" font-weight="700" text-anchor="start" dominant-baseline="middle">Decision log</text>
+<text x="923" y="1376" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">JSONL audit trail on PR closure</text>
+<text x="923" y="1402" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Records the approver: architect or bot</text>
+<rect x="1451" y="1312" width="554" height="130" rx="14" fill="#FFFFFF" stroke="#C8D6E3" stroke-width="1.7"/>
+<text x="1467" y="1340" font-size="26" fill="#245B9B" font-weight="700" text-anchor="start" dominant-baseline="middle">Notification service</text>
+<text x="1467" y="1376" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Review requests and merge / closure notifications</text>
+<text x="1467" y="1402" font-size="18" fill="#435B70" font-weight="400" text-anchor="start" dominant-baseline="middle">Architect sees each bot approval</text>
+</svg>
